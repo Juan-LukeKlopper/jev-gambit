@@ -13,8 +13,20 @@ import globals from 'globals';
  *    server-only code out of the browser bundle.
  */
 
-const boundary = (patterns, message) => ({
-  'no-restricted-imports': ['error', { patterns, message }],
+/**
+ * Build a `no-restricted-imports` rule from a list of forbidden module
+ * specifiers.
+ *
+ * `paths` is the correct key for restricting *module specifiers*; the
+ * `patterns` key restricts named imports *within* a module and cannot express
+ * "this package may not import that package". ESLint matches `paths` entries
+ * against the import source, including relative specifiers, and supports
+ * gitignore-style globs.
+ *
+ * @param {Array<{ name: string, message: string }>} paths
+ */
+const boundary = (paths) => ({
+  'no-restricted-imports': ['error', { paths }],
 });
 
 export default tseslint.config(
@@ -112,58 +124,58 @@ export default tseslint.config(
   {
     // contracts is the shared seam: it must stay dependency-light and pure.
     files: ['packages/contracts/**/*.ts'],
-    rules: boundary(
-      [
-        {
-          group: ['chess.js', 'phaser', 'wrangler', 'miniflare', '@cloudflare/*'],
-          message: 'packages/contracts must stay runtime-agnostic and free of engine/provider imports.',
-        },
-      ],
-      'packages/contracts must not import engine or provider modules.',
-    ),
+    rules: boundary([
+      {
+        name: 'chess.js',
+        message: 'packages/contracts must not depend on the rules engine.',
+      },
+      { name: 'phaser', message: 'packages/contracts must not depend on a renderer.' },
+      { name: 'wrangler', message: 'packages/contracts must not depend on a platform runtime.' },
+      { name: 'miniflare', message: 'packages/contracts must not depend on a platform runtime.' },
+      {
+        name: '@jevs-gambit/chess-core',
+        message: 'packages/contracts is the lower layer; it cannot import chess-core.',
+      },
+    ]),
   },
   {
     // chess-core must not know about providers or the transport layer.
     files: ['packages/chess-core/**/*.ts'],
-    rules: boundary(
-      [
-        {
-          group: ['phaser', 'wrangler', 'miniflare', '@cloudflare/*'],
-          message: 'packages/chess-core must not import rendering or platform runtime modules.',
-        },
-        {
-          group: ['**/providers/**', '**/worker/**', '**/apps/web/**'],
-          message: 'packages/chess-core must not import provider or transport modules.',
-        },
-      ],
-      'packages/chess-core must not depend on providers, transports or rendering.',
-    ),
+    rules: boundary([
+      { name: 'phaser', message: 'packages/chess-core must not depend on a renderer.' },
+      { name: 'wrangler', message: 'packages/chess-core must not depend on a platform runtime.' },
+      { name: 'miniflare', message: 'packages/chess-core must not depend on a platform runtime.' },
+      {
+        name: '@jevs-gambit/worker',
+        message: 'packages/chess-core must not depend on the server.',
+      },
+      {
+        name: '@jevs-gambit/web',
+        message: 'packages/chess-core must not depend on the client.',
+      },
+    ]),
   },
   {
     // The worker owns all provider wire formats and all credential handling.
     files: ['worker/**/*.ts'],
-    rules: boundary(
-      [
-        {
-          group: ['phaser', '**/apps/web/**'],
-          message: 'The worker must not import browser or rendering code.',
-        },
-      ],
-      'The worker must not import browser code.',
-    ),
+    rules: boundary([
+      { name: 'phaser', message: 'The worker must not depend on a renderer.' },
+      {
+        name: '@jevs-gambit/web',
+        message: 'The worker must not depend on the client.',
+      },
+    ]),
   },
   {
     // The browser must never import provider wire formats or server internals.
     files: ['apps/web/**/*.ts'],
-    rules: boundary(
-      [
-        {
-          group: ['**/worker/**', '**/providers/**', 'wrangler', 'miniflare'],
-          message:
-            'The browser bundle must not import server, provider or Workers-runtime modules.',
-        },
-      ],
-      'The browser bundle must not import server or provider modules.',
-    ),
+    rules: boundary([
+      { name: 'wrangler', message: 'The browser bundle must not depend on a platform runtime.' },
+      { name: 'miniflare', message: 'The browser bundle must not depend on a platform runtime.' },
+      {
+        name: '@jevs-gambit/worker',
+        message: 'The browser bundle must not depend on the server.',
+      },
+    ]),
   },
 );

@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "types": ["node"]
+  },
+  "include": [
+    "eslint.config.js",
+    "vitest.config.ts",
+    "vitest.unit.config.ts",
+    "vitest.workers.config.ts",
+    "vitest.live.config.ts",
+    "vitest.perft.config.ts",
+    "playwright.config.ts",
+    "scripts/**/*.ts"
+  ]
+}

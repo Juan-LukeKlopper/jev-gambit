@@ -273,6 +273,9 @@ importers:
         specifier: workspace:*
         version: link:../../worker
     devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 5.20261021.1
+        version: 5.20261021.1
       typescript:
         specifier: 5.9.3
         version: 5.9.3

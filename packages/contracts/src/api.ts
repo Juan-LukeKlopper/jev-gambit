@@ -22,6 +22,22 @@ import { providerIdSchema, visitorCredentialSchema } from './decision.js';
 
 export { CONTRACT_VERSION };
 
+/**
+ * The session token, as the client sees it.
+ *
+ * The token is signed, names one game, one branch and one browser session,
+ * and expires. The server **rotates** it on every state change: a token that
+ * was superseded stops authorising new requests.
+ *
+ * A *repeat* of a request is the exception, and deliberately so. If a client
+ * sends the same request — the same idempotency key, the same move, from the
+ * same session — the server answers it from the record rather than refusing
+ * it, and re-issues the response with a current token. A client whose
+ * response was lost in transit has to be able to recover, and the provider
+ * must not be called twice for one move.
+ */
+export const sessionTokenSchema = z.string().min(16).max(4096);
+
 /** Maximum accepted request body size, in bytes. */
 export const MAX_REQUEST_BYTES = 16 * 1024;
 
@@ -59,7 +75,7 @@ export const moveRequestSchema = z
   .object({
     gameId: z.string().min(1).max(64),
     branchId: z.string().min(1).max(64),
-    sessionToken: z.string().min(16).max(4096),
+    sessionToken: sessionTokenSchema,
     move: submittedMoveSchema,
     /**
      * Client-generated idempotency key. A repeated request with the same key
@@ -76,7 +92,7 @@ export const branchRequestSchema = z
   .object({
     gameId: z.string().min(1).max(64),
     branchId: z.string().min(1).max(64),
-    sessionToken: z.string().min(16).max(4096),
+    sessionToken: sessionTokenSchema,
     /** The alternative move to branch from, e.g. `e7e5`. */
     moveId: moveIdSchema,
     /** Idempotency key, as for {@link moveRequestSchema}. */
@@ -90,7 +106,7 @@ export const gameStateQuerySchema = z
   .object({
     gameId: z.string().min(1).max(64),
     branchId: z.string().min(1).max(64).default('main'),
-    sessionToken: z.string().min(16).max(4096),
+    sessionToken: sessionTokenSchema,
   })
   .strict();
 export type GameStateQuery = z.infer<typeof gameStateQuerySchema>;
@@ -147,7 +163,7 @@ export const createGameResponseSchema = z
     contractVersion: z.literal(CONTRACT_VERSION),
     gameId: z.string().min(1).max(64),
     branchId: z.string().min(1).max(64),
-    sessionToken: z.string().min(16).max(4096),
+    sessionToken: sessionTokenSchema,
     provider: providerIdSchema,
     humanColor: colorSchema,
     fen: z.string().min(1).max(120),
@@ -164,7 +180,7 @@ export const moveResponseSchema = z
     gameId: z.string().min(1).max(64),
     branchId: z.string().min(1).max(64),
     /** Session token, rotated on every state change. */
-    sessionToken: z.string().min(16).max(4096),
+    sessionToken: sessionTokenSchema,
     ply: z.number().int().min(0).max(MAX_GAME_PLIES),
     fen: z.string().min(1).max(120),
     turn: colorSchema,
@@ -194,7 +210,7 @@ export const gameStateResponseSchema = z
     contractVersion: z.literal(CONTRACT_VERSION),
     gameId: z.string().min(1).max(64),
     branchId: z.string().min(1).max(64),
-    sessionToken: z.string().min(16).max(4096),
+    sessionToken: sessionTokenSchema,
     ply: z.number().int().min(0).max(MAX_GAME_PLIES),
     fen: z.string().min(1).max(120),
     turn: colorSchema,

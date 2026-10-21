@@ -4,7 +4,9 @@
     "noEmit": true,
     "allowJs": true,
     "checkJs": false,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
   "include": [
     "eslint.config.js",
@@ -14,6 +16,8 @@
     "vitest.live.config.ts",
     "vitest.perft.config.ts",
     "playwright.config.ts",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "vitest.integration.config.ts",
+    "vitest.security.config.ts"
   ]
 }

@@ -65,12 +65,12 @@ export default defineConfig({
     testTimeout: 60_000,
     hookTimeout: 30_000,
     env: {
-      TYPESAFE_API_KEY: dotEnv['JEV_API_KEY'] ?? dotEnv['TYPESAFE_API_KEY'] ?? '',
-      TYPESAFE_MODEL: dotEnv['TYPESAFE_MODEL'] ?? 'jev-latest',
-      OPENAI_API_KEY: dotEnv['OPENAI_API_KEY'] ?? '',
-      OPENAI_MODEL: dotEnv['OPENAI_MODEL'] ?? 'gpt-6-luna',
-      CLOUDFLARE_API_TOKEN: dotEnv['CLOUDFLARE_API_TOKEN'] ?? '',
-      CLOUDFLARE_ACCOUNT_ID: dotEnv['CLOUDFLARE_ACCOUNT_ID'] ?? '',
+      TYPESAFE_API_KEY: dotEnv.JEV_API_KEY ?? dotEnv.TYPESAFE_API_KEY ?? '',
+      TYPESAFE_MODEL: dotEnv.TYPESAFE_MODEL ?? 'jev-latest',
+      OPENAI_API_KEY: dotEnv.OPENAI_API_KEY ?? '',
+      OPENAI_MODEL: dotEnv.OPENAI_MODEL ?? 'gpt-6-luna',
+      CLOUDFLARE_API_TOKEN: dotEnv.CLOUDFLARE_API_TOKEN ?? '',
+      CLOUDFLARE_ACCOUNT_ID: dotEnv.CLOUDFLARE_ACCOUNT_ID ?? '',
     },
   },
 });

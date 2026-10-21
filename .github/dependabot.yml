@@ -1,0 +1,75 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Jev's Gambit — Dependabot.
+#
+# Monthly, never daily: this repository is small and its dependency graph is
+# reviewed by a human before anything is merged. The pnpm ecosystem is watched
+# at the workspace root ('/'), because that is where pnpm-lock.yaml lives and
+# where the `packageManager` field pins the package manager itself.
+# ─────────────────────────────────────────────────────────────────────────────
+version: 2
+
+updates:
+  # ── GitHub Actions ────────────────────────────────────────────────────────
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: monthly
+      day: monday
+      time: '05:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - ci
+    commit-message:
+      prefix: 'ci'
+    groups:
+      # Every action is pinned to a commit SHA. Updating them together keeps
+      # the pins and the tags in step.
+      actions:
+        patterns:
+          - '*'
+
+  # ── pnpm / npm dependencies ───────────────────────────────────────────────
+  - package-ecosystem: pnpm
+    directory: '/'
+    schedule:
+      interval: monthly
+      day: monday
+      time: '05:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    commit-message:
+      prefix: 'deps'
+    groups:
+      typescript:
+        patterns:
+          - 'typescript'
+          - 'typescript-eslint'
+          - '@typescript-eslint/*'
+          - '@types/node'
+      test:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
+          - '@cloudflare/vitest-plugin'
+          - '@playwright/test'
+      web:
+        patterns:
+          - 'vite'
+          - 'phaser'
+      worker:
+        patterns:
+          - 'wrangler'
+          - '@cloudflare/workers-types'
+      linting:
+        patterns:
+          - 'eslint'
+          - '@eslint/js'
+          - 'eslint-*'
+          - 'globals'
+          - 'prettier'
+      # Everything else (zod, chess.js, …) moves on its own so that a
+      # one-package bump is never hidden inside a group of ten.

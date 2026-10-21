@@ -5,6 +5,14 @@
   "type": "module",
   "description": "The same-origin API: authoritative rules, provider adapters, signed sessions and abuse controls.",
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./providers": "./src/providers/index.ts",
+    "./env": "./src/env.ts",
+    "./app": "./src/app.ts",
+    "./security": "./src/security/index.ts",
+    "./game": "./src/game/index.ts"
+  },
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "preview": "wrangler dev --port 8787",

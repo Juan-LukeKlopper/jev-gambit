@@ -1,0 +1,15 @@
+# Lockfiles are generated; formatting them is churn, not quality.
+pnpm-lock.yaml
+
+# Build and coverage output.
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Agent working files.
+.agent/scratchpads/
+
+# The weekend build plan is a verbatim design document; its formatting is
+# deliberate and is not Prettier's to change.
+PLAN.md

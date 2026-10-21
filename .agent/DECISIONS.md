@@ -54,7 +54,7 @@ still required: it binds the session to the game and allows key rotation.
 
 **Decision.** A provider returns the `id` of exactly one candidate from the
 server-generated set. The server looks the identifier up in a `Map` built from
-that set, and applies the *looked-up* move — never a move reconstructed from
+that set, and applies the _looked-up_ move — never a move reconstructed from
 provider-supplied coordinates. If the identifier is not in the map the request
 fails closed with `invalid-provider-selection`. The server never substitutes a
 random or heuristic move and reports it as the model's decision.

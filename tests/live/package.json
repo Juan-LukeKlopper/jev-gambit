@@ -1,0 +1,19 @@
+{
+  "name": "@jevs-gambit/tests-live",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Live provider tests. These make real, billable calls and are excluded from every release gate.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@jevs-gambit/chess-core": "workspace:*",
+    "@jevs-gambit/contracts": "workspace:*",
+    "@jevs-gambit/worker": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

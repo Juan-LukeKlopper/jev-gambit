@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Jev's Gambit — CodeQL static analysis.
+#
+# Scope and permissions:
+#   * `contents: read` always.
+#   * `security-events: write` ONLY on the push / schedule / manual path.
+#   * There is no `pull_request` trigger at all. Uploading SARIF requires
+#     `security-events: write`, and GitHub withholds every write scope from a
+#     pull request opened from a fork — a workflow that demanded the scope
+#     there would fail on exactly the contributions it is most useful for
+#     vetting. Fork pull requests are instead covered by the Trivy secret
+#     scan, the dependency audit and the full test suite in ci.yml, none of
+#     which need a write scope.
+#   * To add pull-request scanning later: add a `pull_request:` trigger and a
+#     second job with `permissions: {contents: read}` that runs the same
+#     init/analyze steps with `upload: 'never'` on the analyze step.
+#
+# Every action is pinned to a full commit SHA with its release tag in a
+# trailing comment.
+# ─────────────────────────────────────────────────────────────────────────────
+name: CodeQL
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Weekly, Monday 04:17 UTC. The schedule catches code that arrives
+    # through a merge queue or a dependency bump between pushes.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The only write scope in this workflow, and only reachable from a
+      # push, a schedule or a manual dispatch — never from a fork pull
+      # request, because this workflow has no pull_request trigger.
+      security-events: write
+      # Read scopes the CodeQL action needs to fetch its tool bundle and to
+      # restore its cache.
+      actions: read
+      packages: read
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        with:
+          languages: javascript-typescript
+          # JavaScript and TypeScript are interpreted: there is no build step
+          # to trace, so CodeQL extracts the source directly.
+          build-mode: none
+          queries: security-and-quality
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        with:
+          category: '/language:javascript-typescript'

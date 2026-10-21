@@ -59,7 +59,10 @@ export const legalMoveSchema = z
     promotion: promotionPieceSchema.optional(),
     capture: pieceSchema.optional(),
     /** Standard algebraic move suffixes: `K`, `Q`, `e`, `p`. */
-    flags: z.array(z.enum(['K', 'Q', 'e', 'p'])).max(4).optional(),
+    flags: z
+      .array(z.enum(['K', 'Q', 'e', 'p']))
+      .max(4)
+      .optional(),
   })
   .strict();
 export type LegalMove = z.infer<typeof legalMoveSchema>;

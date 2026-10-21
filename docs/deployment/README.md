@@ -1,0 +1,274 @@
+# Deploying Jev's Gambit
+
+Jev's Gambit is one Cloudflare Worker. It serves the built browser client as
+static assets **and** answers the `/api/…` requests from the same origin.
+There is no second service, no origin to configure, and no CORS.
+
+```
+                       ┌───────────────────────────────┐
+   browser ──────────▶│  Worker "jevs-gambit"         │
+   (same origin)      │   ├── /            → assets    │
+                      │   ├── /api/…       → the API   │
+                      │   └── GAME_STATE   → Durable   │
+                      │                     Object     │
+                      └───────────────────────────────┘
+```
+
+## Contents
+
+- [Prerequisites](#prerequisites)
+- [One-time setup](#one-time-setup)
+- [The Durable Object migration](#the-durable-object-migration)
+- [Secrets](#secrets)
+- [Deploying](#deploying)
+- [The release workflow](#the-release-workflow)
+- [GitHub environments: what to configure, and where](#github-environments-what-to-configure-and-where)
+- [Local versus production](#local-versus-production)
+- [Rollback](#rollback)
+- [Troubleshooting](#troubleshooting)
+
+## Prerequisites
+
+| Tool                   | Version                                           | Why                                                                                 |
+| ---------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Node                   | 22.12 or newer (`engines.node` in `package.json`) | The build and the test suites                                                       |
+| pnpm                   | 12.14.0 (read from the `packageManager` field)    | The workspace package manager                                                       |
+| Cloudflare account     | Any plan                                          | Workers, Durable Objects, and static assets. The free plan is enough for this game. |
+| A Cloudflare API token | —                                                 | Only for CI. It needs `Account → Workers Scripts → Edit`.                           |
+
+```sh
+corepack enable          # if your Node does not already provide pnpm
+pnpm install --frozen-lockfile
+```
+
+Locally, authenticate once:
+
+```sh
+pnpm --filter @jevs-gambit/worker exec wrangler login
+```
+
+`wrangler login` opens a browser and stores an OAuth credential in
+`~/.config/.wrangler`. CI never uses it; CI uses an API token instead.
+
+## One-time setup
+
+1. **Create the account.** Sign in at <https://dash.cloudflare.com>, then
+   choose a Workers plan. A workers.dev subdomain is assigned to the account;
+   the Worker is reachable at `https://<worker-name>.<subdomain>.workers.dev`
+   until a custom domain is attached.
+
+2. **Choose the Worker name.** `worker/wrangler.jsonc` sets
+   `"name": "jevs-gambit"`. The staging deployment overrides it with
+   `--name` so that staging and production are two different Workers in the
+   same account and can never overwrite one another.
+
+3. **Attach a domain (optional).** Workers → the Worker → Settings →
+   Domains & Routes → add a custom domain. Nothing else changes: the Worker
+   already serves both the assets and the API, so the domain points at
+   everything.
+
+4. **Set the secrets** — see [Secrets](#secrets).
+
+5. **Deploy once**, from the repository root:
+
+   ```sh
+   pnpm build
+   pnpm --filter @jevs-gambit/worker exec wrangler deploy
+   ```
+
+   The first deployment applies the Durable Object migration (below) and
+   creates the Worker.
+
+## The Durable Object migration
+
+`worker/wrangler.jsonc` declares one Durable Object class, `GameSession`,
+and the migration that introduced it:
+
+```jsonc
+"durable_objects": {
+  "bindings": [{ "name": "GAME_STATE", "class_name": "GameSession" }]
+},
+"migrations": [
+  { "tag": "v1", "new_sqlite_classes": ["GameSession"] }
+]
+```
+
+What that means in practice:
+
+- The **first** deployment applies the migration. Cloudflare creates the
+  SQLite-backed Durable Object namespace and the `GAME_STATE` binding.
+- The `tag` is a permanent, ordered marker. **Never edit, reorder or remove
+  it.** A changed migration list makes the deployed Worker un-deployable,
+  because Cloudflare can no longer tell which migrations have been applied.
+- To change the storage backend of an existing class, add a **new** entry
+  with a new tag (`v2`, `v3`, …) rather than editing `v1`. Each Durable
+  Object class may be migrated only once, and the tags must be unique and
+  increasing.
+- The Durable Object holds the authoritative game state. A rollback does not
+  roll it back: see [ROLLBACK.md](ROLLBACK.md) for what a rollback does and
+  does not undo.
+
+## Secrets
+
+Application-owned credentials are **Worker secrets**. They are stored
+encrypted by Cloudflare, are never in the repository, and are never in the
+browser bundle.
+
+```sh
+# From the repository root. wrangler secret put reads the value from stdin.
+pnpm --filter @jevs-gambit/worker exec wrangler secret put STATE_SIGNING_KEY
+pnpm --filter @jevs-gambit/worker exec wrangler secret put TYPESAFE_API_KEY
+```
+
+Generate a signing key with:
+
+```sh
+node -e "console.log(crypto.randomUUID() + crypto.randomUUID())"
+```
+
+Rules:
+
+- **Never** put a secret in `worker/wrangler.jsonc`. That file is in git.
+  The `vars` block holds non-secret values only (`STATE_SIGNING_KEY_ID`).
+- **Never** put a secret in `.env` and commit it. `.env` is git-ignored;
+  `.env.example` is the committed template and contains no values.
+- **Never** expose a provider key to the browser. If a credential has to
+  reach a browser, the design is wrong: the Worker is the only thing that
+  talks to a provider.
+- Every secret that is set is listed in
+  [ENVIRONMENT.md](ENVIRONMENT.md), with what it is for and how to rotate
+  it.
+
+Which secrets the deployment needs:
+
+| Secret                  | Required | Notes                                                                                         |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `STATE_SIGNING_KEY`     | Yes      | At least 32 characters of entropy. Rotating it invalidates every live session.                |
+| `TYPESAFE_API_KEY`      | No       | Without it the deployment runs in demo mode (deterministic mock provider, no paid inference). |
+| `OPENAI_API_KEY`        | No       | Only if the OpenAI provider is enabled.                                                       |
+| `CLOUDFLARE_API_TOKEN`  | No       | The _provider_ credential for the Clef provider — not the deployment token.                   |
+| `CLOUDFLARE_ACCOUNT_ID` | No       | The account that owns the model used by the Cloudflare provider.                              |
+
+## Deploying
+
+### By hand
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm --filter @jevs-gambit/worker exec wrangler deploy
+```
+
+`pnpm build` must run first: `worker/wrangler.jsonc` points the assets
+binding at `../apps/web/dist`, and `wrangler deploy` fails if that directory
+does not exist.
+
+Check the deployment before you trust it:
+
+```sh
+bash scripts/smoke-test.sh https://<worker-name>.<subdomain>.workers.dev
+```
+
+### With the release workflow
+
+Pushing a `v*` tag runs [`.github/workflows/release.yml`](../../.github/workflows/release.yml),
+which builds the payload, verifies it by content hash, deploys it to
+staging, smoke-tests staging, and — after a human approves the `production`
+environment — deploys and smoke-tests production.
+
+```sh
+git tag -a v0.1.0 -m 'First release'
+git push origin v0.1.0
+```
+
+The workflow refuses to release anything that is not a `vMAJOR.MINOR.PATCH`
+tag. It never deploys from a branch.
+
+## GitHub environments: what to configure, and where
+
+The release workflow uses two GitHub environments, `staging` and `production`.
+Create them under **Settings → Environments**.
+
+### `staging`
+
+| What               | Where                   | Value                                                                                              |
+| ------------------ | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| Secret             | `CLOUDFLARE_API_TOKEN`  | A Cloudflare API token with `Account → Workers Scripts → Edit` for the target account.             |
+| Secret             | `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account id.                                                                         |
+| Variable           | `STAGING_BASE_URL`      | The URL staging is served from, for example `https://jevs-gambit-staging.<subdomain>.workers.dev`. |
+| Variable           | `STAGING_WORKER_NAME`   | The Worker name for staging. Defaults to `jevs-gambit-staging`.                                    |
+| Required reviewers | —                       | None. Staging deploys without a human.                                                             |
+
+### `production`
+
+| What               | Where                    | Value                                                                                                                                       |
+| ------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secret             | `CLOUDFLARE_API_TOKEN`   | A Cloudflare API token with `Account → Workers Scripts → Edit`. **A different token from staging**, if you can: it limits the blast radius. |
+| Secret             | `CLOUDFLARE_ACCOUNT_ID`  | The Cloudflare account id.                                                                                                                  |
+| Variable           | `PRODUCTION_BASE_URL`    | The URL production is served from, for example `https://jevs-gambit.<subdomain>.workers.dev`.                                               |
+| Variable           | `PRODUCTION_WORKER_NAME` | The Worker name for production. Defaults to `jevs-gambit`.                                                                                  |
+| Required reviewers | —                        | **At least one reviewer.** This is the manual approval gate.                                                                                |
+
+### Turning on the approval gate — exact steps
+
+Without this, the `production` environment deploys without waiting for a
+human, and the gate in the workflow is decoration.
+
+1. Open the repository on GitHub → **Settings**.
+2. In the left-hand column choose **Environments**.
+3. Click **New environment**, type `production`, and click **Create
+   environment**. (The `staging` environment is created the same way, but it
+   does not need reviewers.)
+4. Still on `production`, open **Deployment protection rules** →
+   **Required reviewers**.
+5. Click **Add required reviewer** and select a user or a team. GitHub
+   refuses to let a user approve their own deployment, so pick someone
+   other than the person who pushes the tag — or, if you are the only
+   maintainer, accept that a tag you push waits for your own approval in a
+   second session.
+6. Leave **Prevent self-review** enabled if it is offered.
+7. Optionally enable **Wait timer** (for example 5 minutes) so that an
+   accidental deployment can be cancelled by a second reviewer.
+8. Click **Save protection rules**.
+
+GitHub now pauses the `deploy-production` job of the release workflow at the
+point where it declares `environment: production`, and shows
+"Waiting for approval to deploy to production" in the run summary.
+
+## Local versus production
+
+|                                 | Local (`scripts/dev.sh`)                        | Local single origin (`scripts/e2e-server.sh`) | Staging / production                            |
+| ------------------------------- | ----------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| Origins                         | Two: Vite on `:5173`, Worker on `:8788`         | One: Worker on one port                       | One: Worker on one port                         |
+| How the browser reaches the API | Vite proxies `/api` to `127.0.0.1:8788`         | Same origin, the Worker serves both           | Same origin, the Worker serves both             |
+| Static assets                   | Vite serves them from source, with hot reload   | The built `apps/web/dist`                     | The built `apps/web/dist`                       |
+| Durable Object                  | Local Miniflare, local storage, lost on restart | Local Miniflare                               | Cloudflare Durable Objects, durable             |
+| Secrets                         | `.env` or `worker/.dev.vars` (git-ignored)      | The same                                      | The Worker's encrypted secret store             |
+| Provider                        | The mock provider unless a key is set           | The mock provider unless a key is set         | The real provider, or the mock if no key is set |
+| TLS                             | None                                            | None                                          | Yes, terminated by Cloudflare                   |
+| Deploying                       | Nothing to deploy                               | Nothing to deploy                             | `wrangler deploy`, or the release workflow      |
+
+What is identical everywhere: the rules engine, the candidate-identifier
+protocol, the server-side re-validation of every model answer, and the
+signed-session format. What differs: durability, TLS, and which provider
+answers.
+
+The end-to-end suite runs against the single-origin column, because that is
+the shape that ships.
+
+## Rollback
+
+See [ROLLBACK.md](ROLLBACK.md). The short version: Cloudflare keeps the
+previous version of the Worker, so a rollback is `wrangler rollback` — or the
+`rollback` subcommand of `wrangler versions` — and it takes seconds.
+
+## Troubleshooting
+
+| Symptom                                                                    | Likely cause                                                             | What to do                                                                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `The directory specified by the "assets.directory" field … does not exist` | `pnpm build` was not run                                                 | Run `pnpm build` before deploying.                                                                  |
+| `wrangler deploy` asks for a login                                         | No credential on this machine                                            | `wrangler login`, or export `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.                     |
+| The deployment succeeds but the page is a 404                              | The Worker is not forwarding non-`/api` requests to the `ASSETS` binding | Check the Worker's fetch handler: everything that is not `/api/…` must be served from `env.ASSETS`. |
+| The API answers `404`                                                      | The API routes are not implemented yet, or the path is wrong             | `bash scripts/smoke-test.sh <url>` reports which path it probed.                                    |
+| `STATE_SIGNING_KEY` errors                                                 | The secret was never set, or is shorter than 32 characters               | `wrangler secret put STATE_SIGNING_KEY`.                                                            |
+| The game behaves as if the provider were absent                            | No provider credential is set, so the mock provider is answering         | That is the designed demo mode. Set `TYPESAFE_API_KEY` to use a real model.                         |

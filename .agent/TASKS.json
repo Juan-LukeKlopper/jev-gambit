@@ -28,7 +28,7 @@
       "owner": "orchestrator",
       "state": "ACCEPTED",
       "evidence": ".agent/evidence/P1-A-evidence.md",
-      "notes": "pnpm workspace, strict TS 5.9, ESLint 9 flat config with import boundaries, Prettier, Vitest 4, Playwright 1.64, CI skeleton, .gitignore, .env.example. `pnpm install` verified; workerd + esbuild build scripts allowed via `allowBuilds`."
+      "notes": "pnpm workspace, strict TS 5.9, ESLint 9 flat config with import boundaries, Prettier, Vitest 4, Playwright 1.64, CI skeleton, .gitignore, .env.example. `pnpm install` verified; workerd + esbuild build scripts allowed via `allowBuilds`. Vitest project names corrected: the workers pool is split into separate integration and security projects so pnpm test:integration and pnpm test:security both resolve."
     },
     {
       "id": "P1-B",
@@ -69,7 +69,12 @@
       "title": "Signed sessions, Durable Object state, idempotency, abuse controls",
       "owner": "orchestrator",
       "state": "IN_PROGRESS",
-      "files": ["worker/src/security/**", "worker/src/game/**", "worker/src/app.ts", "worker/src/index.ts"],
+      "files": [
+        "worker/src/security/**",
+        "worker/src/game/**",
+        "worker/src/app.ts",
+        "worker/src/index.ts"
+      ],
       "acceptance": [
         "HMAC-signed session tokens with key identifier and rotation",
         "Durable Object holds authoritative history, branches and decisions",
@@ -84,7 +89,7 @@
       "id": "P1-E",
       "title": "Provider adapters (Jev, Clef, OpenAI, mock)",
       "owner": "agent-e",
-      "state": "IN_PROGRESS",
+      "state": "TESTED",
       "files": ["worker/src/providers/**"],
       "acceptance": [
         "Wire contracts verified against live provider documentation (2026-10-21)",
@@ -95,7 +100,7 @@
         "Optional probability distribution support; absent distribution degrades gracefully",
         "Contract fixtures for each provider"
       ],
-      "notes": "Live provider verification impossible without credentials: recorded as CODE_ACCEPTED / LIVE_PROVIDER_UNVERIFIED."
+      "notes": "Adapters implemented for Jev, Clef, OpenAI and a deterministic mock (82 unit tests). Jev is LIVE VERIFIED against api.typesafe.ai on 2026-10-21 via pnpm test:live (5 tests, hard call budget of 6). Clef and OpenAI are CODE_ACCEPTED / LIVE_PROVIDER_UNVERIFIED - no credentials available; verified against documented contract fixtures only."
     },
     {
       "id": "P1-F",

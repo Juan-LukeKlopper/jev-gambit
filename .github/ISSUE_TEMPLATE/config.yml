@@ -1,0 +1,13 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Issue template chooser.
+#
+# `blank_issues_enabled: false` keeps every issue on a template, so a report
+# always contains the environment details that make it actionable.
+#
+# There are deliberately no `contact_links` here: the repository URL is not
+# hard-coded anywhere in this project, and a broken contact link is worse
+# than none. Add one here when the canonical repository URL is known —
+# security reports in particular should point at the private advisory flow
+# described in SECURITY.md.
+# ─────────────────────────────────────────────────────────────────────────────
+blank_issues_enabled: false

@@ -1,0 +1,241 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Jev's Gambit — continuous integration.
+#
+# Every step in this workflow is a hard gate. A red step is a red build:
+# `continue-on-error` appears nowhere in this file on purpose, and no step is
+# allowed to mask the exit code of the command it runs.
+#
+# Secrets: this workflow never reads a secret. That is deliberate. It means a
+# pull request from a fork — which GitHub gives no secrets at all — runs
+# exactly the same gates as a push to `main`. Any step that ever needs a
+# secret must sit behind `if: github.event_name != 'pull_request'` and must
+# document why in the step itself.
+#
+# Action pinning: every action is pinned to a full commit SHA with the release
+# tag in a trailing comment. Tags are mutable; SHAs are not.
+# ─────────────────────────────────────────────────────────────────────────────
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Read-only, and read-only only. No write scopes are granted anywhere in this
+# workflow: no `contents: write`, no `pull-requests: write`, no
+# `security-events: write`. A compromised dependency has nothing to write to.
+permissions:
+  contents: read
+
+# One run per ref. Superseded pull-request runs are cancelled so that a
+# pushed fix does not queue behind the run it replaced. Push runs are never
+# cancelled, because a cancelled push run would report nothing at all.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: true
+  NODE_VERSION: '22'
+  # The port the single-origin end-to-end server binds. It is deliberately not
+  # 8787/8788 so that it can never collide with a developer's local worker.
+  E2E_PORT: '8799'
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # ── 1. Dependencies ────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Do not leave the job token in .git/config: nothing in this workflow
+          # needs to push, and a leaked credential should not outlive the step.
+          persist-credentials: false
+
+      - name: Set up pnpm
+        # No `version:` input on purpose — pnpm/action-setup reads the
+        # `packageManager` field from package.json (pnpm@12.14.0).
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # Cache the pnpm content-addressable store, keyed by the lockfile.
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # ── 2–5. Static analysis and build ─────────────────────────────────────
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      # ── 6–8. Test suites ───────────────────────────────────────────────────
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+      - name: Security tests
+        run: pnpm test:security
+
+      # ── 9. Coverage ───────────────────────────────────────────────────────
+      # The thresholds live in vitest.config.ts, so this step fails on its own
+      # when a gate is not met. There is no `--coverage.thresholds.autoUpdate`.
+      - name: Coverage
+        run: pnpm test:coverage
+
+      # ── 10. End-to-end (Playwright) ────────────────────────────────────────
+      # Contract with the Playwright suite:
+      #   * `playwright.config.ts` lives at the repository root.
+      #   * The config must NOT define its own `webServer`. CI owns server
+      #     startup so that exactly one process binds the port, and so that the
+      #     origin under test is the same single origin a human gets from
+      #     `scripts/e2e-server.sh` (built assets + API, one port).
+      #   * The config must read its base URL from `E2E_BASE_URL`, e.g.
+      #     `use: { baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8799' }`.
+      #   * The specs live in `tests/e2e/` and are named `*.spec.ts`.
+      # Until that suite lands the step reports a skip, with a notice in the
+      # run summary, instead of a failure.
+      - name: Detect the end-to-end suite
+        id: e2e
+        run: |
+          if [ -f playwright.config.ts ] && find tests/e2e -name '*.spec.ts' -print -quit 2>/dev/null | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=E2E skipped::playwright.config.ts and/or tests/e2e/*.spec.ts are not in the tree yet — the Playwright suite was not run in this job."
+          fi
+
+      - name: Install Playwright browsers
+        if: steps.e2e.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          browsers=chromium
+          # Only install what the project configuration actually asks for.
+          if grep -qE "browserName:[[:space:]]*'firefox'|browserName:[[:space:]]*\"firefox\"|name:[[:space:]]*'firefox'" playwright.config.ts; then
+            browsers="$browsers firefox"
+          fi
+          if grep -qE "browserName:[[:space:]]*'webkit'|browserName:[[:space:]]*\"webkit\"|name:[[:space:]]*'webkit'" playwright.config.ts; then
+            browsers="$browsers webkit"
+          fi
+          echo "Installing browsers: $browsers"
+          # shellcheck disable=SC2086
+          pnpm exec playwright install --with-deps $browsers
+
+      - name: Start the single-origin end-to-end server
+        if: steps.e2e.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          bash scripts/e2e-server.sh --port "$E2E_PORT" > "$RUNNER_TEMP/e2e-server.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/e2e-server.pid"
+          cat "$RUNNER_TEMP/e2e-server.log" || true
+
+      - name: Run Playwright
+        if: steps.e2e.outputs.present == 'true'
+        timeout-minutes: 15
+        env:
+          E2E_BASE_URL: http://127.0.0.1:${{ env.E2E_PORT }}
+        run: |
+          set -euo pipefail
+          # Wait for the origin to answer successfully before handing it to
+          # Playwright. A server that answers 500 is broken, not ready.
+          ready=0
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 5 "$E2E_BASE_URL" > /dev/null 2>&1; then
+              echo "E2E origin is up: $E2E_BASE_URL"
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "::error::the e2e origin at $E2E_BASE_URL never answered with a successful status"
+            cat "$RUNNER_TEMP/e2e-server.log" || true
+            exit 1
+          fi
+          pnpm test:e2e
+
+      - name: Stop the end-to-end server
+        if: always() && steps.e2e.outputs.present == 'true'
+        run: |
+          if [ -f "$RUNNER_TEMP/e2e-server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/e2e-server.pid")" 2>/dev/null || true
+          fi
+          if [ -f "$RUNNER_TEMP/e2e-server.log" ]; then
+            echo "--- e2e server log ---"
+            cat "$RUNNER_TEMP/e2e-server.log" || true
+          fi
+
+      # ── 11. Dependency audit ───────────────────────────────────────────────
+      # Policy: a published advisory with a fix available fails the build; an
+      # advisory with no fix published yet is reported loudly but does not
+      # fail, because there is nothing a developer can do about it today and a
+      # red build that cannot be made green trains people to ignore red.
+      # `scripts/dependency-audit.ts` implements that policy explicitly.
+      # It is a TypeScript file run by Node's native type stripping, so it
+      # needs Node 22.18 or newer (the `node-version` above resolves to the
+      # newest 22.x).
+      - name: Dependency audit
+        run: node scripts/dependency-audit.ts
+
+      # ── 12. Secret scanning ────────────────────────────────────────────────
+      # Choice: Trivy rather than gitleaks/gitleaks-action.
+      #   * gitleaks-action v2 requires a GITLEAKS_LICENSE for organisation
+      #     repositories. A fork pull request receives no secrets, so the
+      #     action could not authenticate there and the scan would fail for a
+      #     reason that has nothing to do with the contributor's change.
+      #   * Trivy is Apache-2.0, needs no licence key, no account and no
+      #     token, and ships a maintained rule set for exactly the shapes this
+      #     repository could leak (provider keys, Cloudflare tokens, private
+      #     keys).
+      # The repository's own dependency-free scanner runs immediately after
+      # as a second, complementary layer.
+      - name: Secret scan (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          exit-code: '1'
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          skip-dirs: node_modules,dist,coverage,.wrangler,playwright-report,test-results
+          # The lockfile is a few thousand lines of base64 digests; scanning it
+          # produces noise, not findings.
+          skip-files: pnpm-lock.yaml
+
+      - name: Secret scan (repository backstop)
+        run: bash scripts/check-no-secrets.sh
+
+      # ── 13. Documentation consistency ──────────────────────────────────────
+      # The deployment documentation has to describe the variables the
+      # application actually understands. This step fails if
+      # docs/deployment/ENVIRONMENT.md, .env.example and worker/src/env.ts
+      # have drifted apart.
+      - name: Environment documentation parity
+        run: node scripts/check-env-parity.ts

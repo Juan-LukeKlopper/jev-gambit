@@ -2,16 +2,12 @@ import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
 /**
- * The `integration` and `security` projects, running inside the real Workers
- * runtime via Miniflare.
+ * The `integration` project: the real Worker, in the real Workers runtime,
+ * against the real Durable Object.
  *
  * Running against the actual runtime is the point: Durable Object semantics,
- * Web Crypto, and the `Request`/`Response` implementations are all different
- * from Node's, and a test suite that assumes Node would be lying.
- *
- * Both projects share this configuration because the Cloudflare plugin owns
- * the Vite pipeline; they are separated by their `include` globs in the
- * `projects` array of the root config.
+ * Web Crypto, and the `Request`/`Response` implementations all differ from
+ * Node's, and a suite that assumed Node would be lying.
  */
 export default defineConfig({
   plugins: [
@@ -24,9 +20,9 @@ export default defineConfig({
     }),
   ],
   test: {
-    name: 'workers',
+    name: 'integration',
     environment: 'workers',
-    include: ['tests/integration/**/*.test.ts', 'tests/security/**/*.test.ts'],
+    include: ['tests/integration/**/*.test.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
     // The Workers runtime keeps its own isolate per test file; running files

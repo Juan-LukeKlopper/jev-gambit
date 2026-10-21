@@ -1,0 +1,416 @@
+/*
+ * Jev's Gambit — layout and theme.
+ *
+ * One palette, used everywhere: a warm near-black ground, parchment text
+ * and a single brass accent that also appears on the board.
+ *
+ * The layout is a two-column grid on wide screens and a single column on
+ * narrow ones, where the board takes the full width and the panels stack
+ * beneath it.
+ */
+
+:root {
+  --ground: #16161b;
+  --ground-raised: #1e1e25;
+  --ground-sunken: #101015;
+  --line: #2e2e38;
+  --ink: #ece7da;
+  --ink-muted: #a29c8d;
+  --brass: #d9b24a;
+  --danger: #e0674f;
+  --focus: #86b4ff;
+  --board-light: #eae3d2;
+  --board-dark: #76956b;
+  --radius: 10px;
+  --gap: 1rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+
+.button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--ground-raised);
+  color: var(--ink);
+  font: inherit;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.95rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.button:hover:not(:disabled) {
+  background: #26262f;
+  border-color: #43434f;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.button--primary {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #1b1b20;
+  font-weight: 600;
+  padding: 0.75rem 2rem;
+  font-size: 1.05rem;
+}
+
+.button--primary:hover:not(:disabled) {
+  background: #e5c165;
+  border-color: #e5c165;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── Landing ─────────────────────────────────────────────────────────────── */
+
+.landing {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+}
+
+.landing[hidden] {
+  display: none;
+}
+
+.landing__inner {
+  max-width: 34rem;
+  text-align: center;
+}
+
+.landing__eyebrow {
+  margin: 0 0 0.75rem;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.landing__title {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 7vw, 3.1rem);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.landing__premise {
+  margin: 0 auto 2rem;
+  max-width: 30rem;
+  color: var(--ink-muted);
+  font-size: 1.05rem;
+}
+
+.landing__note {
+  margin: 1.25rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+/* ── Game layout ─────────────────────────────────────────────────────────── */
+
+.game {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  gap: 1.75rem;
+  padding: 1.75rem;
+  align-items: start;
+  width: 100%;
+  max-width: 78rem;
+  margin: 0 auto;
+}
+
+.game[hidden] {
+  display: none;
+}
+
+.game__board {
+  display: flex;
+  justify-content: center;
+}
+
+.game__panels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+@media (max-width: 60rem) {
+  .game {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+    gap: 1.25rem;
+  }
+}
+
+/* ── Board ───────────────────────────────────────────────────────────────── */
+
+.board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--ground-sunken);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.board-frame:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.board-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.board-canvas canvas {
+  display: block;
+  touch-action: none;
+}
+
+/*
+ * The board mirrored into the DOM for screen readers and the keyboard.
+ * It is visually hidden but stays in the accessibility tree and keeps
+ * focusable, so the whole game can be played without a pointer.
+ */
+.board-a11y {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.board-a11y__grid:focus {
+  outline: none;
+}
+
+/* ── Promotion ───────────────────────────────────────────────────────────── */
+
+.promotion {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1rem;
+  background: rgba(10, 10, 14, 0.86);
+  backdrop-filter: blur(2px);
+}
+
+.promotion[hidden] {
+  display: none;
+}
+
+.promotion__title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.promotion__options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: min(100%, 20rem);
+}
+
+.promotion__option {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.6rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-raised);
+  color: var(--ink);
+  font: inherit;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.promotion__option:hover {
+  border-color: var(--brass);
+}
+
+.promotion__glyph {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-family: 'DejaVu Sans', 'Noto Sans Symbols 2', 'Segoe UI Symbol', serif;
+}
+
+.promotion__hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+/* ── Panels ──────────────────────────────────────────────────────────────── */
+
+.panel {
+  background: var(--ground-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem 1rem;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panel__heading {
+  margin: 0 0 0.5rem;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.panel__status {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.panel__detail {
+  margin: 0.5rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.panel--error {
+  border-color: #5d2a22;
+  background: #241714;
+}
+
+.panel__error-text {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+.panel--over {
+  border-color: var(--brass);
+}
+
+.panel__result {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.panel--actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ── History ─────────────────────────────────────────────────────────────── */
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+  max-height: 15rem;
+  overflow-y: auto;
+}
+
+.history__row {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+}
+
+.history__number {
+  color: var(--ink-muted);
+}
+
+.history__empty {
+  color: var(--ink-muted);
+  font-family: inherit;
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

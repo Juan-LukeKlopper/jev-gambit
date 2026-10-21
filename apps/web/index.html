@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Jev's Gambit</title>
+    <meta
+      name="description"
+      content="Play chess against a decision model that can choose any legal move — but cannot cheat."
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="app" class="app">
+      <section id="landing" class="landing" aria-labelledby="landing-title">
+        <div class="landing__inner">
+          <p class="landing__eyebrow">Jev's Gambit</p>
+          <h1 id="landing-title" class="landing__title">Play chess against a decision model.</h1>
+          <p class="landing__premise">
+            Jev may choose any legal move — but it cannot cheat, and it cannot make a move that is
+            not on the board.
+          </p>
+          <button id="play-button" type="button" class="button button--primary">Play</button>
+          <p id="landing-note" class="landing__note">
+            You play White. Jev answers with its own choice.
+          </p>
+        </div>
+      </section>
+
+      <main id="game" class="game" hidden>
+        <div class="game__board">
+          <div class="board-frame">
+            <div id="board-canvas" class="board-canvas"></div>
+            <div id="board-a11y" class="board-a11y-host"></div>
+            <div
+              id="promotion"
+              class="promotion"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="promotion-heading"
+              hidden
+            >
+              <h2 id="promotion-heading" data-promotion-title class="promotion__title">
+                Promote to…
+              </h2>
+              <div data-promotion-options class="promotion__options"></div>
+              <p class="promotion__hint">Press Escape to cancel.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="game__panels" aria-label="Game information">
+          <section class="panel" aria-labelledby="status-heading">
+            <h2 id="status-heading" class="panel__heading">Status</h2>
+            <p id="status-line" class="panel__status">Starting…</p>
+            <p id="status-detail" class="panel__detail"></p>
+          </section>
+
+          <section class="panel" aria-labelledby="history-heading">
+            <h2 id="history-heading" class="panel__heading">Moves</h2>
+            <ol id="history-list" class="history"></ol>
+          </section>
+
+          <section id="error-box" class="panel panel--error" role="alert" hidden>
+            <h2 class="panel__heading">Something went wrong</h2>
+            <p id="error-text" class="panel__error-text"></p>
+            <button id="retry-button" type="button" class="button">Try again</button>
+          </section>
+
+          <section id="game-over" class="panel panel--over" aria-live="polite" hidden>
+            <h2 class="panel__heading">Game over</h2>
+            <p id="game-over-text" class="panel__result"></p>
+          </section>
+
+          <section class="panel panel--actions">
+            <button id="new-game-button" type="button" class="button">New game</button>
+          </section>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

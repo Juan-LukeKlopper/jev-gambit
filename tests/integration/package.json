@@ -1,0 +1,19 @@
+{
+  "name": "@jevs-gambit/tests-integration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Integration tests: the real Worker, in the real Workers runtime.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@jevs-gambit/chess-core": "workspace:*",
+    "@jevs-gambit/contracts": "workspace:*",
+    "@jevs-gambit/worker": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

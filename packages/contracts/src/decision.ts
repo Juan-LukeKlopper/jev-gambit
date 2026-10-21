@@ -9,7 +9,12 @@
  */
 
 import { z } from 'zod';
-import { decisionInputSchema, decisionResultSchema, type DecisionInput, type DecisionResult } from './chess.js';
+import {
+  decisionInputSchema,
+  decisionResultSchema,
+  type DecisionInput,
+  type DecisionResult,
+} from './chess.js';
 
 /**
  * The fixed allowlist of decision providers.

@@ -23,7 +23,8 @@ export default defineConfig({
   test: {
     projects: [
       './vitest.unit.config.ts',
-      './vitest.workers.config.ts',
+      './vitest.integration.config.ts',
+      './vitest.security.config.ts',
       './vitest.live.config.ts',
       './vitest.perft.config.ts',
     ],

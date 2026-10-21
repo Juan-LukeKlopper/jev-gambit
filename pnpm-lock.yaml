@@ -242,6 +242,63 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  tests/integration:
+    dependencies:
+      '@jevs-gambit/chess-core':
+        specifier: workspace:*
+        version: link:../../packages/chess-core
+      '@jevs-gambit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@jevs-gambit/worker':
+        specifier: workspace:*
+        version: link:../../worker
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@22.19.4)(@vitest/coverage-v8@4.1.12)(vite@7.3.7(@types/node@22.19.4))
+
+  tests/live:
+    dependencies:
+      '@jevs-gambit/chess-core':
+        specifier: workspace:*
+        version: link:../../packages/chess-core
+      '@jevs-gambit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@jevs-gambit/worker':
+        specifier: workspace:*
+        version: link:../../worker
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@22.19.4)(@vitest/coverage-v8@4.1.12)(vite@7.3.7(@types/node@22.19.4))
+
+  tests/security:
+    dependencies:
+      '@jevs-gambit/chess-core':
+        specifier: workspace:*
+        version: link:../../packages/chess-core
+      '@jevs-gambit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@jevs-gambit/worker':
+        specifier: workspace:*
+        version: link:../../worker
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@22.19.4)(@vitest/coverage-v8@4.1.12)(vite@7.3.7(@types/node@22.19.4))
+
   worker:
     dependencies:
       '@jevs-gambit/chess-core':

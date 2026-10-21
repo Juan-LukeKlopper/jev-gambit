@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "updated": "2026-10-21",
+  "updated": "2026-10-22",
   "phases": {
     "1": {
       "name": "Foundation and Architectural Integrity",
-      "state": "IMPLEMENTING",
+      "state": "ACCEPTED",
       "objective": "A running, minimally playable chess application backed by the deterministic mock decision provider.",
       "tasks": ["P1-A", "P1-B", "P1-C", "P1-D", "P1-E", "P1-F", "P1-G"]
     },
@@ -28,13 +28,13 @@
       "owner": "orchestrator",
       "state": "ACCEPTED",
       "evidence": ".agent/evidence/P1-A-evidence.md",
-      "notes": "pnpm workspace, strict TS 5.9, ESLint 9 flat config with import boundaries, Prettier, Vitest 4, Playwright 1.64, CI skeleton, .gitignore, .env.example. `pnpm install` verified; workerd + esbuild build scripts allowed via `allowBuilds`. Vitest project names corrected: the workers pool is split into separate integration and security projects so pnpm test:integration and pnpm test:security both resolve."
+      "notes": "pnpm workspace, strict TS 5.9, ESLint 9 flat config with import boundaries, Prettier, Vitest 4, Playwright 1.64, CI skeleton, .gitignore, .env.example. `pnpm install` verified; workerd + esbuild build scripts allowed via `allowBuilds`. Vitest project names corrected: the workers pool is split into separate integration and security projects so pnpm test:integration and pnpm test:security both resolve. All gates pass at 34ff848: lint, typecheck, build, 313 unit, 34 integration, 47 security, 33 Playwright, 5 live Jev."
     },
     {
       "id": "P1-B",
       "title": "Chess domain (chess-core)",
       "owner": "agent-a",
-      "state": "IN_PROGRESS",
+      "state": "ACCEPTED",
       "files": ["packages/chess-core/**"],
       "acceptance": [
         "Thin wrapper over chess.js; no new rules engine",
@@ -45,13 +45,14 @@
         "Branchable history representation (replay from a move list)",
         "Tests: opening, illegal moves, castling rights + attacked transit, en passant, promotion and under-promotion, checkmate, stalemate, repetition, fifty-move, insufficient material, invalid positions, terminal states produce no model request",
         "Perft reference positions validated against the chosen rules library"
-      ]
+      ],
+      "notes": "Perft: fast subset (depth 1-2 all positions, depth 3 on two) in the unit project at 2s; depth-4 suite moved to the opt-in perft project because it takes tens of minutes."
     },
     {
       "id": "P1-C",
       "title": "Backend routes, server-side reconstruction, mock adapter",
       "owner": "agent-d",
-      "state": "IN_PROGRESS",
+      "state": "ACCEPTED",
       "files": ["worker/src/routes/**", "worker/src/services/**", "worker/src/chess/**"],
       "acceptance": [
         "Versioned request/response contracts from @jevs-gambit/contracts",
@@ -62,13 +63,14 @@
         "Deterministic mock adapter + mock selection validation",
         "Terminal-state detection",
         "Structured non-secret errors with request IDs"
-      ]
+      ],
+      "notes": "Durable Object holds authoritative state, the branch tree, decisions and idempotency records. 34 integration tests against the real Workers runtime."
     },
     {
       "id": "P1-D",
       "title": "Signed sessions, Durable Object state, idempotency, abuse controls",
       "owner": "orchestrator",
-      "state": "IN_PROGRESS",
+      "state": "ACCEPTED",
       "files": [
         "worker/src/security/**",
         "worker/src/game/**",
@@ -83,13 +85,14 @@
         "Per-session paid-request budget enforced before any provider call",
         "Fixed outbound provider destinations only; no URL forwarding",
         "Request body size cap enforced at the edge"
-      ]
+      ],
+      "notes": "Security spine: signed sessions, request limits, structured errors, security headers, and the deployment-wide inference guard that closed the CRITICAL review finding."
     },
     {
       "id": "P1-E",
       "title": "Provider adapters (Jev, Clef, OpenAI, mock)",
       "owner": "agent-e",
-      "state": "TESTED",
+      "state": "ACCEPTED",
       "files": ["worker/src/providers/**"],
       "acceptance": [
         "Wire contracts verified against live provider documentation (2026-10-21)",
@@ -100,13 +103,13 @@
         "Optional probability distribution support; absent distribution degrades gracefully",
         "Contract fixtures for each provider"
       ],
-      "notes": "Adapters implemented for Jev, Clef, OpenAI and a deterministic mock (82 unit tests). Jev is LIVE VERIFIED against api.typesafe.ai on 2026-10-21 via pnpm test:live (5 tests, hard call budget of 6). Clef and OpenAI are CODE_ACCEPTED / LIVE_PROVIDER_UNVERIFIED - no credentials available; verified against documented contract fixtures only."
+      "notes": "Adapters implemented for Jev, Clef, OpenAI and a deterministic mock (82 unit tests). Jev is LIVE VERIFIED against api.typesafe.ai on 2026-10-21 via pnpm test:live (5 tests, hard call budget of 6). Clef and OpenAI are CODE_ACCEPTED / LIVE_PROVIDER_UNVERIFIED - no credentials available; verified against documented contract fixtures only. Jev LIVE VERIFIED: 5 tests against api.typesafe.ai, HTTP 200 in 250-355ms, model jev-1.13.0, 485-942 input tokens, hard six-call budget. Clef and OpenAI remain contract-fixture only."
     },
     {
       "id": "P1-F",
       "title": "Basic playable board",
       "owner": "agent-b",
-      "state": "IN_PROGRESS",
+      "state": "ACCEPTED",
       "files": ["apps/web/**"],
       "acceptance": [
         "Phaser boots and renders all 64 squares",
@@ -117,13 +120,14 @@
         "Board orientation supported",
         "Responsive scaling",
         "Loading and error states present"
-      ]
+      ],
+      "notes": "49 client unit tests; the board renders, plays, handles promotion, keyboard and screen readers. Bundle is 1.55MB (421kB gzip) because Phaser is bundled whole - a Phase 2 performance task."
     },
     {
       "id": "P1-G",
       "title": "Testing infrastructure and E2E smoke",
       "owner": "agent-c",
-      "state": "IN_PROGRESS",
+      "state": "ACCEPTED",
       "files": ["tests/**"],
       "acceptance": [
         "Vitest projects: unit, integration, security, live",
@@ -131,7 +135,15 @@
         "Smoke test covers one complete human/mock-model exchange",
         "Browser/server game-state consistency verified",
         "Tests runnable in CI"
-      ]
+      ],
+      "notes": "33 Playwright tests against the built application and the real API on one origin. 34 integration and 47 security tests against the real Workers runtime."
+    },
+    {
+      "id": "P1-H",
+      "title": "Independent review and remediation",
+      "owner": "agent-i + orchestrator",
+      "state": "ACCEPTED",
+      "notes": "Reviewer returned REJECTED with 1 CRITICAL, 2 HIGH, 5 MEDIUM, 4 LOW. All CRITICAL and HIGH findings are fixed and re-verified. Full report: .agent/reviews/PHASE-1-SECURITY-REVIEW.md."
     }
   ]
 }

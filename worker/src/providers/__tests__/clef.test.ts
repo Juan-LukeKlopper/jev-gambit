@@ -216,7 +216,7 @@ describe('Cloudflare Clef adapter', () => {
     await adapter.decideMove(
       TEST_INPUT,
       makeContext('clef-flash', {
-        credential: { apiKey: 'visitor-token-123456', accountId: 'acct-visitor' },
+        credential: { provider: 'clef', apiKey: 'visitor-token-123456', accountId: 'acct-visitor' },
       }),
     );
 

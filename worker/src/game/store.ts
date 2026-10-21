@@ -45,6 +45,14 @@ export interface GameStore {
   update<T>(
     mutate: (current: GameState | undefined) => GameStoreUpdate<T> | Promise<GameStoreUpdate<T>>,
   ): Promise<T>;
+  /**
+   * Removes the state entirely.
+   *
+   * Used to roll a half-created game back: if the model's opening move
+   * fails, the game must not be left in storage for a client that never
+   * learns its identifier.
+   */
+  delete(): Promise<void>;
 }
 
 /**
@@ -75,6 +83,13 @@ export class MemoryGameStore implements GameStore {
         this.#state = outcome.next;
       }
       return outcome.result;
+    });
+  }
+
+  async delete(): Promise<void> {
+    await this.#enqueue(() => {
+      this.#state = undefined;
+      return Promise.resolve();
     });
   }
 
@@ -112,5 +127,9 @@ export class DurableObjectGameStore implements GameStore {
       }
       return outcome.result;
     });
+  }
+
+  async delete(): Promise<void> {
+    await this.#storage.delete(STATE_KEY);
   }
 }

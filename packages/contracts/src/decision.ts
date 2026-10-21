@@ -63,6 +63,14 @@ export type VisitorCredential = z.infer<typeof visitorCredentialSchema>;
 
 /** A credential resolved by the server for a single outbound call. */
 export interface ResolvedCredential {
+  /**
+   * The provider this credential was issued for.
+   *
+   * It travels with the credential so that the adapter can refuse to send a
+   * key to a provider that never issued it. A visitor's Jev key must never
+   * reach OpenAI.
+   */
+  readonly provider: ProviderId;
   readonly apiKey: string;
   readonly accountId?: string;
 }

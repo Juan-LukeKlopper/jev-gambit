@@ -116,6 +116,64 @@ export interface TestHarness {
   readonly adapter: RecordingAdapter;
   readonly tokens: SessionTokens;
   readonly env: WorkerEnv;
+  /** The stubbed deployment-wide inference guard. */
+  readonly guard: GuardStub;
+}
+
+/**
+ * A stub of the deployment-wide inference guard.
+ *
+ * The real guard is a Durable Object, which the unit tests cannot host. The
+ * stub allows everything and counts the calls, so the handler's guard wiring
+ * — reserve before, release after, including on the error path — can be
+ * exercised without a runtime.
+ */
+export interface GuardStub {
+  readonly namespace: DurableObjectNamespace;
+  /** How many reservations were made. */
+  readonly reservations: number;
+  /** How many reservations were released. */
+  readonly releases: number;
+  /** When set, the stub denies every reservation with this reason. */
+  denyWith?: string;
+}
+
+/** Builds a stub guard namespace. */
+export function stubGuard(denyWith?: string): GuardStub {
+  const state = { reservations: 0, releases: 0 };
+  const namespace = {
+    idFromName: (name: string) => ({ name, toString: () => name }),
+    get: () => ({
+      fetch: (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const request = new Request(input, init);
+        const url = new URL(request.url);
+        if (url.pathname === '/reserve') {
+          state.reservations += 1;
+          const allowed = denyWith === undefined;
+          return Promise.resolve(
+            Response.json({
+              allowed,
+              ...(allowed ? {} : { reason: denyWith }),
+              remaining: 100,
+              inFlight: state.reservations - state.releases,
+            }),
+          );
+        }
+        state.releases += 1;
+        return Promise.resolve(Response.json({ ok: true }));
+      },
+    }),
+  } as unknown as DurableObjectNamespace;
+  return {
+    namespace,
+    get reservations() {
+      return state.reservations;
+    },
+    get releases() {
+      return state.releases;
+    },
+    ...(denyWith === undefined ? {} : { denyWith }),
+  };
 }
 
 /** Builds a harness for the game handler. */
@@ -125,9 +183,12 @@ export function createHarness(
     billable?: boolean;
     env?: WorkerEnv;
     state?: GameState;
+    guard?: GuardStub;
   } = {},
 ): TestHarness {
-  const env = options.env ?? testEnv();
+  const baseEnv = options.env ?? testEnv();
+  const guard = options.guard ?? stubGuard();
+  const env: WorkerEnv = { ...baseEnv, INFERENCE_GUARD: guard.namespace };
   const adapter = new RecordingAdapter({
     ...(options.selector === undefined ? {} : { selector: options.selector }),
     ...(options.billable === undefined ? {} : { billable: options.billable }),
@@ -141,7 +202,7 @@ export function createHarness(
     tokens,
     expectedGameId: undefined,
   };
-  return { context, store, adapter, tokens, env };
+  return { context, store, adapter, tokens, env, guard };
 }
 
 /** Splits a move identifier back into its squares. */
@@ -168,7 +229,7 @@ export function internalRequest(path: string, payload: unknown): Request {
 
 /** The JSON body of a response. */
 export async function readJson<T>(response: Response): Promise<T> {
-  return (await response.json());
+  return await response.json();
 }
 
 /** A minimal game state, for tests that need to start from a known position. */

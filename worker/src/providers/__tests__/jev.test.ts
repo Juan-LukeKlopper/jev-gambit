@@ -240,7 +240,7 @@ describe('TypeSafe Jev adapter', () => {
 
     await adapter.decideMove(
       TEST_INPUT,
-      makeContext('jev-latest', { credential: { apiKey: 'visitor-key-123456' } }),
+      makeContext('jev-latest', { credential: { provider: 'jev', apiKey: 'visitor-key-123456' } }),
     );
 
     expect(firstCall(stub).init.headers.Authorization).toBe('Bearer visitor-key-123456');

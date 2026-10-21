@@ -33,6 +33,14 @@ export interface WorkerEnv {
   SESSION_PAID_REQUEST_BUDGET?: string;
   /** Maximum concurrent outbound provider calls across the deployment. */
   GLOBAL_MAX_INFLIGHT_PROVIDER_CALLS?: string;
+  /**
+   * Whether the deployment's own paid provider credentials may be spent on a
+   * visitor's behalf. Off by default: a public visitor must not be able to
+   * spend the owner's money without limit.
+   */
+  SPONSORED_INFERENCE_ENABLED?: string;
+  /** Maximum billable provider calls per hour across the whole deployment. */
+  INFERENCE_HOURLY_BUDGET?: string;
 
   // ── Provider request tuning ─────────────────────────────────────────────
   /** Hard timeout applied to each outbound provider request, in milliseconds. */
@@ -45,6 +53,11 @@ export interface WorkerEnv {
   // ── Durable Object binding ──────────────────────────────────────────────
   /** Bound by `wrangler.jsonc`; the authoritative store for game state. */
   GAME_STATE?: DurableObjectNamespace;
+  /**
+   * Bound by `wrangler.jsonc`; the deployment-wide inference guard, which
+   * bounds billable provider calls across every game at once.
+   */
+  INFERENCE_GUARD?: DurableObjectNamespace;
 }
 
 /**

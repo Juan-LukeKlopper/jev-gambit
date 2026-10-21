@@ -12,6 +12,19 @@
  * comes from the Durable Object, which holds the authoritative turn state and
  * refuses to advance a game twice from the same position. The two mechanisms
  * are complementary and neither substitutes for the other.
+ *
+ * **The session identifier does not rotate.** It names the browser session
+ * for the life of a game and is fixed when the game is created. An earlier
+ * design rotated it on every state change, which made a superseded token
+ * useless — but it also made an idempotent retry impossible: the retry
+ * carried the superseded token, so the server could not tell "the same
+ * request, sent again" from "a revoked session trying to act". The only way
+ * to satisfy both would be to hand a live token to whoever presented the
+ * revoked one, which is a session hijack in all but name.
+ *
+ * The trade is deliberate: a captured token stays usable until it expires.
+ * That risk is bounded by a short expiry, by the token's scope to one game
+ * and one branch, and by the per-session budget on billable inference.
  */
 
 import type { WorkerEnv } from '../env.js';
@@ -44,8 +57,13 @@ export class SessionTokenError extends Error {
   }
 }
 
-/** How long a session token remains valid. */
-export const SESSION_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+/**
+ * How long a session token remains valid.
+ *
+ * Deliberately short: the session identifier does not rotate, so expiry is
+ * the only thing that retires a captured token.
+ */
+export const SESSION_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
 
 const TOKEN_VERSION = 'v1';
 

@@ -14,6 +14,7 @@ import { SELF } from 'cloudflare:test';
 import { expect } from 'vitest';
 
 import {
+  branchResponseSchema,
   createGameResponseSchema,
   errorResponseSchema,
   gameStateResponseSchema,
@@ -21,6 +22,8 @@ import {
   providersResponseSchema,
 } from '@jevs-gambit/contracts';
 import type {
+  BranchRequest,
+  BranchResponse,
   Color,
   CreateGameResponse,
   ErrorCode,
@@ -195,6 +198,9 @@ export async function readProviders(): Promise<ProvidersResponse> {
  *
  * A successful move or branch rotates the session token. A client that keeps
  * using the old one would be refused, exactly as a real client would be.
+ *
+ * The branch response is the move response — the contract defines
+ * `branchResponseSchema` as `moveResponseSchema` — so one schema serves both.
  */
 function refreshSession(session: GameSession, response: ApiResponse): void {
   if (response.status !== 200) {
@@ -235,6 +241,46 @@ export async function submitMoveOk(
   const response = await submitMove(session, move, idempotencyKey);
   expectStatus(response, 200);
   return moveResponseSchema.parse(response.body);
+}
+
+/**
+ * Send a branch request and return the raw response.
+ *
+ * The body is the one the contract describes: the game, the branch to branch
+ * from, the session token, the alternative to play instead of the move the
+ * model chose, and an idempotency key.
+ *
+ * A successful branch is a state change, so the server rotates the session
+ * token and moves the session onto the new branch. The helper adopts both,
+ * exactly as `submitMove` does, so a client that keeps using the helper
+ * stays current.
+ */
+export async function submitBranch(
+  session: GameSession,
+  moveId: string,
+  idempotencyKey: string = newIdempotencyKey(),
+): Promise<ApiResponse> {
+  const request: BranchRequest = {
+    gameId: session.gameId,
+    branchId: session.branchId,
+    sessionToken: session.sessionToken,
+    moveId,
+    idempotencyKey,
+  };
+  const response = await callApi('/api/branch', jsonRequest('POST', request));
+  refreshSession(session, response);
+  return response;
+}
+
+/** Send a branch request and return the validated response. */
+export async function submitBranchOk(
+  session: GameSession,
+  moveId: string,
+  idempotencyKey: string = newIdempotencyKey(),
+): Promise<BranchResponse> {
+  const response = await submitBranch(session, moveId, idempotencyKey);
+  expectStatus(response, 200);
+  return branchResponseSchema.parse(response.body);
 }
 
 /** Read the authoritative state of a game, and return the raw response. */

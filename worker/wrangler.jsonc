@@ -15,12 +15,20 @@
         "name": "GAME_STATE",
         "class_name": "GameSession",
       },
+      {
+        "name": "INFERENCE_GUARD",
+        "class_name": "InferenceGuard",
+      },
     ],
   },
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["GameSession"],
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["InferenceGuard"],
     },
   ],
   "vars": {

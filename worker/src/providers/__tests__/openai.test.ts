@@ -229,7 +229,9 @@ describe('OpenAI Decisions adapter', () => {
 
     await adapter.decideMove(
       TEST_INPUT,
-      makeContext('gpt-6-luna', { credential: { apiKey: 'visitor-key-123456' } }),
+      makeContext('gpt-6-luna', {
+        credential: { provider: 'openai', apiKey: 'visitor-key-123456' },
+      }),
     );
 
     expect(firstCall(stub).init.headers.Authorization).toBe('Bearer visitor-key-123456');

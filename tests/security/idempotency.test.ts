@@ -30,7 +30,37 @@ import {
 } from '../integration/support/api.js';
 import { sessionIdOf } from '../integration/support/session-token.js';
 import { moveResponseSchema } from '@jevs-gambit/contracts';
+import type { MoveResponse } from '@jevs-gambit/contracts';
 import { withProviderTelemetry } from '../integration/support/telemetry.js';
+
+/**
+ * The substantive part of a move response.
+ *
+ * This is the game — where it stands, what was played and what the model
+ * decided — as opposed to the credentials that were handed back with it.
+ * The session token is compared by the session it names rather than by its
+ * exact string, because the replayed response carries a freshly re-minted
+ * token.
+ */
+function substantive(response: MoveResponse): {
+  readonly ply: number;
+  readonly fen: string;
+  readonly turn: string;
+  readonly history: readonly unknown[];
+  readonly modelMove: unknown;
+  readonly decision: unknown;
+  readonly sessionId: string;
+} {
+  return {
+    ply: response.ply,
+    fen: response.fen,
+    turn: response.turn,
+    history: response.history,
+    modelMove: response.modelMove,
+    decision: response.decision,
+    sessionId: sessionIdOf(response.sessionToken),
+  };
+}
 
 describe('two identical requests at the same time', () => {
   it('makes exactly one provider decision, and both responses agree', async () => {
@@ -75,6 +105,13 @@ describe('two identical requests at the same time', () => {
     );
     expect(second.modelMove?.id).toBe(first.modelMove?.id);
     expect(second.decision?.selectedId).toBe(first.decision?.selectedId);
+
+    // And the two bodies agree on every substantive field at once: the
+    // position, the line, the model's move and the decision it made. The
+    // session is compared by the identifier the token names rather than by
+    // the token itself, because the replayed response carries a re-minted
+    // token.
+    expect(substantive(second)).toEqual(substantive(first));
 
     // The game advanced by exactly one human move and one model move.
     const state = await readGameStateOk({ ...session, sessionToken: first.sessionToken });

@@ -26,14 +26,17 @@ export { CONTRACT_VERSION };
  * The session token, as the client sees it.
  *
  * The token is signed, names one game, one branch and one browser session,
- * and expires. The server **rotates** it on every state change: a token that
- * was superseded stops authorising new requests.
+ * and expires. It is re-minted on every response, so an active session stays
+ * alive while an abandoned one runs out.
  *
- * A *repeat* of a request is the exception, and deliberately so. If a client
- * sends the same request — the same idempotency key, the same move, from the
- * same session — the server answers it from the record rather than refusing
- * it, and re-issues the response with a current token. A client whose
- * response was lost in transit has to be able to recover, and the provider
+ * The **session identifier** it carries is fixed for the life of the game.
+ * An earlier token therefore keeps working until it expires; what bounds a
+ * token is its scope — another game, or another branch of the same game, is
+ * refused — and its expiry.
+ *
+ * A *repeat* of a request is answered from the idempotency record rather
+ * than recomputed, and carries a freshly re-minted token. A client whose
+ * response was lost in transit has to be able to carry on, and the provider
  * must not be called twice for one move.
  */
 export const sessionTokenSchema = z.string().min(16).max(4096);

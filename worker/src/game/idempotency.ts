@@ -39,15 +39,16 @@ export type IdempotencyOutcome =
  * @param fingerprint what the request actually asked for.
  * @param presentedSessionId the session making this request.
  *
- * The session matters as much as the fingerprint. The server rotates the
- * session identifier on every state change, so the token a request carried
- * when it first ran is no longer the current one. A *retry* of that same
- * request is still the same request, and must be answered from the record
- * rather than refused — that is what stops a client whose response was lost
- * from being locked out, and what guarantees the provider is not called
- * twice. But a key is not a bearer token: only the session that made the
- * original request may replay it, so a captured key cannot be used to
- * harvest a live session token.
+ * The session matters as much as the fingerprint. A *retry* of a request is
+ * still the same request, and must be answered from the record rather than
+ * refused — otherwise a client whose response was lost would be locked out
+ * of a game it had already played, and the provider guarantee ("a completed
+ * duplicate must not trigger inference again") could not be honoured.
+ *
+ * A key is not a bearer token: the session identifier comes from a verified
+ * token, and the route checks that token's game and branch scope before the
+ * Durable Object is reached. So a captured key on its own cannot reach this
+ * code, and cannot be used to harvest a live session token.
  */
 export function decideIdempotency(
   record: IdempotencyRecord | undefined,

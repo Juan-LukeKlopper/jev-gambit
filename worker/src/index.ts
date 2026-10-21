@@ -10,6 +10,7 @@ import { createApp } from './app.js';
 import type { WorkerEnv } from './env.js';
 
 export { GameSession } from './game/session.js';
+export { InferenceGuard } from './security/inference-guard.js';
 export { createApp } from './app.js';
 export type { App } from './app.js';
 

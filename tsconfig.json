@@ -4,9 +4,7 @@
     "noEmit": true,
     "allowJs": true,
     "checkJs": false,
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
   "include": [
     "eslint.config.js",

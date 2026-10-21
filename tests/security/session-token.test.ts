@@ -7,8 +7,26 @@
  * upon: a forged request must not move a piece, spend a provider call or
  * change a single byte of the game's state.
  *
- * The token that a game was created with stops being valid as soon as the
- * state changes, so a captured token is only useful until the next move.
+ * A token that has been *replayed* — that is, a genuine token the client
+ * already holds — is a different matter. The server re-mints the token on
+ * every state change, but the **session identifier does not rotate**: it is
+ * minted once, when the game is created, and names the browser session for
+ * the life of the game. A superseded token therefore still names the same
+ * session and still authorises the same game and branch, until it expires.
+ *
+ * ## Why the identifier does not rotate
+ *
+ * A rotating identifier made an idempotent retry impossible. A retry carries
+ * the token the request carried the first time — which is the token the
+ * first attempt superseded. With a rotating identifier the server could not
+ * tell "the same request, sent again" from "a revoked session trying to
+ * act", and the only way to satisfy both would have been to hand a live
+ * token to whoever presented the revoked one. That is a session hijack in
+ * all but name.
+ *
+ * So the identifier is fixed, and what bounds a token is its **scope**: a
+ * token for another game, or for another branch of the same game, is
+ * refused. Expiry is what retires a captured token.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -32,6 +50,7 @@ import {
   forgePayload,
   forgeSignature,
   parseToken,
+  sessionIdOf,
 } from '../integration/support/session-token.js';
 import { withProviderTelemetry } from '../integration/support/telemetry.js';
 
@@ -105,18 +124,38 @@ describe('a forged session token', () => {
 });
 
 describe('a replayed session token', () => {
-  it('is refused once the state has moved on', async () => {
+  it('remains valid once the state has moved on: the session identifier does not rotate', async () => {
     const created = await createGame({ provider: 'mock' });
     const session = sessionOf(created);
     // Captured before the move, so it is the token the move supersedes.
     const stale = snapshotSession(session);
 
     const moved = await submitMoveOk(session, { from: 'e2', to: 'e4' });
+
+    // The token is re-minted on every state change...
     expect(moved.sessionToken).not.toBe(created.sessionToken);
 
-    // The token the game was created with is now a replay of an old one.
-    const state = await readGameState(stale);
-    expectErrorBody(state, 'unauthorized', 401);
+    // ...but it names the same session. The identifier is fixed for the life
+    // of the game, because a rotating identifier made an idempotent retry
+    // impossible: the server could not tell "the same request, sent again"
+    // from "a revoked session trying to act", and the only way to satisfy
+    // both would have been to hand a live token to whoever presented the
+    // revoked one.
+    expect(sessionIdOf(moved.sessionToken)).toBe(sessionIdOf(created.sessionToken));
+    expect(sessionIdOf(stale.sessionToken)).toBe(sessionIdOf(created.sessionToken));
+
+    // So the superseded token still reads the game.
+    const state = await readGameStateOk(stale);
+    expect(state.ply).toBe(moved.ply);
+
+    // What still bounds a token is its scope. Another game is refused...
+    const other = await createGame({ provider: 'mock' });
+    const foreign = await readGameState({ ...session, sessionToken: other.sessionToken });
+    expectErrorBody(foreign, 'unauthorized', 401);
+
+    // ...and so is another branch of this one.
+    const wrongBranch = await readGameState({ ...session, branchId: 'b_some-other-branch' });
+    expectErrorBody(wrongBranch, 'unauthorized', 401);
   });
 
   it('is answered from the record when it replays the move it superseded', async () => {
@@ -130,10 +169,10 @@ describe('a replayed session token', () => {
 
     // The very same request, replayed with the token it superseded.
     //
-    // The server rotates the session token on every state change, so this
-    // token is no longer current. It is still *the same request*, and the
-    // contract is explicit that a completed duplicate must be answered from
-    // the record rather than recomputed — otherwise a client whose response
+    // The server re-mints the session token on every state change, so this
+    // token is not current. It is still *the same request*, and the contract
+    // is explicit that a completed duplicate must be answered from the
+    // record rather than recomputed — otherwise a client whose response
     // was lost in transit would be locked out of a game it had already
     // played. The replay carries a current token, and no second decision is
     // taken.
@@ -151,18 +190,48 @@ describe('a replayed session token', () => {
     expect(state.history.length).toBe(moved.history.length);
   });
 
-  it('does not stop the current token from working', async () => {
+  it('re-issues the replay with a token that is current', async () => {
+    const created = await createGame({ provider: 'mock' });
+    const session = sessionOf(created);
+    const stale = snapshotSession(session);
+
+    const key = newIdempotencyKey();
+    const moved = await submitMoveOk(session, { from: 'e2', to: 'e4' }, key);
+
+    // The same request, replayed with the token it superseded.
+    const replay = await submitMove(stale, { from: 'e2', to: 'e4' }, key);
+    expectStatus(replay, 200);
+    const replayed = moveResponseSchema.parse(replay.body);
+
+    // The replayed token names the same session as the original response...
+    expect(sessionIdOf(replayed.sessionToken)).toBe(sessionIdOf(moved.sessionToken));
+
+    // ...and it is *current*: a move made with it is accepted, so the client
+    // that lost the first response can carry on playing.
+    const carried = { ...session, sessionToken: replayed.sessionToken };
+    const next = await submitMoveOk(carried, { from: 'd2', to: 'd4' });
+    expect(next.ply).toBe(moved.ply + 2);
+    expect(next.branchId).toBe(moved.branchId);
+  });
+
+  it('does not stop the current token from working, and does not stop the earlier one either', async () => {
     const created = await createGame({ provider: 'mock' });
     const session = sessionOf(created);
     const stale = snapshotSession(session);
 
     await submitMoveOk(session, { from: 'e2', to: 'e4' });
 
-    const staleState = await readGameState(stale);
-    expectErrorBody(staleState, 'unauthorized', 401);
+    // The earlier token still reads the game...
+    const staleState = await readGameStateOk(stale);
+    expect(staleState.ply).toBe(2);
 
+    // ...and so does the current one.
     const current = await readGameStateOk(session);
     expect(current.ply).toBe(2);
+
+    // Both name the same session: the identifier does not rotate.
+    expect(sessionIdOf(stale.sessionToken)).toBe(sessionIdOf(session.sessionToken));
+    expect(sessionIdOf(current.sessionToken)).toBe(sessionIdOf(session.sessionToken));
   });
 });
 

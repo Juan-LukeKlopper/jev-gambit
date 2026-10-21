@@ -35,17 +35,30 @@ export interface ResolvedProviderCredential {
 /**
  * Resolves the credential to use for this call.
  *
+ * A visitor's credential names the provider it was issued for. It is only
+ * ever used for **that** provider: sending a Jev key to OpenAI, or an
+ * account-scoped Cloudflare token to TypeSafe, would both leak a credential
+ * to a service that never issued it. A mismatch is refused rather than
+ * silently ignored, so the caller gets a clear error instead of a
+ * confusing authentication failure from the wrong provider.
+ *
  * Throws a `not-configured` {@link ProviderError} when neither source
- * supplies one — the adapter never falls back to an anonymous call.
+ * supplies a usable credential — the adapter never falls back to an
+ * anonymous call.
  */
 export function resolveCredential(
   provider: ProviderId,
   context: DecisionContext,
   source: CredentialSource,
 ): ResolvedProviderCredential {
-  const visitorKey = context.credential?.apiKey.trim();
+  const visitorCredential = context.credential;
+  if (visitorCredential !== undefined && visitorCredential.provider !== provider) {
+    throw notConfiguredError(provider, source.apiKeyEnvVar);
+  }
+
+  const visitorKey = visitorCredential?.apiKey.trim();
   if (visitorKey !== undefined && visitorKey !== '') {
-    const visitorAccount = context.credential?.accountId?.trim();
+    const visitorAccount = visitorCredential?.accountId?.trim();
     return {
       apiKey: visitorKey,
       accountId: visitorAccount !== undefined && visitorAccount !== '' ? visitorAccount : undefined,

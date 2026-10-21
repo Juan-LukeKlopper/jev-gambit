@@ -1,0 +1,47 @@
+{
+  "name": "jevs-gambit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Jev's Gambit — play chess against a decision model that can choose any legal move, but cannot cheat.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "pnpm --recursive --no-bail typecheck",
+    "build": "pnpm --recursive --no-bail build",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:security": "vitest run --project security",
+    "test:live": "vitest run --project live",
+    "test:e2e": "playwright test",
+    "test:coverage": "vitest run --project unit --project integration --project security --coverage",
+    "test": "vitest run --project unit --project integration --project security",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm test:e2e",
+    "dev": "pnpm --parallel --filter @jevs-gambit/web --filter @jevs-gambit/worker dev",
+    "dev:web": "pnpm --filter @jevs-gambit/web dev",
+    "dev:worker": "pnpm --filter @jevs-gambit/worker dev",
+    "build:web": "pnpm --filter @jevs-gambit/web build",
+    "preview": "pnpm --filter @jevs-gambit/worker preview",
+    "audit": "pnpm audit --audit-level=high",
+    "clean": "rm -rf node_modules **/node_modules **/dist **/.wrangler coverage test-results playwright-report"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.64.1",
+    "@types/node": "22.19.4",
+    "@vitest/coverage-v8": "4.1.12",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.0",
+    "vitest": "4.1.12"
+  }
+}

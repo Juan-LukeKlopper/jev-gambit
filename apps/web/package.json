@@ -1,0 +1,22 @@
+{
+  "name": "@jevs-gambit/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The browser client: Phaser board, product UI and the typed API client.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@jevs-gambit/chess-core": "workspace:*",
+    "@jevs-gambit/contracts": "workspace:*",
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.3.7"
+  }
+}

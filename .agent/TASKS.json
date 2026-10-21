@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "updated": "2026-10-21",
+  "phases": {
+    "1": {
+      "name": "Foundation and Architectural Integrity",
+      "state": "IMPLEMENTING",
+      "objective": "A running, minimally playable chess application backed by the deterministic mock decision provider.",
+      "tasks": ["P1-A", "P1-B", "P1-C", "P1-D", "P1-E", "P1-F", "P1-G"]
+    },
+    "2": {
+      "name": "Complete Player vs Jev Product",
+      "state": "PLANNED",
+      "objective": "Turn the foundation into an exceptional, fully playable human-vs-decision-model chess game.",
+      "tasks": []
+    },
+    "3": {
+      "name": "Model Arena, Security Hardening and Public Release",
+      "state": "PLANNED",
+      "objective": "Additional provider adapters, model-vs-model gameplay, robust public deployment controls, documentation and release-quality verification.",
+      "tasks": []
+    }
+  },
+  "tasks": [
+    {
+      "id": "P1-A",
+      "title": "Repository and tooling",
+      "owner": "orchestrator",
+      "state": "ACCEPTED",
+      "evidence": ".agent/evidence/P1-A-evidence.md",
+      "notes": "pnpm workspace, strict TS 5.9, ESLint 9 flat config with import boundaries, Prettier, Vitest 4, Playwright 1.64, CI skeleton, .gitignore, .env.example. `pnpm install` verified; workerd + esbuild build scripts allowed via `allowBuilds`."
+    },
+    {
+      "id": "P1-B",
+      "title": "Chess domain (chess-core)",
+      "owner": "agent-a",
+      "state": "IN_PROGRESS",
+      "files": ["packages/chess-core/**"],
+      "acceptance": [
+        "Thin wrapper over chess.js; no new rules engine",
+        "Stable legal-move identifiers incl. under-promotion",
+        "Complete move history preserved for repetition adjudication",
+        "Terminal outcomes distinguish automatic termination from claimable draws",
+        "FEN and PGN serialisation",
+        "Branchable history representation (replay from a move list)",
+        "Tests: opening, illegal moves, castling rights + attacked transit, en passant, promotion and under-promotion, checkmate, stalemate, repetition, fifty-move, insufficient material, invalid positions, terminal states produce no model request",
+        "Perft reference positions validated against the chosen rules library"
+      ]
+    },
+    {
+      "id": "P1-C",
+      "title": "Backend routes, server-side reconstruction, mock adapter",
+      "owner": "agent-d",
+      "state": "IN_PROGRESS",
+      "files": ["worker/src/routes/**", "worker/src/services/**", "worker/src/chess/**"],
+      "acceptance": [
+        "Versioned request/response contracts from @jevs-gambit/contracts",
+        "Runtime input validation with strict size limits",
+        "Authoritative server-side game reconstruction",
+        "Player move validation against the server's legal set",
+        "Complete authoritative candidate enumeration",
+        "Deterministic mock adapter + mock selection validation",
+        "Terminal-state detection",
+        "Structured non-secret errors with request IDs"
+      ]
+    },
+    {
+      "id": "P1-D",
+      "title": "Signed sessions, Durable Object state, idempotency, abuse controls",
+      "owner": "orchestrator",
+      "state": "IN_PROGRESS",
+      "files": ["worker/src/security/**", "worker/src/game/**", "worker/src/app.ts", "worker/src/index.ts"],
+      "acceptance": [
+        "HMAC-signed session tokens with key identifier and rotation",
+        "Durable Object holds authoritative history, branches and decisions",
+        "Atomic turn reservation — no concurrent duplicate inference",
+        "Idempotency records distinguish first, in-flight, completed and conflicting",
+        "Per-session paid-request budget enforced before any provider call",
+        "Fixed outbound provider destinations only; no URL forwarding",
+        "Request body size cap enforced at the edge"
+      ]
+    },
+    {
+      "id": "P1-E",
+      "title": "Provider adapters (Jev, Clef, OpenAI, mock)",
+      "owner": "agent-e",
+      "state": "IN_PROGRESS",
+      "files": ["worker/src/providers/**"],
+      "acceptance": [
+        "Wire contracts verified against live provider documentation (2026-10-21)",
+        "Runtime validation of every provider response",
+        "Typed error mapping onto ProviderError kinds",
+        "Timeout, 429 and authentication failure handling",
+        "Candidate membership validation",
+        "Optional probability distribution support; absent distribution degrades gracefully",
+        "Contract fixtures for each provider"
+      ],
+      "notes": "Live provider verification impossible without credentials: recorded as CODE_ACCEPTED / LIVE_PROVIDER_UNVERIFIED."
+    },
+    {
+      "id": "P1-F",
+      "title": "Basic playable board",
+      "owner": "agent-b",
+      "state": "IN_PROGRESS",
+      "files": ["apps/web/**"],
+      "acceptance": [
+        "Phaser boots and renders all 64 squares",
+        "Pieces render and are selectable",
+        "Legal destination squares highlighted",
+        "Human move accepted and sent to the typed API client",
+        "Model move displayed",
+        "Board orientation supported",
+        "Responsive scaling",
+        "Loading and error states present"
+      ]
+    },
+    {
+      "id": "P1-G",
+      "title": "Testing infrastructure and E2E smoke",
+      "owner": "agent-c",
+      "state": "IN_PROGRESS",
+      "files": ["tests/**"],
+      "acceptance": [
+        "Vitest projects: unit, integration, security, live",
+        "Playwright configured against the built application with real API routes",
+        "Smoke test covers one complete human/mock-model exchange",
+        "Browser/server game-state consistency verified",
+        "Tests runnable in CI"
+      ]
+    }
+  ]
+}

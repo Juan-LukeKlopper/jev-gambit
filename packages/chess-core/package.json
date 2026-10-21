@@ -1,0 +1,22 @@
+{
+  "name": "@jevs-gambit/chess-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Thin, tested abstraction over chess.js: legal moves, identifiers, history, branches and terminal states.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@jevs-gambit/contracts": "workspace:*",
+    "chess.js": "1.4.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

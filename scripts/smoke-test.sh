@@ -144,15 +144,19 @@ if [ "$api_code" -ge 500 ]; then
   fail "$BASE_URL$API_PATH returned $api_code"
 fi
 
+# The API routes exist now, so a 404 means the deployment is not serving the
+# API at all. It used to be tolerated because the routes had not been written
+# yet; tolerating it now would make the release gate pass against a
+# deployment with no working API.
 if [ "$api_code" = "404" ]; then
-  # The API routes are not implemented yet, so a 404 is the expected answer
-  # today. It is reported, not failed: a 404 is not a server error, and
-  # failing on it would make the release gate unsatisfiable until the routes
-  # land. When /api/health exists, tighten this to require 2xx.
-  echo "  api:  HTTP $api_code at $API_PATH (no route there yet — expected)"
-else
-  echo "  api:  HTTP $api_code at $API_PATH"
+  fail "$BASE_URL$API_PATH returned 404 — the deployment is not serving the API"
 fi
+
+if [ "$api_code" -lt 200 ] || [ "$api_code" -ge 300 ]; then
+  fail "$BASE_URL$API_PATH returned $api_code — expected a 2xx"
+fi
+
+echo "  api:  HTTP $api_code at $API_PATH"
 
 echo "SMOKE OK: $BASE_URL is healthy."
 exit 0

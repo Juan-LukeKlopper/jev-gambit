@@ -4,20 +4,25 @@ import { defineConfig } from 'vitest/config';
  * Root Vitest configuration.
  *
  * The suite is split into projects so that each gate can run exactly the
- * checks it should, and so that a slow or credential-dependent suite can
- * never silently join (or silently leave) a release gate.
+ * checks it should.
  *
- *   unit        – pure logic: chess rules, contracts, provider adapters.
- *                 Runs on Node. Fast. Part of `pnpm check`.
- *   integration – the real Worker, in the real Workers runtime, against the
- *                 real Durable Object. Part of `pnpm check`.
- *   security    – attack and abuse tests against the real Worker.
- *                 Part of `pnpm check`.
- *   live        – real provider calls. Requires credentials. NOT part of
- *                 `pnpm check`; run explicitly with `pnpm test:live`.
- *   perft       – deep perft reference validation. Slow (tens of minutes).
- *                 NOT part of `pnpm check`; run explicitly with
- *                 `pnpm test:perft`.
+ *   unit        — pure logic: chess rules, contracts, provider adapters.
+ *                  Runs on Node. Fast. Part of `pnpm check`.
+ *   integration — the real Worker, in the real Workers runtime, against the
+ *                  real Durable Object. Part of `pnpm check`.
+ *   security    — attack and abuse tests against the real Worker.
+ *                  Part of `pnpm check`.
+ *
+ * Two suites are deliberately **not** in this list, and are reached only by
+ * naming their own config explicitly:
+ *
+ *   live        — makes real, billable provider calls. Run with
+ *                  `pnpm test:live` (`vitest run --config vitest.live.config.ts`).
+ *   perft       — the deep perft reference validation, tens of minutes. Run
+ *                  with `pnpm test:perft` (`vitest run --config vitest.perft.config.ts`).
+ *
+ * A bare `vitest run` must therefore never spend money and never take half an
+ * hour.
  */
 export default defineConfig({
   test: {
@@ -25,8 +30,6 @@ export default defineConfig({
       './vitest.unit.config.ts',
       './vitest.integration.config.ts',
       './vitest.security.config.ts',
-      './vitest.live.config.ts',
-      './vitest.perft.config.ts',
     ],
     coverage: {
       provider: 'v8',

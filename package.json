@@ -19,7 +19,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:security": "vitest run --project security",
-    "test:live": "vitest run --project live",
+    "test:live": "vitest run --config vitest.live.config.ts",
     "test:e2e": "playwright test",
     "test:coverage": "vitest run --project unit --project integration --project security --coverage",
     "test": "vitest run --project unit --project integration --project security",
@@ -31,7 +31,7 @@
     "preview": "pnpm --filter @jevs-gambit/worker preview",
     "audit": "pnpm audit --audit-level=high",
     "clean": "rm -rf node_modules **/node_modules **/dist **/.wrangler coverage test-results playwright-report",
-    "test:perft": "vitest run --project perft",
+    "test:perft": "vitest run --config vitest.perft.config.ts",
     "test:all": "pnpm test && pnpm test:e2e && pnpm test:perft && pnpm test:live"
   },
   "devDependencies": {

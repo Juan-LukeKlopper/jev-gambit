@@ -181,3 +181,71 @@ setting was silently ignored and `pnpm install` failed with
 **Consequences.** `esbuild`, `workerd` and `@scarf/scarf` are explicitly
 allowed to run install scripts. `minimumReleaseAge` is set to 1440 minutes as a
 supply-chain guard.
+
+---
+
+## ADR-010 — The session identifier does not rotate
+
+**Date:** 2026-10-22
+**Status:** Accepted (supersedes the rotation described in ADR-004's context)
+
+**Decision.** The session identifier inside a session token is minted once,
+when the game is created, and is fixed for the life of that game. The
+**token** is still re-minted on every response, so an active session stays
+alive while an abandoned one runs out. A token is bounded by two things and
+no others: its **scope** (one game, one branch — a token for another game or
+another branch is refused with 401) and its **expiry** (two hours).
+
+**Reason.** An earlier design rotated the session identifier on every state
+change, so a superseded token was dead. That is stronger, but it makes an
+idempotent retry impossible: the retry carries the token that the original
+request carried, so the server cannot tell "the same request, sent again"
+from "a revoked session trying to act". The only way to satisfy both is to
+answer the retry from the record — and the recorded response must carry a
+_live_ token, or the client cannot carry on. Handing a live token to whoever
+presented a revoked one is a session hijack in all but name, and the
+independent review found exactly that (SEC-003).
+
+The contract requires a completed duplicate to reuse the known result
+without triggering inference again. That requirement is the harder one, so
+it wins. The residual risk — a captured token stays usable until it expires
+— is bounded by a two-hour expiry, by the token's scope, and by the
+per-session budget on billable inference.
+
+**Consequences.** The token's TTL drops from twelve hours to two. A client
+whose response was lost can now recover: the retry is answered from the
+record with a freshly minted token. Branching issues a token scoped to the
+new branch while the earlier token still opens the mainline, so both
+timelines stay reachable. The test suite was rewritten to assert scope and
+expiry rather than revocation.
+
+---
+
+## ADR-011 — Sponsored inference is off by default, behind a deployment-wide guard
+
+**Date:** 2026-10-22
+**Status:** Accepted
+
+**Decision.** Every billable provider call is reserved against a
+deployment-wide `InferenceGuard` Durable Object before it is made. The guard
+enforces an hourly billable-call budget across the whole deployment, a
+global concurrency cap, and a **sponsorship gate**: a billable call made
+_without_ a visitor's own credential is refused unless the operator has set
+`SPONSORED_INFERENCE_ENABLED=true`. The gate is off by default.
+
+**Reason.** `POST /api/game` requires no authentication, and when the human
+plays Black the model opens the game — a provider call, on the
+application's own key. The per-game budget was reset by every new game, so
+a caller could spend without limit (SEC-001, CRITICAL). A deployment-wide
+hourly cap closes that, but the deeper problem is that a public deployment
+should not be spending the owner's money on visitors at all unless someone
+has deliberately said so. The per-session budget is per game by
+construction, so it can never be the control that matters here.
+
+**Consequences.** A deployment with a provider credential configured but
+sponsorship off refuses billable play with `503 provider-not-configured`.
+A visitor who supplies their own key is unaffected — that call costs the
+deployment nothing. The guard is consulted _before_ the game is created, so
+a refusal leaves no orphaned Durable Object behind. The guard is a single
+instance and fails closed: if it cannot be reached, a billable call is
+refused rather than made.

@@ -13,9 +13,14 @@ import type {
   GameStatus,
   LegalMove,
   PlayedMove,
+  ProviderDescriptor,
   ProviderId,
   Square,
 } from '@jevs-gambit/contracts';
+
+import type { BranchTokens } from './branch-tokens.js';
+import type { PlayMode } from './providers.js';
+import type { TimelineEntry } from './timeline.js';
 
 /** What the application is doing. */
 export type Phase =
@@ -32,10 +37,20 @@ export type Phase =
 export interface AppState {
   readonly phase: Phase;
   readonly provider: ProviderId;
+  /** Whether the deployment or the player pays for the decisions. */
+  readonly playMode: PlayMode;
   readonly humanColor: Color;
   readonly gameId: string | null;
   readonly branchId: string | null;
   readonly sessionToken: string | null;
+  /**
+   * The session token of every branch of the game.
+   *
+   * A token is scoped to one branch, so the client keeps one per branch
+   * (contract §4). Branching adds a token and keeps the old one, so the
+   * mainline stays reachable.
+   */
+  readonly branchTokens: BranchTokens;
   /** The authoritative position, as FEN. */
   readonly fen: string;
   readonly turn: Color;
@@ -51,12 +66,30 @@ export interface AppState {
   readonly thinking: boolean;
   /** A readable failure message, if the last attempt failed. */
   readonly error: string | null;
+  /** A readable failure message for the timeline panel. */
+  readonly timelineError: string | null;
+  /** A note for the landing screen. */
+  readonly landingNote: string | null;
   /** The model's last decision, for the panel. */
   readonly decision: DecisionSummary | null;
   /** The alternatives the model considered but did not play. */
   readonly alternatives: readonly Alternative[];
   /** The square the keyboard cursor is on. */
   readonly cursor: Square;
+  /** Every provider this deployment offers, as the server describes them. */
+  readonly providers: readonly ProviderDescriptor[];
+  /** True when the deployment holds no billable credential of its own. */
+  readonly demoMode: boolean;
+  /** The alternate timeline, mainline first. */
+  readonly branches: readonly TimelineEntry[];
+  /** The branch the player is looking at. */
+  readonly activeBranchId: string | null;
+  /** The alternative the player is previewing on the board, if any. */
+  readonly previewedMoveId: string | null;
+  /** True when the side to move is in check. */
+  readonly inCheck: boolean;
+  /** The model's own last move, for the timeline's attribution. */
+  readonly lastModelMove: PlayedMove | null;
 }
 
 /** A subscriber of state changes. */
@@ -67,10 +100,12 @@ export function initialState(): AppState {
   return {
     phase: 'landing',
     provider: 'jev',
+    playMode: 'sponsored',
     humanColor: 'white',
     gameId: null,
     branchId: null,
     sessionToken: null,
+    branchTokens: {},
     fen: '',
     turn: 'white',
     legalMoves: [],
@@ -80,9 +115,18 @@ export function initialState(): AppState {
     pending: false,
     thinking: false,
     error: null,
+    timelineError: null,
+    landingNote: null,
     decision: null,
     alternatives: [],
     cursor: 'e1',
+    providers: [],
+    demoMode: false,
+    branches: [],
+    activeBranchId: null,
+    previewedMoveId: null,
+    inCheck: false,
+    lastModelMove: null,
   };
 }
 

@@ -4,28 +4,45 @@
  * The panels are plain DOM. They are the accessible half of the interface:
  * everything the board shows is also available here as text, and everything
  * that happens is announced.
+ *
+ * Every control in here works. There is no button that does nothing: the
+ * resignation asks first, the PGN download produces a file, and the
+ * "change opponent" control goes back to the landing screen.
  */
 
-import type { Alternative, DecisionSummary, PlayedMove } from '@jevs-gambit/contracts';
+import type { PlayedMove } from '@jevs-gambit/contracts';
 
-import {
-  describeStatus,
-  formatAlternative,
-  formatHistoryRows,
-  formatStatusLine,
-} from '../game/format.js';
+import { describeStatus, formatHistoryRows } from '../game/format.js';
 import type { AppState } from '../state/store.js';
+import type { Attribution } from './attribution.js';
+import { describeDecision, describeOpponent } from './attribution.js';
+import { describeCheck, describeClaimable, providerStatusLine } from './status.js';
 
 /** What the panels do when the player presses a button. */
 export interface PanelCallbacks {
+  /** Start a new game with the same settings. */
   readonly onNewGame: () => void;
+  /** Try the failed request again. */
   readonly onRetry: () => void;
+  /** Ask whether the player really wants to resign. */
+  readonly onResign: () => void;
+  /** Resign, having been asked. */
+  readonly onConfirmResign: () => void;
+  /** Keep playing. */
+  readonly onCancelResign: () => void;
+  /** Download the game as PGN. */
+  readonly onDownloadPgn: () => void;
+  /** Go back to the landing screen and choose another opponent. */
+  readonly onChangeOpponent: () => void;
 }
 
 /** The pieces of the interface the panels drive. */
 export interface PanelElements {
   readonly statusLine: HTMLElement;
   readonly statusDetail: HTMLElement;
+  readonly opponentNote: HTMLElement;
+  readonly checkNote: HTMLElement;
+  readonly claimableNote: HTMLElement;
   readonly historyList: HTMLElement;
   readonly errorBox: HTMLElement;
   readonly errorText: HTMLElement;
@@ -33,6 +50,12 @@ export interface PanelElements {
   readonly gameOver: HTMLElement;
   readonly gameOverText: HTMLElement;
   readonly newGameButton: HTMLButtonElement;
+  readonly resignButton: HTMLButtonElement;
+  readonly resignConfirm: HTMLElement;
+  readonly resignConfirmButton: HTMLButtonElement;
+  readonly resignCancelButton: HTMLButtonElement;
+  readonly pgnButton: HTMLButtonElement;
+  readonly changeOpponentButton: HTMLButtonElement;
 }
 
 /**
@@ -52,6 +75,9 @@ export function collectPanels(root: Document): PanelElements {
   return {
     statusLine: need<HTMLElement>('status-line'),
     statusDetail: need<HTMLElement>('status-detail'),
+    opponentNote: need<HTMLElement>('opponent-note'),
+    checkNote: need<HTMLElement>('check-note'),
+    claimableNote: need<HTMLElement>('claimable-note'),
     historyList: need<HTMLOListElement>('history-list'),
     errorBox: need<HTMLElement>('error-box'),
     errorText: need<HTMLElement>('error-text'),
@@ -59,6 +85,12 @@ export function collectPanels(root: Document): PanelElements {
     gameOver: need<HTMLElement>('game-over'),
     gameOverText: need<HTMLElement>('game-over-text'),
     newGameButton: need<HTMLButtonElement>('new-game-button'),
+    resignButton: need<HTMLButtonElement>('resign-button'),
+    resignConfirm: need<HTMLElement>('resign-confirm'),
+    resignConfirmButton: need<HTMLButtonElement>('resign-confirm-button'),
+    resignCancelButton: need<HTMLButtonElement>('resign-cancel-button'),
+    pgnButton: need<HTMLButtonElement>('pgn-button'),
+    changeOpponentButton: need<HTMLButtonElement>('change-opponent-button'),
   };
 }
 
@@ -76,27 +108,64 @@ export class Panels {
     this.#elements.newGameButton.addEventListener('click', () => {
       this.#callbacks.onNewGame();
     });
+    this.#elements.resignButton.addEventListener('click', () => {
+      this.#callbacks.onResign();
+    });
+    this.#elements.resignConfirmButton.addEventListener('click', () => {
+      this.#callbacks.onConfirmResign();
+    });
+    this.#elements.resignCancelButton.addEventListener('click', () => {
+      this.#callbacks.onCancelResign();
+    });
+    this.#elements.pgnButton.addEventListener('click', () => {
+      this.#callbacks.onDownloadPgn();
+    });
+    this.#elements.changeOpponentButton.addEventListener('click', () => {
+      this.#callbacks.onChangeOpponent();
+    });
   }
 
   /** Redraw every panel from the state. */
-  render(state: AppState): void {
-    this.#renderStatus(state);
+  render(state: AppState, attribution: Attribution): void {
+    this.#renderStatus(state, attribution);
     this.#renderHistory(state.history);
     this.#renderError(state.error);
-    this.#renderGameOver(state);
+    this.#renderGameOver(state, attribution);
+    this.#renderActions(state);
   }
 
-  #renderStatus(state: AppState): void {
-    const line = formatStatusLine({
+  /** Shows or hides the resignation confirmation. */
+  setResignConfirmVisible(visible: boolean): void {
+    this.#elements.resignConfirm.hidden = !visible;
+    if (visible) {
+      this.#elements.resignConfirmButton.focus();
+    }
+  }
+
+  #renderStatus(state: AppState, attribution: Attribution): void {
+    this.#elements.statusLine.textContent = providerStatusLine({
       turn: state.turn,
       humanColor: state.humanColor,
       thinking: state.thinking,
       over: state.status.over,
       result: state.status.result,
       termination: state.status.termination?.kind,
+      shortName: attribution.shortName,
     });
-    this.#elements.statusLine.textContent = line;
-    this.#elements.statusDetail.textContent = describeDecision(state.decision, state.alternatives);
+    this.#elements.statusDetail.textContent = describeDecision(
+      state.decision,
+      state.alternatives,
+      attribution,
+    );
+    this.#elements.opponentNote.textContent = describeOpponent(attribution, state.playMode);
+
+    const check = describeCheck(state.inCheck, state.turn);
+    this.#elements.checkNote.textContent = check;
+    this.#elements.checkNote.hidden = check === '';
+
+    const claimable = describeClaimable(state.status.claimable);
+    this.#elements.claimableNote.textContent = claimable;
+    this.#elements.claimableNote.hidden = claimable === '';
   }
 
   #renderHistory(history: readonly PlayedMove[]): void {
@@ -141,41 +210,26 @@ export class Panels {
     this.#elements.errorText.textContent = message;
   }
 
-  #renderGameOver(state: AppState): void {
+  #renderGameOver(state: AppState, attribution: Attribution): void {
     const panel = this.#elements.gameOver;
     if (!state.status.over) {
       panel.hidden = true;
       return;
     }
     panel.hidden = false;
-    this.#elements.gameOverText.textContent = describeStatus(state.status);
+    const result = describeStatus(state.status);
+    const played = `${attribution.label} played this game.`;
+    this.#elements.gameOverText.textContent = `${result} ${played}`;
   }
-}
 
-/**
- * A sentence about the model's last decision.
- *
- * The percentages are the model's preference between the legal moves it was
- * offered. They are never described as a chance of winning.
- */
-export function describeDecision(
-  decision: DecisionSummary | null,
-  alternatives: readonly Alternative[],
-): string {
-  if (decision === null) {
-    return '';
+  /** The actions that are available, and the ones that are not. */
+  #renderActions(state: AppState): void {
+    const playing = state.phase === 'playing' || state.phase === 'over';
+    const over = state.status.over;
+    this.#elements.newGameButton.disabled = state.pending;
+    this.#elements.pgnButton.disabled = state.pending;
+    this.#elements.changeOpponentButton.disabled = state.pending;
+    this.#elements.resignButton.disabled = !playing || over || state.pending;
+    this.#elements.resignButton.hidden = !playing;
   }
-  const selected = alternatives.find((alternative) => alternative.id === decision.selectedId);
-  const played = selected === undefined ? decision.selectedId : selected.san;
-  const parts: string[] = [];
-  parts.push(`Jev played ${played} using ${decision.model}.`);
-  parts.push(`That decision took ${decision.latencyMs} ms.`);
-  if (decision.hasProbabilities && alternatives.length > 0) {
-    const shown = alternatives
-      .slice(0, 4)
-      .map((alternative) => formatAlternative(alternative))
-      .join(', ');
-    parts.push(`Jev preference between the moves it was offered: ${shown}.`);
-  }
-  return parts.join(' ');
 }

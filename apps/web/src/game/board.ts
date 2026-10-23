@@ -2,33 +2,45 @@
  * The board scene.
  *
  * The scene owns everything that is drawn on the canvas: the sixty-four
- * squares, the coordinate labels, the pieces and the overlays that show what
- * the player may do next.
+ * squares, the coordinate labels, the pieces, the arrows and the overlays
+ * that show what the player may do next.
  *
  * The scene never decides anything about the game. It reports gestures as
  * events — a tap on a square, or a piece dropped on a square — and the
  * application decides what they mean. The server's position is what gets
  * drawn: the scene is told a FEN and shows it.
+ *
+ * The board is drawn in a fixed space of 640 by 640 pixels and the browser
+ * scales that space to fit the container, so a resize never has to redraw
+ * anything and never has to rebuild the canvas.
  */
 
 import Phaser from 'phaser';
-import type { Color, PromotionPiece, Square } from '@jevs-gambit/contracts';
+import type { Color, Square } from '@jevs-gambit/contracts';
 
-import { fadeOutAndDestroy, moveTo } from './animations.js';
+import { ArrowState, drawArrows } from './arrows.js';
+import type { ArrowSpec } from './arrows.js';
+import { CAPTURE_DURATION, MOVE_DURATION, fadeOutAndDestroy, moveTo } from './animations.js';
+import type { Movement } from './animations.js';
+import { performMove } from './animator.js';
+import type { AnimationBoard, MoveHint } from './animator.js';
 import {
   cellCentre,
   cellOrigin,
   fileOf,
   rankOf,
   screenToSquare,
-  squareAt,
   squareToScreen,
   type Orientation,
 } from './coordinates.js';
 import type { HighlightMap } from './legality.js';
 import { BoardInput } from './input.js';
+import { detectMotionPreference, motionDuration } from './motion.js';
+import type { MotionSource } from './motion.js';
 import { createPieceText, detectUnicodeGlyphSupport, setPieceGlyph } from './pieces.js';
 import { parseFenBoard, type BoardPiece } from './position.js';
+
+export type { MoveHint };
 
 /** The key the board scene is registered under. */
 export const BOARD_SCENE_KEY = 'board';
@@ -52,10 +64,19 @@ const MARKER_COLOUR = 0x2a3a28;
 /** The colour of the keyboard cursor. */
 const CURSOR_COLOUR = 0xb8402c;
 
+/**
+ * The order things are drawn in.
+ *
+ * The arrows sit above the pieces, so that they can be seen, and below the
+ * rings that mark the selection, so that the square the player is looking
+ * at is never hidden.
+ */
 const DEPTH_SQUARES = 0;
 const DEPTH_OVERLAY = 5;
 const DEPTH_LABELS = 6;
 const DEPTH_PIECES = 10;
+const DEPTH_ARROWS = 20;
+const DEPTH_RINGS = 30;
 const DEPTH_DRAGGED = 40;
 
 /** What the board reports back to the application. */
@@ -66,15 +87,6 @@ export interface BoardHandlers {
   readonly onTap: (square: Square) => void;
   /** A piece was dropped on a square. */
   readonly onDrop: (from: Square, to: Square) => void;
-}
-
-/** A move the scene should animate. */
-export interface MoveHint {
-  readonly from: Square;
-  readonly to: Square;
-  readonly promotion?: PromotionPiece;
-  /** The contract's flag vocabulary: `K`, `Q`, `e`, `p`. */
-  readonly flags: readonly string[];
 }
 
 /** A piece on the board, and the object that draws it. */
@@ -91,9 +103,12 @@ export class BoardScene extends Phaser.Scene {
   #orientation: Orientation = 'white';
   #humanColor: Color = 'white';
   #pieces = new Map<Square, PieceView>();
+  #pool: PieceView[] = [];
   #labels: Phaser.GameObjects.Text[] = [];
   #squareGraphics!: Phaser.GameObjects.Graphics;
   #overlayGraphics!: Phaser.GameObjects.Graphics;
+  #ringGraphics: Phaser.GameObjects.Graphics | null = null;
+  #arrowGraphics: Phaser.GameObjects.Graphics | null = null;
   #highlights: HighlightMap = new Map();
   #selected: Square | null = null;
   #cursor: Square | null = null;
@@ -103,6 +118,58 @@ export class BoardScene extends Phaser.Scene {
   #inputEnabled = true;
   #draggedView: PieceView | undefined = undefined;
   #dragTarget: Square | null = null;
+  #arrows = new ArrowState();
+  #positionFen = '';
+  #motion: MotionSource = detectMotionPreference();
+  #stopMotion: (() => void) | null = null;
+  #reducedMotion = false;
+  #movements = new Set<Movement>();
+
+  /**
+   * The board the animator plays moves on.
+   *
+   * The animator says what should happen to the pieces; this says what
+   * should happen to the objects that draw them, and how long it should
+   * take.
+   */
+  readonly #board: AnimationBoard = {
+    pieceAt: (square) => this.#pieces.get(square)?.piece,
+    removeAt: async (square) => {
+      const view = this.#pieces.get(square);
+      if (view === undefined) {
+        return;
+      }
+      this.#pieces.delete(square);
+      await this.#fadeOut(view.text);
+    },
+    movePiece: async (from, to) => {
+      const view = this.#pieces.get(from);
+      if (view === undefined) {
+        return;
+      }
+      const occupant = this.#pieces.get(to);
+      if (occupant !== undefined && occupant !== view) {
+        // Something was standing on the destination square. It has been
+        // taken, so it must not be left behind drawing itself.
+        this.#pieces.delete(to);
+        occupant.text.destroy();
+      }
+      this.#pieces.delete(from);
+      this.#pieces.set(to, view);
+      view.text.setDepth(DEPTH_PIECES);
+      const target = cellCentre(squareToScreen(to, this.#orientation), SQUARE_PIXELS);
+      await this.#moveTo(view.text, target.x, target.y);
+    },
+    changePiece: (square, type) => {
+      const view = this.#pieces.get(square);
+      if (view === undefined) {
+        return Promise.resolve();
+      }
+      view.piece = { color: view.piece.color, type };
+      this.#applyGlyph(view);
+      return Promise.resolve();
+    },
+  };
 
   constructor(handlers: BoardHandlers) {
     super({ key: BOARD_SCENE_KEY });
@@ -115,9 +182,15 @@ export class BoardScene extends Phaser.Scene {
     this.#squareGraphics.setDepth(DEPTH_SQUARES);
     this.#overlayGraphics = this.add.graphics();
     this.#overlayGraphics.setDepth(DEPTH_OVERLAY);
+    this.#ringGraphics = this.add.graphics();
+    this.#ringGraphics.setDepth(DEPTH_RINGS);
+    this.#arrowGraphics = this.add.graphics();
+    this.#arrowGraphics.setDepth(DEPTH_ARROWS);
     this.#input = new BoardInput(this);
     this.#drawSquares();
     this.#drawLabels();
+    this.#watchMotion();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.#release, this);
     this.#handlers.onReady();
   }
 
@@ -131,6 +204,7 @@ export class BoardScene extends Phaser.Scene {
     this.#drawLabels();
     this.#repositionPieces();
     this.#redrawOverlay();
+    this.#redrawArrows();
   }
 
   /** The colour the player is playing. */
@@ -138,19 +212,34 @@ export class BoardScene extends Phaser.Scene {
     this.#humanColor = color;
   }
 
-  /** Draw the position described by a FEN. */
+  /**
+   * Draw the position described by a FEN.
+   *
+   * The board is re-drawn in place: the pieces that have not moved keep the
+   * object that draws them, and the pieces that have gone are kept for
+   * later rather than thrown away, so a long game does not fill the
+   * browser with objects it no longer needs.
+   */
   setPosition(fen: string): void {
     const board = parseFenBoard(fen);
+
+    if (fen !== this.#positionFen) {
+      this.#positionFen = fen;
+      // The arrows belonged to the position that has just been left.
+      this.#arrows.positionChanged();
+    }
 
     for (const [square, view] of [...this.#pieces]) {
       const piece = board.get(square);
       if (piece === undefined) {
-        view.text.destroy();
         this.#pieces.delete(square);
+        this.#recycleView(view);
         continue;
       }
-      view.piece = piece;
-      this.#applyGlyph(view);
+      if (piece.color !== view.piece.color || piece.type !== view.piece.type) {
+        view.piece = piece;
+        this.#applyGlyph(view);
+      }
       this.#placePiece(square, view);
     }
 
@@ -158,18 +247,12 @@ export class BoardScene extends Phaser.Scene {
       if (this.#pieces.has(square)) {
         continue;
       }
-      const text = createPieceText(
-        this,
-        piece.color,
-        piece.type,
-        SQUARE_PIXELS * 0.74,
-        this.#unicode,
-      );
-      text.setDepth(DEPTH_PIECES);
-      const view: PieceView = { text, piece };
+      const view = this.#takeView(piece);
       this.#pieces.set(square, view);
       this.#placePiece(square, view);
     }
+
+    this.#redrawArrows();
   }
 
   /** The legal moves the interface may offer, grouped by origin square. */
@@ -196,6 +279,23 @@ export class BoardScene extends Phaser.Scene {
     this.#redrawOverlay();
   }
 
+  /**
+   * Show a set of arrows on the board.
+   *
+   * The list replaces whatever was shown before, so arrows never
+   * accumulate and never describe a position that has been left.
+   */
+  setArrows(arrows: readonly ArrowSpec[]): void {
+    this.#arrows.set(arrows);
+    this.#redrawArrows();
+  }
+
+  /** Take every arrow off the board. */
+  clearArrows(): void {
+    this.#arrows.clear();
+    this.#redrawArrows();
+  }
+
   /** Turn board gestures on or off. */
   setInputEnabled(enabled: boolean): void {
     this.#inputEnabled = enabled;
@@ -203,6 +303,30 @@ export class BoardScene extends Phaser.Scene {
     if (!enabled) {
       void this.#restoreDraggedPiece();
     }
+  }
+
+  /**
+   * Whether the board should move as little as possible.
+   *
+   * With less motion asked for, the board still shows the position the move
+   * produced and still reports the move; the pieces simply arrive at once.
+   */
+  setReducedMotion(reduced: boolean): void {
+    if (reduced === this.#reducedMotion) {
+      return;
+    }
+    this.#reducedMotion = reduced;
+    if (reduced) {
+      // Finish whatever is on its way, rather than letting it crawl.
+      for (const movement of [...this.#movements]) {
+        movement.finish();
+      }
+    }
+  }
+
+  /** Whether the board is moving as little as possible. */
+  get reducedMotion(): boolean {
+    return this.#reducedMotion;
   }
 
   /** The square under a board-space point, or `null` when there is none. */
@@ -264,43 +388,23 @@ export class BoardScene extends Phaser.Scene {
 
   // ── Animation ────────────────────────────────────────────────────────────
 
-  /** Animate one move, then settle the board on the resulting position. */
+  /**
+   * Animate one move, then settle the board on the resulting position.
+   *
+   * A capture removes the captured piece, a castle moves the rook with the
+   * king, an en passant capture removes the pawn from the square it was
+   * standing on, and a promotion replaces the pawn on the last rank. The
+   * arrows are hidden while the move is being played, because they would
+   * be describing a position that is on its way out.
+   */
   async animateMove(hint: MoveHint): Promise<void> {
-    const mover = this.#pieces.get(hint.from);
-    const target = cellCentre(squareToScreen(hint.to, this.#orientation), SQUARE_PIXELS);
-
-    const occupant = this.#pieces.get(hint.to);
-    if (occupant !== undefined && occupant !== mover) {
-      this.#pieces.delete(hint.to);
-      await fadeOutAndDestroy(this, occupant.text);
-    }
-
-    if (hint.flags.includes('e')) {
-      const capturedSquare = squareAt(fileOf(hint.to), rankOf(hint.from));
-      const captured = this.#pieces.get(capturedSquare);
-      if (captured !== undefined) {
-        this.#pieces.delete(capturedSquare);
-        await fadeOutAndDestroy(this, captured.text);
-      }
-    }
-
-    if (mover !== undefined) {
-      this.#pieces.delete(hint.from);
-      this.#pieces.set(hint.to, mover);
-      mover.text.setDepth(DEPTH_PIECES);
-      await moveTo(this, mover.text, target.x, target.y);
-      if (hint.promotion !== undefined) {
-        mover.piece = { color: mover.piece.color, type: hint.promotion };
-        this.#applyGlyph(mover);
-      }
-    }
-
-    const rank = rankOf(hint.from);
-    if (hint.flags.includes('K')) {
-      await this.#slide(squareAt(7, rank), squareAt(5, rank));
-    }
-    if (hint.flags.includes('Q')) {
-      await this.#slide(squareAt(0, rank), squareAt(3, rank));
+    this.#arrows.setAnimating(true);
+    this.#redrawArrows();
+    try {
+      await performMove(this.#board, hint);
+    } finally {
+      this.#arrows.setAnimating(false);
+      this.#redrawArrows();
     }
   }
 
@@ -323,17 +427,6 @@ export class BoardScene extends Phaser.Scene {
     await this.#restoreDraggedPiece();
   }
 
-  async #slide(from: Square, to: Square): Promise<void> {
-    const view = this.#pieces.get(from);
-    if (view === undefined) {
-      return;
-    }
-    this.#pieces.delete(from);
-    this.#pieces.set(to, view);
-    const target = cellCentre(squareToScreen(to, this.#orientation), SQUARE_PIXELS);
-    await moveTo(this, view.text, target.x, target.y);
-  }
-
   async #restoreDraggedPiece(): Promise<void> {
     const view = this.#draggedView;
     this.#draggedView = undefined;
@@ -347,7 +440,7 @@ export class BoardScene extends Phaser.Scene {
     }
     const home = cellCentre(squareToScreen(square, this.#orientation), SQUARE_PIXELS);
     view.text.setDepth(DEPTH_PIECES);
-    await moveTo(this, view.text, home.x, home.y);
+    await this.#moveTo(view.text, home.x, home.y);
   }
 
   #squareOf(view: PieceView): Square | null {
@@ -357,6 +450,38 @@ export class BoardScene extends Phaser.Scene {
       }
     }
     return null;
+  }
+
+  // ── Movement ─────────────────────────────────────────────────────────────
+
+  /** Move a piece, taking as long as the player has asked for. */
+  async #moveTo(text: Phaser.GameObjects.Text, x: number, y: number): Promise<void> {
+    const movement = moveTo(this, text, x, y, motionDuration(MOVE_DURATION, this.#reducedMotion));
+    this.#movements.add(movement);
+    await movement.done;
+    this.#movements.delete(movement);
+  }
+
+  /** Take a captured piece off the board. */
+  async #fadeOut(text: Phaser.GameObjects.Text): Promise<void> {
+    const movement = fadeOutAndDestroy(
+      this,
+      text,
+      motionDuration(CAPTURE_DURATION, this.#reducedMotion),
+    );
+    this.#movements.add(movement);
+    await movement.done;
+    this.#movements.delete(movement);
+  }
+
+  // ── Motion preference ────────────────────────────────────────────────────
+
+  /** Watch the player's motion preference, and let go of it when done. */
+  #watchMotion(): void {
+    this.#stopMotion = this.#motion.subscribe((preference) => {
+      this.setReducedMotion(preference === 'reduced');
+    });
+    this.setReducedMotion(this.#motion.current === 'reduced');
   }
 
   // ── Drawing ──────────────────────────────────────────────────────────────
@@ -418,48 +543,70 @@ export class BoardScene extends Phaser.Scene {
     return text;
   }
 
+  /**
+   * Draw the washes and the rings.
+   *
+   * The washes are under the pieces, because they are the colour of the
+   * square rather than a mark on it. The rings are over the pieces, and
+   * over the arrows, because they are marks that must be seen.
+   */
   #redrawOverlay(): void {
-    const graphics = this.#overlayGraphics;
-    graphics.clear();
+    const overlay = this.#overlayGraphics;
+    overlay.clear();
 
     if (this.#lastMove !== null) {
-      graphics.fillStyle(LAST_MOVE_COLOUR, 0.35);
-      this.#fillCell(graphics, this.#lastMove.from);
-      this.#fillCell(graphics, this.#lastMove.to);
+      overlay.fillStyle(LAST_MOVE_COLOUR, 0.35);
+      this.#fillCell(overlay, this.#lastMove.from);
+      this.#fillCell(overlay, this.#lastMove.to);
     }
 
     if (this.#selected !== null) {
-      graphics.fillStyle(SELECTED_COLOUR, 0.45);
-      this.#fillCell(graphics, this.#selected);
+      overlay.fillStyle(SELECTED_COLOUR, 0.45);
+      this.#fillCell(overlay, this.#selected);
     }
+
+    const rings = this.#ringGraphics;
+    if (rings === null) {
+      return;
+    }
+    rings.clear();
 
     const selectedMoves =
       this.#selected === null ? undefined : this.#highlights.get(this.#selected);
     if (selectedMoves !== undefined) {
       for (const move of selectedMoves) {
         const quiet = move.capture === undefined;
-        graphics.fillStyle(MARKER_COLOUR, quiet ? 0.28 : 0.5);
+        rings.fillStyle(MARKER_COLOUR, quiet ? 0.28 : 0.5);
         const centre = cellCentre(squareToScreen(move.to, this.#orientation), SQUARE_PIXELS);
         if (quiet) {
-          graphics.fillCircle(centre.x, centre.y, SQUARE_PIXELS * 0.16);
+          rings.fillCircle(centre.x, centre.y, SQUARE_PIXELS * 0.16);
         } else {
-          graphics.lineStyle(SQUARE_PIXELS * 0.09, MARKER_COLOUR, 0.55);
-          graphics.strokeCircle(centre.x, centre.y, SQUARE_PIXELS * 0.42);
+          rings.lineStyle(SQUARE_PIXELS * 0.09, MARKER_COLOUR, 0.55);
+          rings.strokeCircle(centre.x, centre.y, SQUARE_PIXELS * 0.42);
         }
       }
     }
 
     if (this.#dragTarget !== null && this.#draggedView !== undefined) {
-      graphics.lineStyle(SQUARE_PIXELS * 0.07, MARKER_COLOUR, 0.7);
+      rings.lineStyle(SQUARE_PIXELS * 0.07, MARKER_COLOUR, 0.7);
       const centre = cellCentre(squareToScreen(this.#dragTarget, this.#orientation), SQUARE_PIXELS);
-      graphics.strokeCircle(centre.x, centre.y, SQUARE_PIXELS * 0.44);
+      rings.strokeCircle(centre.x, centre.y, SQUARE_PIXELS * 0.44);
     }
 
     if (this.#cursor !== null) {
-      graphics.lineStyle(3, CURSOR_COLOUR, 0.95);
+      rings.lineStyle(3, CURSOR_COLOUR, 0.95);
       const origin = cellOrigin(squareToScreen(this.#cursor, this.#orientation), SQUARE_PIXELS);
-      graphics.strokeRect(origin.x + 2, origin.y + 2, SQUARE_PIXELS - 4, SQUARE_PIXELS - 4);
+      rings.strokeRect(origin.x + 2, origin.y + 2, SQUARE_PIXELS - 4, SQUARE_PIXELS - 4);
     }
+  }
+
+  /** Draw the arrows that belong on the board right now. */
+  #redrawArrows(): void {
+    const graphics = this.#arrowGraphics;
+    if (graphics === null) {
+      return;
+    }
+    drawArrows(graphics, this.#arrows.visible(), this.#orientation, SQUARE_PIXELS);
   }
 
   #fillCell(graphics: Phaser.GameObjects.Graphics, square: Square): void {
@@ -480,5 +627,77 @@ export class BoardScene extends Phaser.Scene {
 
   #applyGlyph(view: PieceView): void {
     setPieceGlyph(view.text, view.piece.color, view.piece.type, this.#unicode);
+  }
+
+  // ── Pieces ───────────────────────────────────────────────────────────────
+
+  /** Take a piece off the board and keep it for the next one that needs it. */
+  #recycleView(view: PieceView): void {
+    view.text.setVisible(false);
+    view.text.setAlpha(1);
+    view.text.setScale(1);
+    view.text.setDepth(DEPTH_PIECES);
+    this.#pool.push(view);
+  }
+
+  /** Get a piece to draw, reusing one that is not being used any more. */
+  #takeView(piece: BoardPiece): PieceView {
+    const pooled = this.#pool.pop();
+    if (pooled === undefined) {
+      const text = createPieceText(
+        this,
+        piece.color,
+        piece.type,
+        SQUARE_PIXELS * 0.74,
+        this.#unicode,
+      );
+      text.setDepth(DEPTH_PIECES);
+      return { text, piece };
+    }
+    pooled.piece = piece;
+    pooled.text.setVisible(true);
+    pooled.text.setAlpha(1);
+    pooled.text.setScale(1);
+    pooled.text.setDepth(DEPTH_PIECES);
+    this.#applyGlyph(pooled);
+    return pooled;
+  }
+
+  // ── Lifecycle ────────────────────────────────────────────────────────────
+
+  /**
+   * Let go of everything the scene is holding.
+   *
+   * The scene is shut down when the game is torn down. Every listener, every
+   * tween and every object the scene created is released here, so that
+   * playing a game, starting another and starting a third does not leave a
+   * trail behind.
+   */
+  #release(): void {
+    this.#stopMotion?.();
+    this.#stopMotion = null;
+    for (const movement of [...this.#movements]) {
+      movement.cancel();
+    }
+    this.#movements.clear();
+    this.#input.destroy();
+    this.#squareGraphics?.destroy();
+    this.#overlayGraphics?.destroy();
+    this.#ringGraphics?.destroy();
+    this.#arrowGraphics?.destroy();
+    this.#ringGraphics = null;
+    this.#arrowGraphics = null;
+    for (const view of this.#pieces.values()) {
+      view.text.destroy();
+    }
+    this.#pieces.clear();
+    for (const view of this.#pool) {
+      view.text.destroy();
+    }
+    this.#pool = [];
+    for (const label of this.#labels) {
+      label.destroy();
+    }
+    this.#labels = [];
   }
 }

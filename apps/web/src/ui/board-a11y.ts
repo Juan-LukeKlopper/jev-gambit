@@ -11,7 +11,7 @@
  * player can see where they are.
  */
 
-import type { Square } from '@jevs-gambit/contracts';
+import type { Color, Square } from '@jevs-gambit/contracts';
 
 import {
   screenToSquare,
@@ -115,6 +115,25 @@ export class BoardMirror {
     const cell = this.#cells.get(square);
     if (cell !== undefined) {
       this.#grid.setAttribute('aria-activedescendant', cell.id);
+    }
+  }
+
+  /**
+   * Say whether the side to move is in check.
+   *
+   * The board is a canvas and cannot say it, so the grid's own label
+   * carries it: a screen reader announces the board as "Chess board — White
+   * is in check", and the visible board frame is marked for sighted
+   * players.
+   */
+  setCheck(inCheck: boolean, turn: Color): void {
+    const side = turn === 'white' ? 'White' : 'Black';
+    const label = inCheck ? `Chess board — ${side} is in check` : 'Chess board';
+    this.#grid.setAttribute('aria-label', label);
+    if (inCheck) {
+      this.#root.dataset.check = side.toLowerCase();
+    } else {
+      delete this.#root.dataset.check;
     }
   }
 

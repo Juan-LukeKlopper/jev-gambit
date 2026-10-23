@@ -71,6 +71,9 @@ test.describe('the accessible board', () => {
 test.describe('focus', () => {
   test('is visible on the interactive controls', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('#landing-options input[type="radio"]').first()).toBeVisible();
+    await page.locator('#landing-options input[type="radio"]').last().check();
+    await expect(page.locator('#play-button')).toBeEnabled();
 
     const play = page.locator('#play-button');
     await play.focus();

@@ -2,18 +2,27 @@
  * The entry point.
  *
  * Everything is wired together here: the API client, the state container,
- * the DOM interface and the board scene. The API base URL comes from
- * `VITE_API_BASE_URL` and defaults to the same origin, which is the only
- * correct value in production.
+ * the DOM interface, the timeline panel and the board scene. The API base
+ * URL comes from `VITE_API_BASE_URL` and defaults to the same origin, which
+ * is the only correct value in production.
+ *
+ * The order of business on boot is:
+ *
+ *  1. mount the board (it is measured while the landing screen is on show);
+ *  2. ask the deployment what it can serve;
+ *  3. restore the saved game if it can be restored — never create one.
  */
 
 import './styles/main.css';
 
 import { JevsGambitApp } from './app.js';
 import { ApiClient } from './api/client.js';
+import { CredentialVault } from './state/credentials.js';
 import { Store } from './state/store.js';
 import { BoardMirror } from './ui/board-a11y.js';
+import { collectLanding, LandingScreen } from './ui/landing.js';
 import { collectPanels, Panels } from './ui/panels.js';
+import { TimelinePanel } from './ui/timeline/timeline-panel.js';
 
 /**
  * The base URL of the API.
@@ -37,23 +46,81 @@ function must<T extends Element>(id: string): T {
 function boot(): void {
   const api = new ApiClient({ baseUrl: resolveApiBaseUrl() });
   const store = new Store();
+  const vault = new CredentialVault();
 
   const landing = must<HTMLElement>('landing');
   const game = must<HTMLElement>('game');
-  const playButton = must<HTMLButtonElement>('play-button');
-  const landingNote = must<HTMLElement>('landing-note');
 
+  const landingScreen = new LandingScreen(collectLanding(document), {
+    onSelectOption: (optionId) => {
+      app.selectOption(optionId);
+    },
+    onSelectColor: (color) => {
+      app.selectColor(color);
+    },
+    onSubmitKey: (apiKey, accountId) => {
+      app.submitKey(apiKey, accountId);
+    },
+    onClearKey: () => {
+      app.clearKey();
+    },
+    onKeepSignedInChange: (keep) => {
+      app.setKeepSignedIn(keep);
+    },
+    onPlay: () => {
+      void app.newGame();
+    },
+  });
+
+  const timeline = new TimelinePanel(must<HTMLElement>('timeline-host'), {
+    onSelectBranch: (branchId) => {
+      void app.selectBranch(branchId);
+    },
+    onReturnToMainline: () => {
+      void app.returnToMainline();
+    },
+    onPreviewAlternative: (moveId) => {
+      app.previewAlternative(moveId);
+    },
+    onBranch: (moveId) => {
+      void app.branchTo(moveId);
+    },
+  });
+
+  const panels = new Panels(collectPanels(document), {
+    onNewGame: () => {
+      void app.newGame();
+    },
+    onRetry: () => {
+      app.retry();
+    },
+    onResign: () => {
+      panels.setResignConfirmVisible(true);
+    },
+    onConfirmResign: () => {
+      panels.setResignConfirmVisible(false);
+      void app.resign();
+    },
+    onCancelResign: () => {
+      panels.setResignConfirmVisible(false);
+    },
+    onDownloadPgn: () => {
+      app.downloadPgn();
+    },
+    onChangeOpponent: () => {
+      app.changeOpponent();
+    },
+  });
+
+  // The application and the panels refer to each other: the panels' callbacks
+  // call the application, and the application is built with the panels. The
+  // callbacks are closures over `app`, so they capture the binding rather than
+  // its value — and none of them can fire before the constructor below has
+  // returned, because every one of them is a user gesture.
   const app = new JevsGambitApp({
     api,
     store,
-    panels: new Panels(collectPanels(document), {
-      onNewGame: () => {
-        void app.newGame();
-      },
-      onRetry: () => {
-        app.retry();
-      },
-    }),
+    panels,
     mirror: new BoardMirror(must<HTMLElement>('board-a11y'), {
       onActivate: (square) => {
         app.handleSquareActivated(square);
@@ -62,8 +129,12 @@ function boot(): void {
         app.handleCursorMoved(square);
       },
     }),
+    landing: landingScreen,
+    timeline,
+    vault,
     promotionRoot: must<HTMLElement>('promotion'),
     canvasParent: 'board-canvas',
+    checkBadge: must<HTMLElement>('check-badge'),
   });
 
   const showLanding = (): void => {
@@ -78,22 +149,16 @@ function boot(): void {
     app.refreshViewport();
   };
 
-  playButton.addEventListener('click', () => {
-    void app.newGame();
-  });
-
   store.subscribe((state) => {
     if (state.phase === 'landing' || state.phase === 'creating') {
       showLanding();
-      playButton.disabled = state.phase === 'creating';
-      playButton.textContent = state.phase === 'creating' ? 'Starting…' : 'Play';
-      landingNote.textContent = state.error ?? 'You play White. Jev answers with its own choice.';
       return;
     }
     showGame();
   });
 
   app.mount();
+  void app.boot();
 }
 
 if (document.readyState === 'loading') {

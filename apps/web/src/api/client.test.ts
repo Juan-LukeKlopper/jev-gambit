@@ -216,29 +216,31 @@ describe('ApiClient.submitMove', () => {
 });
 
 describe('ApiClient.gameState', () => {
-  it('asks for the state of a game', async () => {
-    const mock = vi.fn<FetchLike>(() =>
-      Promise.resolve(
-        jsonResponse({
-          contractVersion: CONTRACT_VERSION,
-          gameId: 'game-1',
-          branchId: 'main',
-          sessionToken: 'a-session-token-that-is-long-enough',
-          ply: 0,
-          fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-          turn: 'white',
-          history: [],
-          legalMoves: [],
-          status: { over: false },
-        }),
-      ),
-    );
+  const TOKEN = 'a-session-token-that-is-long-enough';
+
+  function stateResponse(): Response {
+    return jsonResponse({
+      contractVersion: CONTRACT_VERSION,
+      gameId: 'game-1',
+      branchId: 'main',
+      sessionToken: TOKEN,
+      ply: 0,
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      turn: 'white',
+      history: [],
+      legalMoves: [],
+      status: { over: false },
+    });
+  }
+
+  it('asks for the state of a game with the token in the Authorization header', async () => {
+    const mock = vi.fn<FetchLike>(() => Promise.resolve(stateResponse()));
     const client = new ApiClient({ fetchImpl: mock });
 
     await client.gameState({
       gameId: 'game-1',
       branchId: 'main',
-      sessionToken: 'a-session-token-that-is-long-enough',
+      sessionToken: TOKEN,
     });
 
     const call = firstCall(mock);
@@ -247,6 +249,30 @@ describe('ApiClient.gameState', () => {
     expect(call.url).toContain('branchId=main');
     expect(call.init?.method).toBe('GET');
     expect(call.init?.body).toBeUndefined();
+
+    // ADR-012: the credential rides in the header.
+    const headers = new Headers(call.init?.headers);
+    expect(headers.get('authorization')).toBe(`Bearer ${TOKEN}`);
+  });
+
+  it('never builds a URL that contains the session token', async () => {
+    // The URL is the surface browser history, proxies and analytics keep
+    // copies of. No path, query string or encoded fragment of it may name the
+    // credential, whatever the encoding.
+    const mock = vi.fn<FetchLike>(() => Promise.resolve(stateResponse()));
+    const client = new ApiClient({ fetchImpl: mock });
+
+    await client.gameState({
+      gameId: 'game-1',
+      branchId: 'main',
+      sessionToken: TOKEN,
+    });
+
+    const url = firstCall(mock).url;
+    expect(url).not.toContain(TOKEN);
+    const encoded = encodeURIComponent(TOKEN);
+    expect(url).not.toContain(encoded);
+    expect(url).not.toContain(btoa(TOKEN).replace(/[+/=]/g, ''));
   });
 });
 

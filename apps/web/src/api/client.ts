@@ -7,12 +7,18 @@
  * server sent something unreadable than render a position it invented.
  *
  * The client never logs. Session tokens and visitor credentials pass
- * through it untouched and are never written anywhere.
+ * through it untouched and are never written anywhere — and, per ADR-012,
+ * the session token for a game-state read travels only in the
+ * `Authorization` header, so no URL this client ever builds contains a live
+ * credential.
  */
 
 import type {
+  BranchRequest,
+  BranchResponse,
   Color,
   CreateGameResponse,
+  ErrorCode,
   GameStateResponse,
   MoveRequest,
   MoveResponse,
@@ -21,6 +27,7 @@ import type {
   VisitorCredential,
 } from '@jevs-gambit/contracts';
 import {
+  branchResponseSchema,
   createGameResponseSchema,
   errorResponseSchema,
   gameStateResponseSchema,
@@ -67,6 +74,67 @@ export interface ApiClientOptions {
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;
+
+/**
+ * The guidance the browser adds for the error codes it knows about.
+ *
+ * The server's own message says *what happened*; these say *what the player
+ * can do about it*, which the server cannot know — only the browser knows
+ * what the board looks like. The two are shown together, so nothing the
+ * server said is thrown away.
+ *
+ * `turn-ambiguous` is the sharpest case. The server refused the turn on
+ * purpose: the model may or may not have answered, the call may already
+ * have been billed, and the server therefore did **not** retry it. The
+ * message must not promise an automatic retry — the player is told to look
+ * at the board first, because a blind resend could be a second billable
+ * call.
+ */
+const CODE_GUIDANCE: Readonly<Partial<Record<ErrorCode, string>>> = {
+  'turn-ambiguous':
+    'This turn could not be resolved safely. Refresh the game to see whether the model replied; if the board has not changed, this branch cannot continue and you will need to start a new game.',
+  'game-length-limit': 'This line cannot grow any further: no more moves can be added to it.',
+  'branch-limit': 'This game cannot grow any further: no more branches can be added to it.',
+  'provider-not-configured':
+    'This deployment cannot serve that provider right now. Play the free demo instead, or bring your own key for a provider that accepts one.',
+  'provider-error':
+    'The provider refused the request. If you brought your own key, check that it is correct and still active; otherwise try again in a moment.',
+  'provider-timeout':
+    'The provider did not answer in time. Try again — the same request is reused, so a move that did reach the model is never asked for twice.',
+  'provider-unavailable':
+    'The provider is unavailable right now. Try again in a moment, or play the free demo.',
+  'rate-limited':
+    'This deployment has used up its allowance for model calls, or it is busy at the moment. Try again later.',
+  unauthorized:
+    'Your session is no longer valid: the token has expired, or the game was closed. Start a new game to carry on.',
+};
+
+/**
+ * The error codes a plain repeat of the same request could plausibly fix.
+ *
+ * `turn-ambiguous` is deliberately absent: the turn is not retried, by the
+ * server or by the browser, because the first attempt may already have been
+ * billed.
+ */
+const RETRYABLE_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
+  'rate-limited',
+  'provider-timeout',
+  'provider-unavailable',
+]);
+
+/**
+ * The message shown for a structured server error.
+ *
+ * The server's message is always kept. When the browser knows the code, the
+ * player's guidance is put in front of it rather than in place of it.
+ */
+function describeErrorCode(code: ErrorCode, serverMessage: string): string {
+  const guidance = CODE_GUIDANCE[code];
+  if (guidance === undefined) {
+    return serverMessage;
+  }
+  return `${guidance} (${serverMessage})`;
+}
 
 /** Strip a trailing slash so paths can be appended without doubling it. */
 export function normaliseBaseUrl(baseUrl: string): string {
@@ -124,7 +192,41 @@ export class ApiClient {
     return this.#request('/api/move', 'POST', request, moveResponseSchema);
   }
 
-  /** Read the authoritative state of a game. */
+  /**
+   * Fork a branch from an alternative the model considered.
+   *
+   * The alternatives are already on disk, so this costs **no** provider
+   * call: it replays the line the player chose instead and hands back the
+   * new branch's state and its own token.
+   */
+  branch(request: BranchRequest): Promise<BranchResponse> {
+    return this.#request('/api/branch', 'POST', request, branchResponseSchema);
+  }
+
+  /**
+   * Resign the game.
+   *
+   * A resignation is a state change, so the session token rotates in the
+   * answer, exactly as a move does. The answer is the ordinary game-state
+   * shape, with `status.termination` naming the resignation.
+   */
+  resign(request: {
+    readonly gameId: string;
+    readonly branchId: string;
+    readonly sessionToken: string;
+  }): Promise<GameStateResponse> {
+    return this.#request('/api/resign', 'POST', request, gameStateResponseSchema);
+  }
+
+  /**
+   * Read the authoritative state of a game.
+   *
+   * The session token travels in the `Authorization: Bearer` header
+   * (ADR-012), never in the URL: a URL — including its query string — is
+   * copied by browser history, proxied access logs and analytics, none of
+   * which the browser controls. `gameId` and `branchId` remain query
+   * parameters because they identify the resource; they do not authenticate.
+   */
   gameState(query: {
     readonly gameId: string;
     readonly branchId: string;
@@ -133,13 +235,13 @@ export class ApiClient {
     const params = new URLSearchParams({
       gameId: query.gameId,
       branchId: query.branchId,
-      sessionToken: query.sessionToken,
     });
     return this.#request(
       `/api/game?${params.toString()}`,
       'GET',
       undefined,
       gameStateResponseSchema,
+      { authorization: `Bearer ${query.sessionToken}` },
     );
   }
 
@@ -153,6 +255,7 @@ export class ApiClient {
     method: 'GET' | 'POST',
     body: unknown,
     schema: ResponseSchema<T>,
+    extraHeaders: Readonly<Record<string, string>> = {},
   ): Promise<T> {
     const url = `${this.#baseUrl}${path}`;
     const controller = new AbortController();
@@ -167,6 +270,7 @@ export class ApiClient {
         headers: {
           accept: 'application/json',
           ...(method === 'POST' ? { 'content-type': 'application/json' } : {}),
+          ...extraHeaders,
         },
         body: method === 'POST' ? JSON.stringify(body) : undefined,
         signal: controller.signal,
@@ -230,11 +334,11 @@ export class ApiClient {
     const parsed = errorResponseSchema.safeParse(payload);
     if (parsed.success) {
       const { code, message, requestId } = parsed.data.error;
-      return new ApiError('http', message, {
+      return new ApiError('http', describeErrorCode(code, message), {
         code,
         status: response.status,
         requestId,
-        retryable: code === 'rate-limited' || code === 'provider-timeout',
+        retryable: RETRYABLE_CODES.has(code),
       });
     }
     return new ApiError('http', `The server returned status ${response.status}.`, {

@@ -1,0 +1,162 @@
+/*
+ * The alternate timeline panel.
+ *
+ * Everything here is scoped under `.jev-timeline`, so the panel can be
+ * dropped into the page without reaching outside itself. The page's own
+ * layout is somebody else's job: this stylesheet says nothing about the
+ * width of the panel, and every row wraps rather than overflows, so the
+ * panel stays usable on a narrow screen.
+ *
+ * Motion lives inside a "no-preference" query. A player who asked their
+ * system for less movement gets none of it.
+ */
+
+.jev-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.jev-timeline__heading {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.jev-timeline__live {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted, #a29c8d);
+}
+
+.jev-timeline__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line, #2e2e38);
+}
+
+.jev-timeline__subheading {
+  margin: 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted, #a29c8d);
+}
+
+.jev-timeline__played {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.jev-timeline__meta,
+.jev-timeline__note,
+.jev-timeline__branch-meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted, #a29c8d);
+}
+
+.jev-timeline__note {
+  max-width: 46ch;
+}
+
+.jev-timeline__alternatives,
+.jev-timeline__branches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.jev-timeline__alternatives {
+  list-style: decimal inside;
+}
+
+.jev-timeline__alternative,
+.jev-timeline__branch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 10px);
+}
+
+.jev-timeline__alternative.is-previewed,
+.jev-timeline__branch.is-active {
+  border-color: var(--brass, #d9b24a);
+  background: var(--ground-raised, #1e1e25);
+}
+
+.jev-timeline__branch--mainline {
+  border-left: 3px solid var(--brass, #d9b24a);
+  padding-left: 0.5rem;
+}
+
+.jev-timeline__branch--mainline .jev-timeline__branch-button {
+  font-weight: 600;
+}
+
+.jev-timeline__preview,
+.jev-timeline__branch-button,
+.jev-timeline__return {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  background: var(--ground-sunken, #101015);
+  border: 1px solid var(--line, #2e2e38);
+  border-radius: var(--radius, 10px);
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+
+.jev-timeline__preview {
+  font-weight: 600;
+  min-width: 3.5rem;
+  text-align: center;
+}
+
+.jev-timeline__branch-button,
+.jev-timeline__return {
+  font-size: 0.8rem;
+}
+
+.jev-timeline__preview:disabled,
+.jev-timeline__branch-button:disabled,
+.jev-timeline__return:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* A visible focus ring on every control the panel owns. */
+.jev-timeline__preview:focus-visible,
+.jev-timeline__branch-button:focus-visible,
+.jev-timeline__return:focus-visible {
+  outline: 2px solid var(--focus, #86b4ff);
+  outline-offset: 2px;
+}
+
+.jev-timeline__error {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--danger, #e0674f);
+  border-radius: var(--radius, 10px);
+  color: var(--danger, #e0674f);
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jev-timeline__preview,
+  .jev-timeline__branch-button,
+  .jev-timeline__return {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+}

@@ -8,29 +8,65 @@
  *  - input is locked while a request is in flight, and unlocked when it
  *    finishes, whether it succeeded or failed;
  *  - a failed move can be retried with the same idempotency key, so the
- *    server can recognise it as the same attempt.
+ *    server can recognise it as the same attempt;
+ *  - a session token is scoped to one branch, so the client keeps one per
+ *    branch and every request uses the token of the branch it addresses;
+ *  - a visitor's own provider key lives in a memory-only vault and is
+ *    never part of the state.
  */
 
 import Phaser from 'phaser';
 import { createGame } from '@jevs-gambit/chess-core';
 import type { ChessGame } from '@jevs-gambit/chess-core';
-import type { Color, LegalMove, PlayedMove, PromotionPiece, Square } from '@jevs-gambit/contracts';
+import type {
+  Color,
+  LegalMove,
+  PlayedMove,
+  PromotionPiece,
+  ProviderId,
+  Square,
+} from '@jevs-gambit/contracts';
 
 import { newIdempotencyKey } from './api/client.js';
 import type { ApiClient } from './api/client.js';
-import { describeApiError } from './api/errors.js';
+import { describeApiError, isApiError } from './api/errors.js';
 import { BoardScene } from './game/board.js';
 import type { MoveHint } from './game/board.js';
 import { buildHighlightMap, reconcileLegalMoves } from './game/legality.js';
 import type { HighlightMap } from './game/legality.js';
-import { formatLastMove, formatStatusLine } from './game/format.js';
+import { formatLastMove } from './game/format.js';
 import { classifyClick } from './game/interaction.js';
 import { parseFenBoard, squaresOfColor } from './game/position.js';
+import { MAINLINE_BRANCH_ID, tokenFor, withToken } from './state/branch-tokens.js';
+import { buildCredential, credentialFor } from './state/credentials.js';
+import type { CredentialVault } from './state/credentials.js';
+import { exportPgn, pgnFileName } from './state/pgn.js';
+import {
+  browserLocalStorage,
+  browserSessionStorage,
+  clearSavedGame,
+  clearSessionTokens,
+  loadKeepSignedIn,
+  loadSavedGame,
+  loadSessionTokens,
+  saveKeepSignedIn,
+  saveSavedGame,
+  saveSessionTokens,
+  type KeyValueStorage,
+} from './state/persistence.js';
+import { buildCatalogue, findProvider } from './state/providers.js';
+import type { PlayOption } from './state/providers.js';
 import type { Store } from './state/store.js';
 import type { AppState } from './state/store.js';
+import { buildTimeline, type BranchFacts } from './state/timeline.js';
+import { attributionFor, type Attribution } from './ui/attribution.js';
 import type { BoardMirror } from './ui/board-a11y.js';
+import type { LandingScreen } from './ui/landing.js';
 import type { Panels } from './ui/panels.js';
 import { PromotionDialog } from './ui/promotion.js';
+import { providerStatusLine } from './ui/status.js';
+import { arrowSpecsForDecision, decisionView } from './ui/timeline/index.js';
+import type { TimelineDecisionView, TimelinePanel } from './ui/timeline/index.js';
 
 /** How the application is configured. */
 export interface AppOptions {
@@ -38,10 +74,19 @@ export interface AppOptions {
   readonly store: Store;
   readonly panels: Panels;
   readonly mirror: BoardMirror;
+  readonly landing: LandingScreen;
+  readonly timeline: TimelinePanel;
+  readonly vault: CredentialVault;
   /** The element the promotion dialog lives in. */
   readonly promotionRoot: HTMLElement;
   /** The id of the element the board canvas is mounted in. */
   readonly canvasParent: string;
+  /** The badge that marks a check on the board. */
+  readonly checkBadge: HTMLElement;
+  /** Where the non-sensitive game metadata is kept. */
+  readonly localStorage?: KeyValueStorage | null;
+  /** Where the session tokens are kept, behind the player's opt-in. */
+  readonly sessionStorage?: KeyValueStorage | null;
 }
 
 /** A move waiting to be sent, remembered so a retry can reuse its key. */
@@ -53,6 +98,13 @@ interface PendingMove {
   readonly promotion: PromotionPiece | undefined;
 }
 
+/** A branch waiting to be created, remembered so a retry can reuse its key. */
+interface PendingBranch {
+  readonly signature: string;
+  readonly key: string;
+  readonly moveId: string;
+}
+
 /** How many times the client asks the server whether it is our turn yet. */
 const SYNC_ATTEMPTS = 6;
 
@@ -61,8 +113,13 @@ export class JevsGambitApp {
   readonly #store: Store;
   readonly #panels: Panels;
   readonly #mirror: BoardMirror;
-  readonly #promotion: PromotionDialog;
+  readonly #landing: LandingScreen;
+  readonly #timeline: TimelinePanel;
+  readonly #vault: CredentialVault;
   readonly #canvasParent: string;
+  readonly #checkBadge: HTMLElement;
+  readonly #localStorage: KeyValueStorage | null;
+  readonly #sessionStorage: KeyValueStorage | null;
 
   #game: Phaser.Game | null = null;
   #scene: BoardScene | null = null;
@@ -72,14 +129,27 @@ export class JevsGambitApp {
   #localGame: ChessGame = createGame();
   #highlights: HighlightMap = new Map();
   #pendingMove: PendingMove | null = null;
+  #pendingBranch: PendingBranch | null = null;
   #promotionCandidates: readonly LegalMove[] = [];
+  /** The ply at which the last decision was taken. */
+  #decisionPly = 0;
+  /** The facts about every branch the player has opened. */
+  #branchFacts: readonly BranchFacts[] = [];
+  /** Whether the player asked to be remembered on this tab. */
+  #keepSignedIn = false;
 
   constructor(options: AppOptions) {
     this.#api = options.api;
     this.#store = options.store;
     this.#panels = options.panels;
     this.#mirror = options.mirror;
+    this.#landing = options.landing;
+    this.#timeline = options.timeline;
+    this.#vault = options.vault;
     this.#canvasParent = options.canvasParent;
+    this.#checkBadge = options.checkBadge;
+    this.#localStorage = options.localStorage ?? browserLocalStorage();
+    this.#sessionStorage = options.sessionStorage ?? browserSessionStorage();
 
     this.#promotion = new PromotionDialog(options.promotionRoot, {
       onChoose: (piece) => {
@@ -90,10 +160,14 @@ export class JevsGambitApp {
       },
     });
 
+    this.#keepSignedIn = loadKeepSignedIn(this.#sessionStorage);
+
     this.#store.subscribe((state) => {
       this.#onStateChanged(state);
     });
   }
+
+  readonly #promotion: PromotionDialog;
 
   /**
    * Create the Phaser game and wire the board scene to the application.
@@ -153,21 +227,249 @@ export class JevsGambitApp {
     scale.refresh();
   }
 
+  // ── Boot ─────────────────────────────────────────────────────────────────
+
+  /**
+   * Ask the deployment what it can serve, then restore or offer a game.
+   *
+   * A reload never creates a game: it restores the one that was saved, if
+   * the session token is still held, and says so plainly when it is not.
+   */
+  async boot(): Promise<void> {
+    this.#store.setState({ phase: 'landing', pending: true, error: null });
+
+    let providers;
+    try {
+      providers = await this.#api.providers();
+    } catch (error) {
+      this.#store.setState({
+        pending: false,
+        error: `This deployment could not be asked what it can serve: ${describeApiError(error)}`,
+        landingNote: null,
+      });
+      return;
+    }
+
+    this.#store.setState({
+      providers: providers.providers,
+      demoMode: providers.demoMode,
+      pending: false,
+    });
+    this.#chooseDefaultOption();
+
+    await this.#restore();
+  }
+
+  /** Picks the option the landing screen starts on. */
+  #chooseDefaultOption(): void {
+    const state = this.#store.getState();
+    const catalogue = buildCatalogue(state.providers, state.demoMode);
+    const preferred =
+      catalogue.options.find(
+        (option) =>
+          option.mode === 'sponsored' &&
+          findProvider(state.providers, option.provider)?.billable === true,
+      ) ?? catalogue.options[0];
+    if (preferred === undefined) {
+      return;
+    }
+    this.#selectOption(preferred);
+  }
+
+  /**
+   * Reopen the game that was saved on this device, if it can be reopened.
+   *
+   * The token is a bearer credential and is only held in memory unless the
+   * player asked to be remembered on this tab. Without it the game cannot
+   * be reopened, and the interface says so rather than pretending the game
+   * never existed — and it never creates a fresh game in its place.
+   */
+  async #restore(): Promise<void> {
+    const saved = loadSavedGame(this.#localStorage);
+    if (saved === null) {
+      return;
+    }
+    const tokens = loadSessionTokens(this.#sessionStorage);
+    const token = tokens === null ? null : tokenFor(tokens, saved.branchId);
+    if (token === null || tokens === null) {
+      this.#store.setState({
+        landingNote:
+          'A game from this browser is saved, but its session token was not kept, so it cannot be reopened. Start a new game to play.',
+      });
+      return;
+    }
+
+    try {
+      const remote = await this.#api.gameState({
+        gameId: saved.gameId,
+        branchId: saved.branchId,
+        sessionToken: token,
+      });
+      this.#branchFacts = saved.branches;
+      this.#store.setState({
+        phase: remote.status.over ? 'over' : 'playing',
+        gameId: remote.gameId,
+        branchId: remote.branchId,
+        sessionToken: remote.sessionToken,
+        branchTokens: withToken(tokens, remote.branchId, remote.sessionToken),
+        provider: saved.provider,
+        humanColor: saved.humanColor,
+        fen: remote.fen,
+        turn: remote.turn,
+        legalMoves: remote.legalMoves,
+        history: remote.history,
+        status: remote.status,
+        decision: null,
+        alternatives: [],
+        lastModelMove: null,
+        selected: null,
+        pending: false,
+        thinking: false,
+        error: null,
+        landingNote: null,
+        branches: buildTimeline(saved.branches, remote.branchId),
+        activeBranchId: remote.branchId,
+        previewedMoveId: null,
+      });
+      this.#rebuildLocalGame(remote.fen, remote.legalMoves);
+    } catch (error) {
+      clearSavedGame(this.#localStorage);
+      clearSessionTokens(this.#sessionStorage);
+      this.#store.setState({
+        pending: false,
+        error: null,
+        landingNote: `Your saved game could not be reopened: ${describeApiError(error)} Nothing was created — start a new game when you are ready.`,
+      });
+    }
+  }
+
+  // ── The landing screen ───────────────────────────────────────────────────
+
+  /** The player chose a way to play. */
+  selectOption(optionId: string): void {
+    const state = this.#store.getState();
+    const catalogue = buildCatalogue(state.providers, state.demoMode);
+    const option = catalogue.options.find((candidate) => candidate.id === optionId);
+    if (option === undefined) {
+      return;
+    }
+    this.#selectOption(option);
+  }
+
+  /** Applies a chosen option to the state. */
+  #selectOption(option: PlayOption): void {
+    this.#store.setState({
+      provider: option.provider,
+      playMode: option.mode,
+      landingNote: null,
+      error: null,
+    });
+  }
+
+  /** The player chose a side. */
+  selectColor(color: Color): void {
+    this.#store.setState({ humanColor: color });
+  }
+
+  /**
+   * The player offered a key.
+   *
+   * The key is checked for shape, handed to the memory-only vault and then
+   * forgotten by the form: the browser keeps no copy of it, and the vault
+   * is not part of the state, so no snapshot of the state can contain it.
+   */
+  submitKey(apiKey: string, accountId: string): void {
+    const state = this.#store.getState();
+    if (state.playMode !== 'byok') {
+      return;
+    }
+    const provider = state.provider;
+    if (provider === 'mock') {
+      // The mock makes no network call, so it has nothing for a key to
+      // authenticate against. The contract says so too: a visitor credential
+      // never names the mock.
+      return;
+    }
+    const credential = buildCredential(provider, {
+      apiKey,
+      ...(accountId === '' ? {} : { accountId }),
+    });
+    this.#vault.set(credential);
+    this.#landing.clearKeyField();
+    this.#store.setState({ error: null });
+  }
+
+  /** The player asked for the key to be forgotten. */
+  clearKey(): void {
+    this.#vault.clear();
+    this.#landing.clearKeyField();
+  }
+
+  /** The player changed the "keep me signed in on this tab" choice. */
+  setKeepSignedIn(keep: boolean): void {
+    this.#keepSignedIn = keep;
+    saveKeepSignedIn(this.#sessionStorage, keep);
+    if (!keep) {
+      clearSessionTokens(this.#sessionStorage);
+    }
+  }
+
+  /** Go back to the landing screen and choose another opponent. */
+  changeOpponent(): void {
+    this.#store.setState({
+      phase: 'landing',
+      pending: false,
+      thinking: false,
+      error: null,
+      landingNote: null,
+    });
+  }
+
+  // ── Starting a game ──────────────────────────────────────────────────────
+
   /** Start a new game against the server. */
   async newGame(): Promise<void> {
     const state = this.#store.getState();
-    this.#store.setState({ phase: 'creating', error: null, selected: null, thinking: false });
+    if (state.pending) {
+      return;
+    }
+    if (state.playMode === 'byok' && !this.#vault.has) {
+      this.#store.setState({
+        error: null,
+        landingNote: 'Enter your key before starting the game.',
+      });
+      return;
+    }
+
+    this.#store.setState({
+      phase: 'creating',
+      pending: true,
+      thinking: false,
+      error: null,
+      landingNote: null,
+      selected: null,
+    });
+
+    const credential = credentialFor(this.#vault, state.provider);
+
     try {
       const created = await this.#api.createGame({
         provider: state.provider,
         humanColor: state.humanColor,
+        ...(credential === undefined ? {} : { credential }),
       });
+
+      this.#branchFacts = [{ branchId: created.branchId, parentBranchId: null, ply: 0, san: null }];
+      this.#pendingMove = null;
+      this.#pendingBranch = null;
+      this.#decisionPly = 0;
 
       this.#store.setState({
         phase: 'playing',
         gameId: created.gameId,
         branchId: created.branchId,
         sessionToken: created.sessionToken,
+        branchTokens: withToken({}, created.branchId, created.sessionToken),
         humanColor: created.humanColor,
         fen: created.fen,
         turn: created.turn,
@@ -176,21 +478,44 @@ export class JevsGambitApp {
         history: [],
         decision: null,
         alternatives: [],
+        lastModelMove: null,
         selected: null,
         error: null,
+        landingNote: null,
         pending: false,
         thinking: false,
+        branches: buildTimeline(this.#branchFacts, created.branchId),
+        activeBranchId: created.branchId,
+        previewedMoveId: null,
       });
 
+      this.#persist();
       await this.#syncFromServer(created.gameId, created.branchId, created.sessionToken);
     } catch (error) {
       this.#store.setState({
         phase: 'landing',
         pending: false,
         thinking: false,
-        error: describeApiError(error),
+        error: null,
+        landingNote: this.#describeCreationFailure(error),
       });
     }
+  }
+
+  /**
+   * What to say when a game could not be started.
+   *
+   * A provider that this deployment cannot serve is a first-class answer,
+   * not a generic failure: the player is told what to do instead.
+   */
+  #describeCreationFailure(error: unknown): string {
+    if (isApiError(error) && error.code === 'provider-not-configured') {
+      return 'This deployment cannot serve that provider. Play the free demo instead, or bring your own key for a provider that accepts one.';
+    }
+    if (isApiError(error) && error.code === 'unauthorized') {
+      return 'The provider refused the key. Check that it is correct and still active, or play the free demo instead.';
+    }
+    return `The game could not be started: ${describeApiError(error)}`;
   }
 
   /**
@@ -223,7 +548,9 @@ export class JevsGambitApp {
     readonly history: readonly PlayedMove[];
     readonly status: AppState['status'];
     readonly sessionToken: string;
+    readonly branchId: string;
   }): void {
+    const state = this.#store.getState();
     this.#store.setState({
       fen: remote.fen,
       turn: remote.turn,
@@ -231,6 +558,7 @@ export class JevsGambitApp {
       history: remote.history,
       status: remote.status,
       sessionToken: remote.sessionToken,
+      branchTokens: withToken(state.branchTokens, remote.branchId, remote.sessionToken),
       pending: false,
       thinking: false,
     });
@@ -257,6 +585,10 @@ export class JevsGambitApp {
     }
     const local = this.#localGame.legalMoves();
     reconcileLegalMoves(serverMoves, local);
+    // Whether the side to move is in check is a fact about the position, so
+    // it is worked out from the server's own FEN by the rules engine — it
+    // is never guessed and never taken from anywhere else.
+    this.#store.setState({ inCheck: this.#localGame.isCheck });
   }
 
   // ── Input ────────────────────────────────────────────────────────────────
@@ -360,13 +692,22 @@ export class JevsGambitApp {
     if (state.pending || state.status.over) {
       return;
     }
-    const { gameId, branchId, sessionToken } = state;
-    if (gameId === null || branchId === null || sessionToken === null) {
+    const { gameId, branchId } = state;
+    if (gameId === null || branchId === null) {
+      return;
+    }
+    const sessionToken = tokenFor(state.branchTokens, branchId);
+    if (sessionToken === null) {
+      this.#store.setState({
+        error:
+          'This branch cannot be played: its session token is not held in this tab. Go back to the mainline, or reload with "keep me signed in" turned on.',
+      });
       return;
     }
 
     const signature = `${from}${to}${promotion ?? ''}`;
     const key = this.#idempotencyKeyFor(signature, from, to, promotion);
+    const credential = credentialFor(this.#vault, state.provider);
 
     this.#animating = true;
     this.#store.setState({
@@ -374,6 +715,7 @@ export class JevsGambitApp {
       thinking: true,
       selected: null,
       error: null,
+      timelineError: null,
     });
 
     try {
@@ -383,14 +725,17 @@ export class JevsGambitApp {
         sessionToken,
         move: promotion === undefined ? { from, to } : { from, to, promotion },
         idempotencyKey: key,
+        ...(credential === undefined ? {} : { credential }),
       });
 
       this.#pendingMove = null;
+      this.#decisionPly = Math.max(0, response.ply - 1);
       this.#store.setState({
         phase: response.status.over ? 'over' : 'playing',
         gameId: response.gameId,
         branchId: response.branchId,
         sessionToken: response.sessionToken,
+        branchTokens: withToken(state.branchTokens, response.branchId, response.sessionToken),
         fen: response.fen,
         turn: response.turn,
         legalMoves: response.legalMoves,
@@ -398,11 +743,14 @@ export class JevsGambitApp {
         status: response.status,
         decision: response.decision,
         alternatives: response.alternatives,
+        lastModelMove: response.modelMove,
         pending: false,
         thinking: false,
         selected: null,
         error: null,
+        previewedMoveId: null,
       });
+      this.#persist();
 
       await this.#animateMoves(response);
       this.#rebuildLocalGame(response.fen, response.legalMoves);
@@ -418,33 +766,9 @@ export class JevsGambitApp {
     }
   }
 
-  /** The idempotency key for a move, reusing the previous one for a retry. */
-  #idempotencyKeyFor(
-    signature: string,
-    from: Square,
-    to: Square,
-    promotion: PromotionPiece | undefined,
-  ): string {
-    const existing = this.#pendingMove;
-    if (existing !== null && existing.signature === signature) {
-      return existing.key;
-    }
-    const pending: PendingMove = { signature, key: newIdempotencyKey(), from, to, promotion };
-    this.#pendingMove = pending;
-    return pending.key;
-  }
-
-  /** Retry the move that failed. The same idempotency key is reused. */
-  retry(): void {
-    const pending = this.#pendingMove;
-    if (pending === null) {
-      void this.newGame();
-      return;
-    }
-    void this.#submitMove(pending.from, pending.to, pending.promotion);
-  }
-
-  /** Animate the human's move and then the model's reply. */
+  /**
+   * Animate the human's move and then the model's reply.
+   */
   async #animateMoves(response: {
     readonly humanMove: PlayedMove;
     readonly modelMove: PlayedMove | null;
@@ -493,15 +817,365 @@ export class JevsGambitApp {
     };
   }
 
+  /**
+   * The idempotency key for a move, reusing the previous one for a retry.
+   */
+  #idempotencyKeyFor(
+    signature: string,
+    from: Square,
+    to: Square,
+    promotion: PromotionPiece | undefined,
+  ): string {
+    const existing = this.#pendingMove;
+    if (existing !== null && existing.signature === signature) {
+      return existing.key;
+    }
+    const pending: PendingMove = { signature, key: newIdempotencyKey(), from, to, promotion };
+    this.#pendingMove = pending;
+    return pending.key;
+  }
+
+  /**
+   * Retry the request that failed.
+   *
+   * The same idempotency key is reused, so a request that did reach the
+   * model is never asked for twice.
+   */
+  retry(): void {
+    const pendingBranch = this.#pendingBranch;
+    if (pendingBranch !== null) {
+      void this.branchTo(pendingBranch.moveId);
+      return;
+    }
+    const pending = this.#pendingMove;
+    if (pending === null) {
+      void this.newGame();
+      return;
+    }
+    void this.#submitMove(pending.from, pending.to, pending.promotion);
+  }
+
+  // ── The alternate timeline ───────────────────────────────────────────────
+
+  /**
+   * Fork a branch from an alternative the model considered.
+   *
+   * The alternatives are already on the server, so this costs no provider
+   * call at all. The new branch gets a token of its own, and the mainline
+   * keeps its own, so both lines stay reachable.
+   */
+  async branchTo(moveId: string): Promise<void> {
+    const state = this.#store.getState();
+    if (state.pending || state.gameId === null || state.branchId === null) {
+      return;
+    }
+    const sessionToken = tokenFor(state.branchTokens, state.branchId);
+    if (sessionToken === null) {
+      this.#store.setState({
+        timelineError:
+          'This branch cannot be opened: its session token is not held in this tab. Go back to the mainline, or reload with "keep me signed in" turned on.',
+      });
+      return;
+    }
+
+    const signature = `${state.branchId}|${moveId}`;
+    const key = this.#idempotencyKeyForBranch(signature, moveId);
+    const credential = credentialFor(this.#vault, state.provider);
+
+    this.#store.setState({ pending: true, error: null, timelineError: null });
+
+    try {
+      const response = await this.#api.branch({
+        gameId: state.gameId,
+        branchId: state.branchId,
+        sessionToken,
+        moveId,
+        idempotencyKey: key,
+        ...(credential === undefined ? {} : { credential }),
+      });
+
+      this.#pendingBranch = null;
+      const san = state.alternatives.find((alternative) => alternative.id === moveId)?.san ?? null;
+      const facts: readonly BranchFacts[] = [
+        ...this.#branchFacts,
+        {
+          branchId: response.branchId,
+          parentBranchId: state.branchId,
+          ply: this.#decisionPly,
+          san,
+        },
+      ];
+      this.#branchFacts = facts;
+
+      this.#store.setState({
+        phase: 'playing',
+        branchId: response.branchId,
+        sessionToken: response.sessionToken,
+        branchTokens: withToken(state.branchTokens, response.branchId, response.sessionToken),
+        fen: response.fen,
+        turn: response.turn,
+        legalMoves: response.legalMoves,
+        history: response.history,
+        status: response.status,
+        // The model has not been asked on this branch yet, so there is no
+        // decision and no ranking to show for it.
+        decision: null,
+        alternatives: [],
+        lastModelMove: null,
+        pending: false,
+        thinking: false,
+        selected: null,
+        error: null,
+        previewedMoveId: null,
+        branches: buildTimeline(facts, response.branchId),
+        activeBranchId: response.branchId,
+      });
+      this.#persist();
+      this.#rebuildLocalGame(response.fen, response.legalMoves);
+    } catch (error) {
+      this.#store.setState({
+        pending: false,
+        thinking: false,
+        timelineError: describeApiError(error),
+      });
+    }
+  }
+
+  /** The idempotency key for a branch, reusing the previous one for a retry. */
+  #idempotencyKeyForBranch(signature: string, moveId: string): string {
+    const existing = this.#pendingBranch;
+    if (existing !== null && existing.signature === signature) {
+      return existing.key;
+    }
+    const pending: PendingBranch = { signature, key: newIdempotencyKey(), moveId };
+    this.#pendingBranch = pending;
+    return pending.key;
+  }
+
+  /**
+   * Look at another branch.
+   *
+   * This is a read: it costs no provider call, because the line is already
+   * on the server.
+   */
+  async selectBranch(branchId: string): Promise<void> {
+    const state = this.#store.getState();
+    if (state.pending || state.gameId === null) {
+      return;
+    }
+    const sessionToken = tokenFor(state.branchTokens, branchId);
+    if (sessionToken === null) {
+      this.#store.setState({
+        timelineError:
+          'That branch cannot be opened: its session token is not held in this tab. Go back to the mainline, or reload with "keep me signed in" turned on.',
+      });
+      return;
+    }
+
+    this.#store.setState({ pending: true, error: null, timelineError: null });
+
+    try {
+      const remote = await this.#api.gameState({
+        gameId: state.gameId,
+        branchId,
+        sessionToken,
+      });
+      this.#store.setState({
+        branchId: remote.branchId,
+        sessionToken: remote.sessionToken,
+        branchTokens: withToken(state.branchTokens, remote.branchId, remote.sessionToken),
+        fen: remote.fen,
+        turn: remote.turn,
+        legalMoves: remote.legalMoves,
+        history: remote.history,
+        status: remote.status,
+        decision: null,
+        alternatives: [],
+        lastModelMove: null,
+        selected: null,
+        pending: false,
+        thinking: false,
+        error: null,
+        previewedMoveId: null,
+        branches: buildTimeline(this.#branchFacts, remote.branchId),
+        activeBranchId: remote.branchId,
+      });
+      this.#persist();
+      this.#rebuildLocalGame(remote.fen, remote.legalMoves);
+    } catch (error) {
+      this.#store.setState({
+        pending: false,
+        thinking: false,
+        timelineError: describeApiError(error),
+      });
+    }
+  }
+
+  /** Go back to the mainline. */
+  returnToMainline(): Promise<void> {
+    return this.selectBranch(MAINLINE_BRANCH_ID);
+  }
+
+  /** The player started or stopped previewing an alternative. */
+  previewAlternative(moveId: string | null): void {
+    this.#store.setState({ previewedMoveId: moveId });
+  }
+
+  // ── Resigning ────────────────────────────────────────────────────────────
+
+  /** Resign the game. */
+  async resign(): Promise<void> {
+    const state = this.#store.getState();
+    if (state.pending || state.gameId === null || state.branchId === null) {
+      return;
+    }
+    if (state.status.over) {
+      return;
+    }
+    const sessionToken = tokenFor(state.branchTokens, state.branchId);
+    if (sessionToken === null) {
+      this.#store.setState({
+        error:
+          'This game cannot be resigned: its session token is not held in this tab. Go back to the mainline, or reload with "keep me signed in" turned on.',
+      });
+      return;
+    }
+
+    this.#store.setState({ pending: true, error: null });
+
+    try {
+      const response = await this.#api.resign({
+        gameId: state.gameId,
+        branchId: state.branchId,
+        sessionToken,
+      });
+      this.#store.setState({
+        phase: 'over',
+        status: response.status,
+        fen: response.fen,
+        turn: response.turn,
+        legalMoves: response.legalMoves,
+        history: response.history,
+        sessionToken: response.sessionToken,
+        branchTokens: withToken(state.branchTokens, response.branchId, response.sessionToken),
+        pending: false,
+        thinking: false,
+        error: null,
+      });
+      this.#persist();
+    } catch (error) {
+      this.#store.setState({
+        pending: false,
+        thinking: false,
+        error: this.#describeResignationFailure(error),
+      });
+    }
+  }
+
+  /** What to say when the resignation was refused. */
+  #describeResignationFailure(error: unknown): string {
+    if (isApiError(error) && error.status === 404) {
+      return 'This server does not offer a resignation endpoint yet, so the game could not be resigned.';
+    }
+    return `The game could not be resigned: ${describeApiError(error)}`;
+  }
+
+  // ── Exporting ────────────────────────────────────────────────────────────
+
+  /** Download the game as PGN. */
+  downloadPgn(): void {
+    const state = this.#store.getState();
+    let pgn: string;
+    try {
+      pgn = exportPgn(state.history, state.status);
+    } catch {
+      this.#store.setState({
+        error: 'The game could not be exported: its move list could not be replayed.',
+      });
+      return;
+    }
+    const name = pgnFileName(state.gameId ?? 'game', state.branchId ?? MAINLINE_BRANCH_ID);
+    const url = URL.createObjectURL(new Blob([pgn], { type: 'application/x-chess-pgn' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = name;
+    anchor.rel = 'noopener';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   // ── Rendering ────────────────────────────────────────────────────────────
 
   #onStateChanged(state: AppState): void {
     this.#highlights = buildHighlightMap(state.legalMoves);
-    this.#panels.render(state);
+    this.#panels.render(state, this.#attributionFor(state));
     this.#mirror.setSelection(state.selected, this.#highlights);
     this.#mirror.setCursor(state.cursor);
+    this.#mirror.setCheck(state.inCheck, state.turn);
+    this.#checkBadge.hidden = !state.inCheck;
     this.#announce(state);
     this.#applyToScene();
+    this.#timeline.render({
+      entries: state.branches,
+      alternatives: state.alternatives,
+      hasProbabilities: state.decision?.hasProbabilities ?? false,
+      busy: state.pending,
+      error: state.timelineError,
+      decision: this.#decisionView(state),
+      previewedMoveId: state.previewedMoveId,
+      modelLabel: this.#modelLabel(state),
+    });
+    this.#landing.render({
+      catalogue: buildCatalogue(state.providers, state.demoMode),
+      selectedOptionId: this.#selectedOptionId(state),
+      humanColor: state.humanColor,
+      loading: state.providers.length === 0 && state.pending,
+      busy: state.phase === 'creating',
+      error: state.phase === 'landing' ? state.error : null,
+      note: state.phase === 'landing' ? state.landingNote : null,
+      hasKey: this.#vault.has,
+      keepSignedIn: this.#keepSignedIn,
+    });
+  }
+
+  /** The identifier of the option the landing screen has selected. */
+  #selectedOptionId(state: AppState): string | null {
+    const catalogue = buildCatalogue(state.providers, state.demoMode);
+    const match = catalogue.options.find(
+      (option) => option.provider === state.provider && option.mode === state.playMode,
+    );
+    return match?.id ?? null;
+  }
+
+  /** Who played, for the panels. */
+  #attributionFor(state: AppState): Attribution {
+    const providerId: ProviderId = state.decision?.provider ?? state.provider;
+    return attributionFor(state.providers, providerId);
+  }
+
+  /** What the timeline panel needs to know about the last decision. */
+  #decisionView(state: AppState): TimelineDecisionView | null {
+    return decisionView(state.decision, state.lastModelMove?.san ?? null);
+  }
+
+  /**
+   * The name of the provider that actually played, as the deployment names it.
+   *
+   * The label is the server's own, taken from the provider list: `jev` is
+   * "Jev (TypeSafe)" and `mock` is "Mock (deterministic)". The interface must
+   * never show the mock's move as though Jev had played it, and it must never
+   * invent a name either — when the deployment does not describe the provider
+   * that answered, this returns `null` and the panel speaks of "the model".
+   */
+  #modelLabel(state: AppState): string | null {
+    const provider = state.decision?.provider;
+    if (provider === undefined) {
+      return null;
+    }
+    const descriptor = state.providers.find((candidate) => candidate.id === provider);
+    return descriptor?.label ?? null;
   }
 
   /**
@@ -512,15 +1186,21 @@ export class JevsGambitApp {
    * what was just played and what is selected.
    */
   #announce(state: AppState): void {
-    const status = formatStatusLine({
-      turn: state.turn,
-      humanColor: state.humanColor,
-      thinking: state.thinking,
-      over: state.status.over,
-      result: state.status.result,
-      termination: state.status.termination?.kind,
-    });
-    const parts = [status];
+    const attribution = this.#attributionFor(state);
+    const parts: string[] = [
+      providerStatusLine({
+        turn: state.turn,
+        humanColor: state.humanColor,
+        thinking: state.thinking,
+        over: state.status.over,
+        result: state.status.result,
+        termination: state.status.termination?.kind,
+        shortName: attribution.shortName,
+      }),
+    ];
+    if (state.inCheck) {
+      parts.push(`${state.turn === 'white' ? 'White' : 'Black'} is in check.`);
+    }
     if (state.selected !== null) {
       const count = this.#highlights.get(state.selected)?.length ?? 0;
       parts.push(`Selected ${state.selected}, ${count} legal ${count === 1 ? 'move' : 'moves'}.`);
@@ -543,11 +1223,53 @@ export class JevsGambitApp {
       this.#lastFen = state.fen;
       scene.setPosition(state.fen);
       this.#mirror.setPosition(parseFenBoard(state.fen));
+      this.#showLastMove(state);
     }
     scene.setHighlights(this.#highlights);
     scene.setSelected(state.selected);
     scene.setCursor(state.cursor);
     scene.setInputEnabled(!state.pending && !state.status.over && state.phase === 'playing');
+    scene.setArrows(
+      arrowSpecsForDecision(this.#decisionView(state), state.alternatives, state.previewedMoveId),
+    );
+  }
+
+  /** Marks the last move of the line on the board. */
+  #showLastMove(state: AppState): void {
+    const scene = this.#scene;
+    if (scene === null) {
+      return;
+    }
+    const last = state.history[state.history.length - 1];
+    if (last === undefined) {
+      scene.setLastMove(null, null);
+      return;
+    }
+    scene.setLastMove(last.from, last.to);
+  }
+
+  /**
+   * Keep the saved record and, when the player asked for it, the tokens.
+   *
+   * Only non-sensitive metadata goes into the long-lived storage. The
+   * tokens go into the tab's session storage and only when the player
+   * asked for that; the credential is not here at all.
+   */
+  #persist(): void {
+    const state = this.#store.getState();
+    if (state.gameId === null || state.branchId === null) {
+      return;
+    }
+    saveSavedGame(this.#localStorage, {
+      gameId: state.gameId,
+      branchId: state.branchId,
+      provider: state.provider,
+      humanColor: state.humanColor,
+      branches: this.#branchFacts,
+    });
+    if (this.#keepSignedIn) {
+      saveSessionTokens(this.#sessionStorage, state.branchTokens);
+    }
   }
 }
 

@@ -15,6 +15,7 @@ import {
   liveRegionText,
   pressSquare,
   readMirror,
+  selectDemoProvider,
   startGame,
   statusLine,
   waitForMirror,
@@ -34,8 +35,12 @@ test.describe('the landing page and the board', () => {
     await expect(page.locator('#landing')).toBeVisible();
     await expect(page.locator('.landing__eyebrow')).toContainText("Jev's Gambit");
     await expect(page.locator('#landing-title')).toContainText('decision model');
-    await expect(page.locator('#play-button')).toBeEnabled();
     await expect(page.locator('#game')).toBeHidden();
+
+    // The button is enabled only once an opponent has been chosen: this is
+    // the opposite of a dead button, and the test says so explicitly.
+    await selectDemoProvider(page);
+    await expect(page.locator('#play-button')).toBeEnabled();
 
     await page.locator('#play-button').click();
 

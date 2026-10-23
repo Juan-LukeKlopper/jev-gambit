@@ -8,12 +8,24 @@
  * The board is a canvas, so the pointer helpers work out where a square is
  * on the canvas and click there; the accessible mirror is a DOM grid, so the
  * keyboard helpers work through that.
+ *
+ * The free demo is chosen **through the interface**: the landing screen
+ * really does offer the deployment's providers, and the mock is one of them.
+ * Nothing here rewrites a request.
  */
 
 import { expect, type Page } from '@playwright/test';
 
 /** The provider that needs no credential and answers deterministically. */
 export const MOCK_PROVIDER = 'mock';
+
+/**
+ * The play option that names the free demo.
+ *
+ * An option's identifier is `<mode>:<provider>`, so the deployment's own
+ * sponsored option for the mock is `sponsored:mock`.
+ */
+export const DEMO_OPTION_ID = `sponsored:${MOCK_PROVIDER}`;
 
 /** One square of the accessible board mirror. */
 export interface MirrorCell {
@@ -25,74 +37,123 @@ export interface MirrorCell {
 }
 
 /** The provider list the deployment advertises. */
-interface ProvidersBody {
-  readonly providers: readonly { readonly id: string; readonly configured: boolean }[];
+export interface ProviderDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly supportsProbabilities: boolean;
+  readonly supportsByok: boolean;
+  readonly requiresAccountId: boolean;
+  readonly models: readonly string[];
+  readonly billable: boolean;
+  readonly configured: boolean;
 }
 
-/**
- * Make sure the browser asks for a provider the deployment can serve.
- *
- * The application asks for the provider it was built with. When the
- * deployment holds no credential for it — which is the case in a
- * credential-free environment — the request would be refused and the game
- * could never start, so the request is rewritten to name the mock provider
- * instead.
- *
- * This is **not** a mock of the application's backend: the request still
- * goes to the real server and the answer is the real server's. It only
- * chooses which of the deployment's own providers to play against.
- */
-export async function ensurePlayableProvider(page: Page): Promise<void> {
+/** The answer of `GET /api/providers`. */
+export interface ProvidersBody {
+  readonly providers: readonly ProviderDescriptor[];
+  readonly demoMode: boolean;
+}
+
+/** One way to start a game, as the landing screen offers it. */
+export interface ProviderOption {
+  /** The option's identifier, `<mode>:<provider>`. */
+  readonly id: string;
+  /** The heading of the option. */
+  readonly title: string;
+  /** What the option means. */
+  readonly description: string;
+  /** The badge the option carries: "Free" or "Your key". */
+  readonly badge: string;
+}
+
+/** Read the deployment's own provider list. */
+export async function readProviders(page: Page): Promise<ProvidersBody> {
   const response = await page.request.get('/api/providers');
   expect(response.ok(), 'the provider list could not be read').toBe(true);
-  const body = (await response.json()) as ProvidersBody;
-
-  const wanted = body.providers.find((provider) => provider.id === 'jev');
-  if (wanted?.configured === true) {
-    // The deployment can serve the provider the application asks for.
-    return;
-  }
-
-  await page.route('**/api/game', async (route) => {
-    const request = route.request();
-    if (request.method() !== 'POST') {
-      await route.continue();
-      return;
-    }
-    const raw = request.postData();
-    if (raw === null) {
-      await route.continue();
-      return;
-    }
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw) as unknown;
-    } catch {
-      await route.continue();
-      return;
-    }
-    if (typeof parsed !== 'object' || parsed === null) {
-      await route.continue();
-      return;
-    }
-    const record = parsed as Record<string, unknown>;
-    await route.continue({
-      postData: JSON.stringify({ ...record, provider: MOCK_PROVIDER }),
-    });
-  });
+  return (await response.json()) as ProvidersBody;
 }
 
 /** Open the application and wait for the landing page. */
 export async function openApp(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.locator('#landing')).toBeVisible();
-  await expect(page.locator('#play-button')).toBeEnabled();
+  // The deployment's answer has arrived: the ways to play are on screen.
+  await expect(page.locator('#landing-options input[type="radio"]').first()).toBeVisible();
 }
 
-/** Start a game and wait for the board to be on screen. */
+/** Every way to play that the landing screen offers. */
+export async function readProviderOptions(page: Page): Promise<ProviderOption[]> {
+  return page.locator('#landing-options .provider').evaluateAll((options) =>
+    options.map((option) => {
+      const element = option as HTMLElement;
+      const title = element.querySelector('.provider__title');
+      const description = element.querySelector('.provider__description');
+      const badge = element.querySelector('.provider__badge');
+      const input = element.querySelector('input');
+      return {
+        id: element.dataset.optionId ?? input?.getAttribute('value') ?? '',
+        title: title?.textContent ?? '',
+        description: description?.textContent ?? '',
+        badge: badge?.textContent ?? '',
+      };
+    }),
+  );
+}
+
+/**
+ * Choose a way to play, the way a player does: by clicking its radio.
+ *
+ * @throws Error when the deployment does not offer the option at all.
+ */
+export async function selectOption(page: Page, optionId: string): Promise<void> {
+  const radio = page.locator(`#landing-options input[value="${optionId}"]`);
+  if ((await radio.count()) !== 1) {
+    const offered = (await readProviderOptions(page)).map((option) => option.id);
+    throw new Error(
+      `the deployment does not offer the option ${optionId}; it offers ${offered.join(', ')}`,
+    );
+  }
+  await radio.check();
+  await expect(radio).toBeChecked();
+}
+
+/**
+ * Choose the free demo.
+ *
+ * The demo is the deployment's own sponsored option for the mock: it needs
+ * no credential, makes no network call and costs nothing. It is chosen
+ * through the landing screen, exactly as a player chooses it.
+ */
+export async function selectDemoProvider(page: Page): Promise<void> {
+  // The options are loaded from the server, so wait for them before
+  // deciding which one to pick.
+  await expect(page.locator('#landing-options input[type="radio"]').first()).toBeVisible();
+  const demo = page.locator(`#landing-options input[value="${DEMO_OPTION_ID}"]`);
+  if ((await demo.count()) === 1) {
+    await demo.check();
+    await expect(demo).toBeChecked();
+    await expect(page.locator('#landing-byok')).toBeHidden();
+    return;
+  }
+
+  // The deployment does not offer the mock under that identifier: fall back
+  // to the first option that does not ask for a key.
+  const values = await page
+    .locator('#landing-options input[type="radio"]')
+    .evaluateAll((inputs) => inputs.map((input) => input.getAttribute('value') ?? ''));
+  const free = values.find((value) => !value.startsWith('byok:'));
+  if (free === undefined) {
+    throw new Error(
+      `the deployment offers no option that can be played without a credential: ${values.join(', ')}`,
+    );
+  }
+  await selectOption(page, free);
+}
+
+/** Start a game against the free demo and wait for the board to be on screen. */
 export async function startGame(page: Page): Promise<void> {
   await openApp(page);
-  await ensurePlayableProvider(page);
+  await selectDemoProvider(page);
   await page.locator('#play-button').click();
   await expect(page.locator('#game')).toBeVisible();
   await expect(page.locator('#board-canvas canvas')).toBeVisible();
@@ -197,6 +258,39 @@ export async function historyRows(page: Page): Promise<string[][]> {
     );
 }
 
+/** How many moves the history holds. */
+export async function historyMoveCount(page: Page): Promise<number> {
+  return page.locator('#history-list .history__move').count();
+}
+
+/**
+ * Play a line of moves, waiting for each one to have been played.
+ *
+ * The wait is on the state — the board has settled on the new position — and
+ * not on a pause, so a slow machine makes the test slower rather than
+ * flaky, and a fast machine does not make it racy.
+ */
+export async function playMoves(
+  page: Page,
+  moves: readonly { readonly from: string; readonly to: string }[],
+): Promise<void> {
+  for (const move of moves) {
+    await clickSquare(page, move.from);
+    await clickSquare(page, move.to);
+    await expect
+      .poll(
+        async () => {
+          const cells = await readMirror(page);
+          const from = cells.find((cell) => cell.square === move.from)?.piece ?? null;
+          const to = cells.find((cell) => cell.square === move.to)?.piece ?? null;
+          return from === null && to !== null;
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+  }
+}
+
 /** The one-line status. */
 export async function statusLine(page: Page): Promise<string> {
   return (await page.locator('#status-line').textContent()) ?? '';
@@ -269,4 +363,221 @@ export async function waitForMirror(
       { timeout: 20_000 },
     )
     .toBe(true);
+}
+
+// ── The alternate timeline ─────────────────────────────────────────────────
+
+/** One alternative the model considered, as the timeline shows it. */
+export interface TimelineAlternative {
+  /** The move identifier the server gave it. */
+  readonly moveId: string;
+  /** The move in SAN. */
+  readonly san: string;
+  /** The preference the provider gave it, if it ranked the alternatives. */
+  readonly preference: string;
+}
+
+/** One branch the player has opened. */
+export interface TimelineBranch {
+  readonly branchId: string;
+  readonly label: string;
+  readonly description: string;
+  readonly active: boolean;
+}
+
+/** The alternatives the timeline is showing. */
+export async function readAlternatives(page: Page): Promise<TimelineAlternative[]> {
+  return page.locator('#timeline-host [data-timeline="alternatives"] > li').evaluateAll((rows) =>
+    rows.map((row) => {
+      const element = row as HTMLElement;
+      const preview = element.querySelector('[data-timeline="preview"]');
+      const preference = element.querySelector('[data-timeline="preference"]');
+      return {
+        moveId: element.dataset.moveId ?? '',
+        san: preview?.textContent ?? '',
+        preference: preference?.textContent ?? '',
+      };
+    }),
+  );
+}
+
+/** The branches the timeline is showing. */
+export async function readBranches(page: Page): Promise<TimelineBranch[]> {
+  return page.locator('#timeline-host [data-timeline="branches"] > li').evaluateAll((rows) =>
+    rows.map((row) => {
+      const element = row as HTMLElement;
+      const button = element.querySelector('[data-timeline="select-branch"]');
+      const description = element.querySelector('.jev-timeline__branch-meta');
+      return {
+        branchId: element.dataset.branchId ?? '',
+        label: button?.textContent ?? '',
+        description: description?.textContent ?? '',
+        active: button?.getAttribute('aria-current') === 'true',
+      };
+    }),
+  );
+}
+
+/** Wait until the timeline is showing the given number of branches. */
+export async function waitForBranches(page: Page, count: number): Promise<TimelineBranch[]> {
+  await expect
+    .poll(async () => (await readBranches(page)).length, { timeout: 20_000 })
+    .toBeGreaterThanOrEqual(count);
+  return readBranches(page);
+}
+
+/** The failure the timeline is showing, if it is showing one. */
+export async function timelineError(page: Page): Promise<string> {
+  const error = page.locator('#timeline-host [data-timeline="error"]');
+  if ((await error.count()) === 0) {
+    return '';
+  }
+  return (await error.textContent()) ?? '';
+}
+
+/** The note the timeline puts above the alternatives. */
+export async function timelineNote(page: Page): Promise<string> {
+  return (await page.locator('#timeline-host .jev-timeline__note').textContent()) ?? '';
+}
+
+/** The sentence the timeline's own live region is announcing. */
+export async function timelineLiveText(page: Page): Promise<string> {
+  return (await page.locator('#timeline-host [data-timeline="live"]').textContent()) ?? '';
+}
+
+/** Play an alternative instead: click the button that forks the branch. */
+export async function branchToAlternative(page: Page, moveId: string): Promise<void> {
+  const button = page.locator(`#timeline-host [data-timeline="branch"][data-move-id="${moveId}"]`);
+  await expect(button).toBeVisible();
+  await button.click();
+}
+
+/** Go back to the mainline. */
+export async function returnToMainline(page: Page): Promise<void> {
+  const button = page.locator('#timeline-host [data-timeline="return-mainline"]');
+  await expect(button).toBeVisible();
+  await button.click();
+  await waitForActiveBranch(page, 'main');
+}
+
+/** Look at another branch. */
+export async function selectBranch(page: Page, branchId: string): Promise<void> {
+  const button = page.locator(
+    `#timeline-host [data-timeline="select-branch"][data-branch-id="${branchId}"]`,
+  );
+  await expect(button).toBeVisible();
+  await button.click();
+  await waitForActiveBranch(page, branchId);
+}
+
+/**
+ * Wait until the timeline says a branch is the one being shown.
+ *
+ * The mark is on the branch's own control, so the wait is on the state and
+ * not on a pause.
+ */
+export async function waitForActiveBranch(page: Page, branchId: string): Promise<void> {
+  await expect(
+    page.locator(
+      `#timeline-host [data-timeline="select-branch"][data-branch-id="${branchId}"]`,
+    ),
+  ).toHaveAttribute('aria-current', 'true', { timeout: 20_000 });
+}
+
+// ── Talking to the API from the page ───────────────────────────────────────
+
+/** What a request made from the page answered with. */
+export interface PageResponse<T = unknown> {
+  readonly status: number;
+  readonly body: T;
+}
+
+/**
+ * Make a request from the page, so it carries the page's own cookies and
+ * is subject to the browser's own rules.
+ */
+export async function pageFetch<T = unknown>(
+  page: Page,
+  path: string,
+  init: {
+    readonly method?: string;
+    readonly body?: unknown;
+    readonly headers?: Readonly<Record<string, string>>;
+  } = {},
+): Promise<PageResponse<T>> {
+  return page.evaluate(
+    async ({ path: target, method, body, headers }) => {
+      const response = await fetch(target, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...headers,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      let parsed: unknown = text;
+      try {
+        parsed = JSON.parse(text) as unknown;
+      } catch {
+        // The body was not JSON; the text is the answer.
+      }
+      return { status: response.status, body: parsed as T };
+    },
+    { path, method: init.method ?? 'GET', body: init.body, headers: init.headers ?? {} },
+  );
+}
+
+/** A session token the application holds, as the application sees it. */
+export interface SessionTokens {
+  /** The token for a branch. */
+  readonly tokenFor: (branchId: string) => string | null;
+  /** The game the tokens belong to. */
+  readonly gameId: () => string | null;
+}
+
+/**
+ * Watch the session tokens the server hands out.
+ *
+ * The tokens travel in the `Authorization` header for a game-state read and
+ * in the body of every state change, so they are read out of the answers
+ * rather than out of the application's memory.
+ */
+export function watchSessionTokens(page: Page): SessionTokens {
+  const tokens = new Map<string, string>();
+  let gameId: string | null = null;
+
+  const record = (body: unknown): void => {
+    if (typeof body !== 'object' || body === null) {
+      return;
+    }
+    const record_ = body as {
+      readonly gameId?: string;
+      readonly branchId?: string;
+      readonly sessionToken?: string;
+    };
+    if (typeof record_.gameId === 'string') {
+      gameId = record_.gameId;
+    }
+    if (typeof record_.branchId === 'string' && typeof record_.sessionToken === 'string') {
+      tokens.set(record_.branchId, record_.sessionToken);
+    }
+  };
+
+  page.on('response', (response) => {
+    if (!response.url().includes('/api/')) {
+      return;
+    }
+    void response
+      .json()
+      .then(record)
+      .catch(() => {
+        // Not every answer is JSON.
+      });
+  });
+
+  return {
+    tokenFor: (branchId: string) => tokens.get(branchId) ?? null,
+    gameId: () => gameId,
+  };
 }

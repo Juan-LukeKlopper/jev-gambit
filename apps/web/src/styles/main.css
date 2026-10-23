@@ -157,6 +157,262 @@ body {
   font-size: 0.9rem;
 }
 
+.landing__note--error {
+  color: var(--danger);
+}
+
+/* ── Choosing an opponent ────────────────────────────────────────────────── */
+
+.landing__colour {
+  margin: 0 auto 1.5rem;
+  padding: 0.75rem 1rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  max-width: 30rem;
+  text-align: left;
+}
+
+.landing__colour-legend,
+.providers__legend {
+  padding: 0 0.35rem;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.landing__colour-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-right: 1.25rem;
+  cursor: pointer;
+}
+
+.landing__colour-note {
+  margin: 0.5rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+.providers {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.providers__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.providers__legend {
+  margin-bottom: 0.4rem;
+}
+
+.provider {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-raised);
+  cursor: pointer;
+  text-align: left;
+}
+
+.provider:hover {
+  border-color: #43434f;
+}
+
+.provider:has(.provider__input:checked) {
+  border-color: var(--brass);
+}
+
+.provider__input {
+  margin: 0.25rem 0 0;
+  accent-color: var(--brass);
+}
+
+.provider__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.provider__title {
+  font-size: 1rem;
+}
+
+.provider__badge {
+  align-self: flex-start;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+
+.provider__badge--byok {
+  border-color: #3f5a86;
+  color: #9dbcff;
+}
+
+.provider__description {
+  color: var(--ink-muted);
+  font-size: 0.87rem;
+  line-height: 1.45;
+}
+
+.providers__unavailable {
+  list-style: none;
+  margin: 1rem auto 0;
+  padding: 0;
+  max-width: 34rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.providers__unavailable-item {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.providers__unavailable-name {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.providers__unavailable-reason {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/* ── Bring your own key ──────────────────────────────────────────────────── */
+
+.byok {
+  margin: 1.25rem auto 0;
+  padding: 1rem;
+  max-width: 34rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-raised);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.byok[hidden] {
+  display: none;
+}
+
+.byok__heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.byok__label {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.byok__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.byok__field[hidden] {
+  display: none;
+}
+
+.byok__input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.95rem;
+}
+
+.byok__privacy {
+  margin: 0.25rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.byok__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.byok__status {
+  margin: 0;
+  min-height: 1.2rem;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.5rem auto 0;
+  max-width: 34rem;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.keep__note {
+  margin: 0.35rem auto 0;
+  max-width: 34rem;
+  color: var(--ink-muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
 /* ── Game layout ─────────────────────────────────────────────────────────── */
 
 .game {
@@ -213,6 +469,38 @@ body {
 .board-frame:focus-within {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+/*
+ * The check indicator.
+ *
+ * The board is a canvas and cannot draw a badge, so the marker is a DOM
+ * element over the frame. It is a note, not a claim: it appears only when
+ * the rules engine says the side to move is in check.
+ */
+.board-frame__check {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #1b1b20;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.board-frame__check[hidden] {
+  display: none;
 }
 
 .board-canvas {
@@ -354,6 +642,29 @@ body {
   line-height: 1.5;
 }
 
+.panel__opponent {
+  margin: 0.6rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.panel__check {
+  margin: 0.4rem 0 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.panel__claimable {
+  margin: 0.4rem 0 0;
+  color: var(--ink-muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
 .panel--error {
   border-color: #5d2a22;
   background: #241714;
@@ -376,6 +687,33 @@ body {
 .panel--actions {
   display: flex;
   gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.panel--confirm {
+  border-color: #5d2a22;
+  background: #241714;
+}
+
+.panel__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.button--danger {
+  background: #7a2f22;
+  border-color: #7a2f22;
+  color: #f6e6e2;
+}
+
+.button--danger:hover:not(:disabled) {
+  background: #8d382a;
+  border-color: #8d382a;
+}
+
+.timeline-host:empty {
+  display: none;
 }
 
 /* ── History ─────────────────────────────────────────────────────────────── */

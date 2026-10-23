@@ -79,6 +79,10 @@ test.describe('a server failure', () => {
     });
 
     await page.goto('/');
+    await expect(page.locator('#landing-options input[type="radio"]').first()).toBeVisible();
+    // The demo option never needs a key, so Play becomes enabled.
+    await page.locator('#landing-options input[type="radio"]').last().check();
+    await expect(page.locator('#play-button')).toBeEnabled();
     await page.locator('#play-button').click();
 
     // The landing screen stays, and says what went wrong.

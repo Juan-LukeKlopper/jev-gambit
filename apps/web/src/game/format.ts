@@ -33,6 +33,7 @@ const TERMINATION_LABELS: Readonly<Record<TerminationKind, string>> = {
   'insufficient-material': 'by insufficient material',
   'threefold-repetition': 'by threefold repetition',
   'fifty-move-rule': 'by the fifty-move rule',
+  'fivefold-repetition': 'by fivefold repetition',
   'seventy-five-move-rule': 'by the seventy-five-move rule',
   resignation: 'by resignation',
   timeout: 'on time',

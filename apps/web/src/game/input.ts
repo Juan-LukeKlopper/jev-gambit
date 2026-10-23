@@ -74,6 +74,22 @@ export class BoardInput {
     return this.#enabled;
   }
 
+  /**
+   * Stop listening to the pointer.
+   *
+   * The scene is shut down when the game is torn down, and the listeners
+   * have to go with it: a scene that is started again must not find two
+   * handlers answering the same gesture.
+   */
+  destroy(): void {
+    const scene = this.#host.phaser;
+    scene.input.off('pointerdown', this.#handlePointerDown, this);
+    scene.input.off('pointermove', this.#handlePointerMove, this);
+    scene.input.off('pointerup', this.#handlePointerUp, this);
+    scene.input.off('pointerupoutside', this.#handlePointerUp, this);
+    this.#cancelGesture();
+  }
+
   #handlePointerDown(pointer: Phaser.Input.Pointer): void {
     if (!this.#enabled) {
       return;

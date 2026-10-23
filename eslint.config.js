@@ -39,6 +39,7 @@ export default tseslint.config(
       '**/playwright-report/**',
       '**/test-results/**',
       '**/vendor/**',
+      'scripts/oracle/**',
     ],
   },
 

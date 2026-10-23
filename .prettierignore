@@ -13,3 +13,8 @@ test-results/
 # The weekend build plan is a verbatim design document; its formatting is
 # deliberate and is not Prettier's to change.
 PLAN.md
+
+# Python is not a language Prettier can parse. The oracle's ground truth is
+# python-chess, so `scripts/oracle/oracle.py` must be excluded explicitly or
+# every explicit glob over that directory fails.
+*.py

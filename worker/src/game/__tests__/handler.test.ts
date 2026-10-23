@@ -158,6 +158,7 @@ describe('human moves', () => {
             moves: SCHOLARS_MATE,
             lastDecisionId: null,
             pendingTurn: null,
+            resignation: null,
           },
         },
       }),

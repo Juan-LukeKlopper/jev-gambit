@@ -26,6 +26,9 @@ import type { DecisionState, LegalMove, Alternative } from '@jevs-gambit/contrac
 import type { ProviderRegistry } from '../providers/index.js';
 
 import { GameError } from './errors.js';
+
+/** Lease length for an in-flight turn (CON-P2-003). */
+export const LEASE_MS = 120_000;
 import { buildAlternatives, resolveSelectedCandidate } from './decision.js';
 
 /** Everything one model turn needs. */

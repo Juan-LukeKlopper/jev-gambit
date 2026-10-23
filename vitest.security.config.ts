@@ -24,14 +24,16 @@ export default defineConfig({
         // nothing outside the ephemeral Miniflare runtime.
         bindings: {
           STATE_SIGNING_KEY: 'd701e8128c8a8ca5271517b8e284d5227d59346b55366822070c052aedd31522',
-          // A test-only budget of zero billable requests per session.
-          //
-          // The security suite has to prove that a session with no quota
-          // left is refused *before* any provider is consulted. Setting the
-          // limit to zero makes that state the default for the whole
-          // project. The mock provider is not billable, so the rest of the
-          // suite is unaffected.
           SESSION_PAID_REQUEST_BUDGET: '0',
+          // Low create-game bounds so the bounding suite can exercise refusal
+          // without sending thousands of requests. The mock provider keeps
+          // these tests cheap.
+          CREATE_GAME_RATE_LIMIT_PER_VISITOR: '30',
+          CREATE_GAME_RATE_LIMIT_GLOBAL: '100',
+          CREATE_GAME_RATE_WINDOW_SECONDS: '600',
+          CREATE_GAME_ACTIVE_CAP_PER_VISITOR: '20',
+          CREATE_GAME_ACTIVE_CAP_GLOBAL: '100',
+          CREATE_GAME_ACTIVE_TTL_HOURS: '24',
         },
       },
     }),

@@ -38,3 +38,5 @@ export {
 export { errorBody, errorResponse, statusForCode } from './errors.js';
 
 export { CONTENT_SECURITY_POLICY, SECURITY_HEADERS, withSecurityHeaders } from './headers.js';
+
+export * from './create-game-limiter.js';

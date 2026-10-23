@@ -74,3 +74,14 @@ export const gameStatePayloadSchema = z
   })
   .strict();
 export type GameStatePayload = z.infer<typeof gameStatePayloadSchema>;
+
+/** `POST /internal/resign` */
+export const resignPayloadSchema = z
+  .object({
+    requestId: requestIdSchema,
+    gameId: identifierSchema,
+    branchId: identifierSchema,
+    sessionId: identifierSchema,
+  })
+  .strict();
+export type ResignPayload = z.infer<typeof resignPayloadSchema>;

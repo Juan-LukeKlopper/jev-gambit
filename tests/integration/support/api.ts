@@ -175,12 +175,19 @@ export function sessionOf(created: CreateGameResponse): GameSession {
 export async function createGame(
   options: { readonly provider?: ProviderId; readonly humanColor?: Color } = {},
 ): Promise<CreateGameResponse> {
+  // Each created game uses a fresh visitor id so that the per-visitor active
+  // game cap does not accumulate across the integration suite's many games.
+  const visitorId = crypto.randomUUID();
   const response = await callApi(
     '/api/game',
-    jsonRequest('POST', {
-      provider: options.provider ?? 'mock',
-      humanColor: options.humanColor ?? 'white',
-    }),
+    jsonRequest(
+      'POST',
+      {
+        provider: options.provider ?? 'mock',
+        humanColor: options.humanColor ?? 'white',
+      },
+      { Cookie: `__jg_visitor=${visitorId}` },
+    ),
   );
   expectStatus(response, 200);
   return createGameResponseSchema.parse(response.body);
@@ -285,12 +292,17 @@ export async function submitBranchOk(
 
 /** Read the authoritative state of a game, and return the raw response. */
 export async function readGameState(session: GameSession): Promise<ApiResponse> {
+  // ADR-012: the session token authenticates via the `Authorization` header.
+  // `gameId` and `branchId` are the only query parameters — they identify,
+  // they do not authenticate — so the URL the helper builds never contains a
+  // live credential.
   const params = new URLSearchParams({
     gameId: session.gameId,
     branchId: session.branchId,
-    sessionToken: session.sessionToken,
   });
-  return callApi(`/api/game?${params.toString()}`);
+  return callApi(`/api/game?${params.toString()}`, {
+    headers: { authorization: `Bearer ${session.sessionToken}` },
+  });
 }
 
 /** Read the authoritative state of a game, and validate it. */

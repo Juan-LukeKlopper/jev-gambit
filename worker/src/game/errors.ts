@@ -17,7 +17,7 @@
  * the *client* asked to branch on an alternative that was never offered.
  */
 
-import type { ErrorCode } from '@jevs-gambit/contracts';
+import { ERROR_CODES, type ErrorCode } from '@jevs-gambit/contracts';
 
 /** The extra context a domain error may carry. */
 export interface GameErrorOptions {
@@ -85,4 +85,85 @@ export function describeError(error: unknown): string {
     return error.name;
   }
   return typeof error;
+}
+
+// ── Lifecycle-bound errors (ADR-015) ───────────────────────────────────────
+
+/**
+ * The codes this layer reports when a game has reached one of its limits.
+ *
+ * Both are members of the contract's error vocabulary
+ * (`packages/contracts/src/api.ts`), so the refusal body validates against
+ * `errorResponseSchema` and the browser can read it — the client knows what
+ * `game-length-limit` and `branch-limit` mean.
+ *
+ * The constants are derived from the contract's own table rather than
+ * written out as strings, so the type checker refuses a code the contract
+ * does not list. There is no longer a way to emit an error the browser
+ * cannot parse.
+ *
+ *  - `game-length-limit`: a move would take a branch past `MAX_GAME_PLIES`.
+ *  - `branch-limit`: branch creation would pass `MAX_GAME_BRANCHES`.
+ */
+export const GAME_LENGTH_LIMIT_CODE = ERROR_CODES['game-length-limit'];
+export const BRANCH_LIMIT_CODE = ERROR_CODES['branch-limit'];
+
+/** The HTTP status every lifecycle-bound refusal carries. */
+export const LIMIT_HTTP_STATUS = 409;
+
+/** Builds the refusal for a move that would exceed the branch's ply cap. */
+export function gameLengthLimitError(detail?: string): GameError {
+  return new GameError(
+    GAME_LENGTH_LIMIT_CODE,
+    'This line has reached the maximum game length. Start a new game, or continue on another branch.',
+    {
+      status: LIMIT_HTTP_STATUS,
+      ...(detail === undefined ? {} : { detail }),
+    },
+  );
+}
+
+/** Builds the refusal for creating one branch too many. */
+export function branchLimitError(detail?: string): GameError {
+  return new GameError(
+    BRANCH_LIMIT_CODE,
+    'This game already has the maximum number of branches. Start a new game instead.',
+    {
+      status: LIMIT_HTTP_STATUS,
+      ...(detail === undefined ? {} : { detail }),
+    },
+  );
+}
+
+// ── Turn lifecycle (CON-P2-003) ────────────────────────────────────────────
+
+/**
+ * The code for an ambiguous turn outcome (ADR-013).
+ *
+ * The turn may or may not have reached the provider, so it is neither
+ * committed nor retried: the server refuses with this code and leaves the
+ * decision to the player.
+ */
+export const TURN_AMBIGUOUS_CODE = ERROR_CODES['turn-ambiguous'];
+
+/** The HTTP status an ambiguous turn carries. */
+export const TURN_AMBIGUOUS_HTTP_STATUS = 409;
+
+/**
+ * Builds the recovery guidance error for an ambiguous turn.
+ *
+ * The message says what happened and what the server did *not* do: it did
+ * not retry the turn, because the first attempt may already have been
+ * billed. The client adds the recovery guidance the player needs, because
+ * only the browser knows what the board looks like.
+ */
+export function turnAmbiguousError(detail?: string): GameError {
+  return new GameError(
+    TURN_AMBIGUOUS_CODE,
+    'The model may or may not have answered this turn. The server did not retry it automatically, because the call may already have been billed.',
+    {
+      status: TURN_AMBIGUOUS_HTTP_STATUS,
+      ...(detail === undefined ? {} : { detail }),
+    },
+  );
 }

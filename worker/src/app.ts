@@ -26,6 +26,7 @@ import { createGameRoute, gameStateRoute } from './routes/game.js';
 import { healthRoute } from './routes/health.js';
 import { moveRoute } from './routes/move.js';
 import { providersRoute } from './routes/providers.js';
+import { resignRoute } from './routes/resign.js';
 import { matchRoute } from './routes/router.js';
 
 /** The Worker application. */
@@ -119,6 +120,8 @@ async function handleRequest(
       return moveRoute(appServices, request, requestId);
     case 'branch':
       return branchRoute(appServices, request, requestId);
+    case 'resign':
+      return resignRoute(appServices, request, requestId);
   }
 }
 

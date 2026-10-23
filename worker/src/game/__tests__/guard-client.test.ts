@@ -9,7 +9,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { WorkerEnv } from '../../env.js';
-import { GUARD_OBJECT_NAME, releaseInference, reserveInference } from '../guard-client.js';
+import {
+  GUARD_OBJECT_NAME,
+  releaseInference,
+  releaseInferenceSlot,
+  reserveInference,
+} from '../guard-client.js';
 
 /** Builds a JSON response for the fake guard. */
 function jsonResponse(value: unknown, status = 200): Response {
@@ -187,24 +192,54 @@ describe('reserveInference', () => {
   });
 });
 
-describe('releaseInference', () => {
-  it('returns the slot without throwing', async () => {
+describe('releaseInference (deprecated no-op)', () => {
+  it('does not contact the guard', async () => {
     const { namespace, recorded } = namespaceOf(() =>
       Promise.resolve(jsonResponse({ allowed: true })),
     );
 
     await expect(releaseInference(envWith(namespace), 'session-1')).resolves.toBeUndefined();
-    expect(recorded.request?.url).toContain('/release');
+    expect(recorded.request).toBeUndefined();
+  });
+
+  it('does nothing when the guard is not bound', async () => {
+    await expect(releaseInference({}, 'session-1')).resolves.toBeUndefined();
+  });
+});
+
+describe('releaseInferenceSlot', () => {
+  it('reports whether the slot was released', async () => {
+    const { namespace } = namespaceOf(() => Promise.resolve(jsonResponse({ released: true })));
+
+    const result = await releaseInferenceSlot(envWith(namespace), {
+      reservationId: 'res-1',
+      outcome: 'post-dispatch',
+    });
+
+    expect(result.released).toBe(true);
   });
 
   it('swallows a transport failure', async () => {
     const { namespace } = namespaceOf(() => Promise.reject(new Error('the guard is unreachable')));
 
-    await expect(releaseInference(envWith(namespace), 'session-1')).resolves.toBeUndefined();
+    const result = await releaseInferenceSlot(envWith(namespace), {
+      reservationId: 'res-1',
+      outcome: 'post-dispatch',
+    });
+
+    expect(result.released).toBe(false);
   });
 
   it('does nothing when the guard is not bound', async () => {
-    await expect(releaseInference({}, 'session-1')).resolves.toBeUndefined();
+    const result = await releaseInferenceSlot(
+      {},
+      {
+        reservationId: 'res-1',
+        outcome: 'post-dispatch',
+      },
+    );
+
+    expect(result.released).toBe(false);
   });
 
   it('reaches the one deployment-wide instance', async () => {
@@ -216,15 +251,13 @@ describe('releaseInference', () => {
       },
       get: () =>
         ({
-          fetch: () => Promise.resolve(jsonResponse({ allowed: true })),
+          fetch: () => Promise.resolve(jsonResponse({ released: true })),
         }) as unknown as DurableObjectStub,
     } as unknown as DurableObjectNamespace;
 
-    await reserveInference(envWith(namespace), {
-      sessionId: 'session-1',
-      billable: false,
-      visitorCredential: false,
-      requestId: 'request-1',
+    await releaseInferenceSlot(envWith(namespace), {
+      reservationId: 'res-1',
+      outcome: 'post-dispatch',
     });
 
     expect(names).toEqual([GUARD_OBJECT_NAME]);

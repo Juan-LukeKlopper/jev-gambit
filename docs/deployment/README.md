@@ -5,13 +5,15 @@ static assets **and** answers the `/api/…` requests from the same origin.
 There is no second service, no origin to configure, and no CORS.
 
 ```
-                       ┌───────────────────────────────┐
-   browser ──────────▶│  Worker "jevs-gambit"         │
-   (same origin)      │   ├── /            → assets    │
-                      │   ├── /api/…       → the API   │
-                      │   └── GAME_STATE   → Durable   │
-                      │                     Object     │
-                      └───────────────────────────────┘
+                      ┌───────────────────────────────────────────────┐
+   browser ──────────▶│  Worker "jevs-gambit"                         │
+   (same origin)      │   ├── /                      → assets         │
+                      │   ├── /api/…                 → the API        │
+                      │   ├── GAME_STATE             → Durable Object │
+                      │   ├── INFERENCE_GUARD        → Durable Object │
+                      │   ├── CREATE_GAME_LIMITER    → Durable Object │
+                      │   └── CREATE_GAME_RATE_LIMIT → rate limit     │
+                      └───────────────────────────────────────────────┘
 ```
 
 ## Contents
@@ -81,27 +83,54 @@ pnpm --filter @jevs-gambit/worker exec wrangler login
 
 ## The Durable Object migration
 
-`worker/wrangler.jsonc` declares one Durable Object class, `GameSession`,
-and the migration that introduced it:
+`worker/wrangler.jsonc` declares three Durable Object classes, and one
+migration for each of them:
 
 ```jsonc
 "durable_objects": {
-  "bindings": [{ "name": "GAME_STATE", "class_name": "GameSession" }]
+  "bindings": [
+    { "name": "GAME_STATE", "class_name": "GameSession" },
+    { "name": "INFERENCE_GUARD", "class_name": "InferenceGuard" },
+    { "name": "CREATE_GAME_LIMITER", "class_name": "CreateGameLimiter" }
+  ]
 },
 "migrations": [
-  { "tag": "v1", "new_sqlite_classes": ["GameSession"] }
+  { "tag": "v1", "new_sqlite_classes": ["GameSession"] },
+  { "tag": "v2", "new_sqlite_classes": ["InferenceGuard"] },
+  { "tag": "v3", "new_sqlite_classes": ["CreateGameLimiter"] }
+]
+```
+
+The same file declares one **platform rate-limit binding**,
+`CREATE_GAME_RATE_LIMIT`. It is not a Durable Object, it needs no migration,
+and Cloudflare creates it with the Worker:
+
+```jsonc
+"ratelimits": [
+  {
+    "name": "CREATE_GAME_RATE_LIMIT",
+    "namespace_id": "create-game",
+    "simple": { "limit": 1000, "period": 60 }
+  }
 ]
 ```
 
 What that means in practice:
 
-- The **first** deployment applies the migration. Cloudflare creates the
-  SQLite-backed Durable Object namespace and the `GAME_STATE` binding.
+- The **first** deployment applies every migration. Cloudflare creates the
+  SQLite-backed Durable Object namespaces and their bindings.
+- A deployment that predates a class does not have its binding. The Worker
+  tolerates a missing binding, but the control it provides is then gone, and
+  the two directions are opposite: `GAME_STATE` is the authoritative game
+  state and must never be missing, `INFERENCE_GUARD` **fails closed** (a
+  billable provider call is refused without it), and `CREATE_GAME_LIMITER`
+  **fails open** (anonymous game creation is then unbounded). See
+  [ENVIRONMENT.md](ENVIRONMENT.md#when-a-binding-is-missing).
 - The `tag` is a permanent, ordered marker. **Never edit, reorder or remove
   it.** A changed migration list makes the deployed Worker un-deployable,
   because Cloudflare can no longer tell which migrations have been applied.
 - To change the storage backend of an existing class, add a **new** entry
-  with a new tag (`v2`, `v3`, …) rather than editing `v1`. Each Durable
+  with a new tag (`v4`, `v5`, …) rather than editing `v1`. Each Durable
   Object class may be migrated only once, and the tags must be unique and
   increasing.
 - The Durable Object holds the authoritative game state. A rollback does not
@@ -131,13 +160,18 @@ Rules:
 - **Never** put a secret in `worker/wrangler.jsonc`. That file is in git.
   The `vars` block holds non-secret values only (`STATE_SIGNING_KEY_ID`).
 - **Never** put a secret in `.env` and commit it. `.env` is git-ignored;
-  `.env.example` is the committed template and contains no values.
+  `.env.example` is the committed template and holds placeholder defaults
+  only, never a real value.
 - **Never** expose a provider key to the browser. If a credential has to
   reach a browser, the design is wrong: the Worker is the only thing that
   talks to a provider.
 - Every secret that is set is listed in
   [ENVIRONMENT.md](ENVIRONMENT.md), with what it is for and how to rotate
   it.
+- The settings that are **not** secrets — the abuse budgets, the create-game
+  bounds, and the turn-recovery switch — are in the same document. They are
+  ordinary configuration: put them in the Worker's secret store or in
+  `vars`, never in the repository.
 
 Which secrets the deployment needs:
 

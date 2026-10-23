@@ -7,7 +7,13 @@
 
 import { ProviderError, type DecisionContext, type ProviderId } from '@jevs-gambit/contracts';
 import { vi } from 'vitest';
-import type { FetchLike, ProviderRequestInit, ProviderResponseLike } from '../http.js';
+import type {
+  FetchLike,
+  ProviderBodyLike,
+  ProviderHeadersLike,
+  ProviderRequestInit,
+  ProviderResponseLike,
+} from '../http.js';
 
 /** A captured outbound request. */
 export interface CapturedRequest {
@@ -21,12 +27,57 @@ export interface FetchStub {
   readonly calls: CapturedRequest[];
 }
 
+/**
+ * Builds the headers a stubbed response advertises.
+ *
+ * A stub declares its length, exactly as a real response does, so the
+ * provider layer exercises the same `content-length` pre-check it uses in
+ * production.
+ */
+export function stubHeaders(contentLength: number | undefined): ProviderHeadersLike {
+  return {
+    get: (name: string): string | null =>
+      name.toLowerCase() === 'content-length' && contentLength !== undefined
+        ? String(contentLength)
+        : null,
+  };
+}
+
+/**
+ * Builds a response body that yields `text` as a single chunk.
+ *
+ * The stub exposes a *stream*, like a real response does, so the provider
+ * layer reads bodies through the bounded streaming path rather than through
+ * the `text()` compatibility path.
+ */
+export function stubBody(text: string): ProviderBodyLike {
+  const bytes = new TextEncoder().encode(text);
+  let delivered = false;
+  return {
+    getReader: () => ({
+      read: () => {
+        if (delivered) {
+          return Promise.resolve({ done: true });
+        }
+        delivered = true;
+        return Promise.resolve({ done: false, value: bytes });
+      },
+      cancel: () => Promise.resolve(),
+      releaseLock: () => undefined,
+    }),
+    cancel: () => Promise.resolve(),
+  };
+}
+
 /** Builds a JSON response for the stub. */
 export function jsonResponse(status: number, body: unknown): ProviderResponseLike {
+  const text = JSON.stringify(body);
   return {
     ok: status >= 200 && status < 300,
     status,
-    text: () => Promise.resolve(JSON.stringify(body)),
+    text: () => Promise.resolve(text),
+    headers: stubHeaders(new TextEncoder().encode(text).length),
+    body: stubBody(text),
   };
 }
 
@@ -36,6 +87,8 @@ export function textResponse(status: number, text: string): ProviderResponseLike
     ok: status >= 200 && status < 300,
     status,
     text: () => Promise.resolve(text),
+    headers: stubHeaders(new TextEncoder().encode(text).length),
+    body: stubBody(text),
   };
 }
 

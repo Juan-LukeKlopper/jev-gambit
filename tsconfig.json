@@ -16,6 +16,7 @@
     "playwright.config.ts",
     "scripts/**/*.ts",
     "vitest.integration.config.ts",
-    "vitest.security.config.ts"
+    "vitest.security.config.ts",
+    "vitest.oracle.config.ts"
   ]
 }

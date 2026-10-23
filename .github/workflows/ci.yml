@@ -5,6 +5,17 @@
 # `continue-on-error` appears nowhere in this file on purpose, and no step is
 # allowed to mask the exit code of the command it runs.
 #
+# Two jobs:
+#   verify  — static analysis, build, the three test projects, coverage, the
+#             browser end-to-end suite, the dependency audit, the secret scans,
+#             the environment-documentation parity check, and the assertion
+#             that no billable suite is wired into CI.
+#   oracle  — the differential rules oracle: the rules engine is compared
+#             against python-chess, offline, with no provider call.
+#
+# The live Jev suite (real, billable provider calls) is deliberately absent
+# from every job, and a step in `verify` fails the build if it ever appears.
+#
 # Secrets: this workflow never reads a secret. That is deliberate. It means a
 # pull request from a fork — which GitHub gives no secrets at all — runs
 # exactly the same gates as a push to `main`. Any step that ever needs a
@@ -239,3 +250,129 @@ jobs:
       # have drifted apart.
       - name: Environment documentation parity
         run: node scripts/check-env-parity.ts
+
+      # ── 14. No billable suite in CI ───────────────────────────────────────
+      # The live Jev suite makes REAL, BILLABLE provider calls. It must never
+      # be wired into a CI gate: a pull request from a fork would spend the
+      # owner's money on every push, and a fork pull request is exactly where
+      # an unreviewed change is most likely to try.
+      #
+      # This step asserts the property instead of trusting it, so that a later
+      # edit which wires the live suite into a workflow fails the build
+      # loudly rather than quietly spending money.
+      #
+      # The two needles are assembled from halves at run time, so that this
+      # guard can never match its own source.
+      - name: Assert no billable suite is wired into CI
+        run: |
+          set -euo pipefail
+          live_script="test:"
+          live_script="${live_script}live"
+          live_config="vitest."
+          live_config="${live_config}live.config"
+          found=0
+          for workflow in .github/workflows/*.yml; do
+            # Comments are stripped first, so that a workflow may *mention* the
+            # live suite in prose without tripping the guard.
+            if sed -E 's/#.*$//' "$workflow" | grep -nE "${live_script}|${live_config}"; then
+              echo "::error::${workflow} references a billable live-provider suite; CI must never spend money"
+              found=1
+            fi
+          done
+          if [ "$found" -ne 0 ]; then
+            exit 1
+          fi
+          echo "No billable suite is wired into CI."
+
+  # ── Differential rules oracle (CHESS-P2-008) ──────────────────────────────
+  # The rules engine is the product's correctness core, so it is checked
+  # against an INDEPENDENT implementation of the rules: python-chess. Every
+  # assertion in this job is a differential assertion — legal move sets,
+  # resulting positions, perft counts and repetition facts are compared
+  # against python-chess ground truth, and the engine and the oracle must
+  # agree.
+  #
+  # It is a separate job rather than another step of `verify` for two
+  # reasons. The Python toolchain is needed by nothing else in this workflow,
+  # and a differential suite that only runs when the rest of the build is
+  # green reports nothing at all exactly when it is most useful.
+  #
+  # This job NEVER contacts a provider. It is offline and deterministic:
+  # python-chess is a pure library, and the suite compares two rule engines
+  # against each other.
+  #
+  # The job name is `Oracle`. Add it to the repository's required status
+  # checks; it is a hard gate, and it is not allowed to skip.
+  oracle:
+    name: Oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # ── 1. Dependencies ────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        # No `version:` input on purpose — pnpm/action-setup reads the
+        # `packageManager` field from package.json (pnpm@12.14.0).
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # ── 2. The oracle itself ───────────────────────────────────────────────
+      # The interpreter is pinned so that the ground truth is identical on
+      # every run, and the oracle library is pinned to one exact version
+      # below.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      # The oracle is a hard dependency of this job, so a failure to install
+      # it is a failure of the job. There is deliberately no "continue on
+      # error" and no fallback that skips the check: a green build must mean
+      # the differential checks actually ran.
+      #
+      # The version is pinned twice: the request names it, and the import is
+      # asserted afterwards. A different python-chess would be a different
+      # ground truth, so it is never silently accepted.
+      - name: Install python-chess
+        run: |
+          set -euo pipefail
+          if ! python3 -m pip install --disable-pip-version-check --no-input "python-chess==1.11.2"; then
+            # MARKED FALLBACK. Some package indexes do not carry this exact
+            # release. Build the SAME pinned version from the upstream source
+            # archive instead — pinned to the upstream commit, not to the
+            # mutable release tag. This is not a skip: the step still fails if
+            # the oracle cannot be installed at all.
+            echo "::notice title=Oracle::the package index did not serve python-chess 1.11.2; building the same pinned version from the upstream source archive"
+            python3 -m pip install --disable-pip-version-check --no-input \
+              "https://github.com/niklasf/python-chess/archive/3516d7c6c0879af724c2855fac5a304a4ef40949.tar.gz"
+          fi
+          # Prove that the pinned version is the one that is importable, so a
+          # stale environment can never silently supply a different oracle.
+          python3 -c "import chess, sys; print('python-chess', chess.__version__); sys.exit(0 if chess.__version__ == '1.11.2' else 1)"
+
+      # ── 3. The differential suite ─────────────────────────────────────────
+      # `REQUIRE_ORACLE=1` is the difference between a gate and a wish.
+      # Without it the suite reports every test as skipped when the oracle
+      # is missing, and this job would go green having verified nothing.
+      # With it, a missing or broken oracle is a hard failure.
+      #
+      # Vitest is invoked with the config path directly rather than through a
+      # package script, so that this job does not depend on the root
+      # `package.json` exposing an oracle script.
+      - name: Differential rules oracle (python-chess)
+        env:
+          REQUIRE_ORACLE: '1'
+        run: pnpm exec vitest run --config vitest.oracle.config.ts

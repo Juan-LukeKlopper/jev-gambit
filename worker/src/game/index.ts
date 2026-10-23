@@ -29,4 +29,5 @@ export type {
   GameState,
   IdempotencyRecord,
   PendingTurn,
+  ResignationRecord,
 } from './state.js';

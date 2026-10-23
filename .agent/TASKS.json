@@ -9,10 +9,40 @@
       "tasks": ["P1-A", "P1-B", "P1-C", "P1-D", "P1-E", "P1-F", "P1-G"]
     },
     "2": {
-      "name": "Complete Player vs Jev Product",
-      "state": "PLANNED",
-      "objective": "Turn the foundation into an exceptional, fully playable human-vs-decision-model chess game.",
-      "tasks": []
+      "name": "Engineering Stabilization, Complete Product Experience, Performance and Adversarial Verification",
+      "state": "IMPLEMENTING",
+      "objective": "Deliver a polished, secure, fully playable Jev chess product while resolving the engineering correctness and reliability concerns revealed by the Phase 1/2A audits. Sub-gates: 2A stabilization (hard) \u2192 2B product \u2192 2C performance/test/review.",
+      "tasks": [
+        "P2-CHESS-006",
+        "P2-CHESS-007",
+        "P2-CHESS-008",
+        "P2-CON-002",
+        "P2-CON-003",
+        "P2-SEC-001",
+        "P2-SEC-004",
+        "P2-SEC-005",
+        "P2-REM-001",
+        "P2-REM-002",
+        "P2-REM-003",
+        "P2-REM-004",
+        "P2-REM-005",
+        "P2-REM-006",
+        "P2-REM-007",
+        "P2-REM-008",
+        "P2B-PROD-101",
+        "P2B-PROD-102",
+        "P2B-PROD-103",
+        "P2B-PROD-104",
+        "P2B-PROD-105",
+        "P2C-PERF-201",
+        "P2C-PERF-202",
+        "P2C-PERF-203",
+        "P2C-PERF-204",
+        "P2C-TEST-205",
+        "P2C-TEST-206",
+        "P2C-CI-207",
+        "P2-REVIEW-300"
+      ]
     },
     "3": {
       "name": "Model Arena, Security Hardening and Public Release",
@@ -80,7 +110,7 @@
       "acceptance": [
         "HMAC-signed session tokens with key identifier and rotation",
         "Durable Object holds authoritative history, branches and decisions",
-        "Atomic turn reservation — no concurrent duplicate inference",
+        "Atomic turn reservation \u2014 no concurrent duplicate inference",
         "Idempotency records distinguish first, in-flight, completed and conflicting",
         "Per-session paid-request budget enforced before any provider call",
         "Fixed outbound provider destinations only; no URL forwarding",
@@ -144,6 +174,418 @@
       "owner": "agent-i + orchestrator",
       "state": "ACCEPTED",
       "notes": "Reviewer returned REJECTED with 1 CRITICAL, 2 HIGH, 5 MEDIUM, 4 LOW. All CRITICAL and HIGH findings are fixed and re-verified. Full report: .agent/reviews/PHASE-1-SECURITY-REVIEW.md."
+    },
+    {
+      "id": "P2-CHESS-006",
+      "title": "Complete chess adjudication: fivefold repetition, claim semantics",
+      "owner": "agent-a",
+      "state": "TESTED",
+      "files": ["packages/chess-core/**"],
+      "dependencies": [],
+      "acceptance": [
+        "Fivefold repetition terminates the game automatically; occurrence counts validated occurrence 2..5",
+        "Position identity respects castling rights and en-passant target square",
+        "Checkmate precedence preserved; threefold/fifty claimability unchanged; 75-move automatic unchanged",
+        "Draw-claim support audited: claiming is NOT implemented \u2192 UI may not advertise it (ADR-014)",
+        "Validated against python-chess oracle"
+      ],
+      "evidence": ".agent/evidence/P2-CHESS-006.md",
+      "notes": "Claim verified in audit: chess.js@1.4.0 has no isFivefoldRepetition; status.ts omits fivefold. Branch-local position counting required."
+    },
+    {
+      "id": "P2-CHESS-007",
+      "title": "Game lifecycle bounds (plies, branches, retention, cleanup)",
+      "owner": "agent-b",
+      "state": "TESTED",
+      "files": ["worker/src/game/**", "packages/contracts/** (limits only)"],
+      "dependencies": [],
+      "acceptance": [
+        "Server enforces the MAX_GAME_PLIES policy before committing an unrepresentable move; clear 409, never a fake chess result",
+        "Bounded branches per game (409 at limit)",
+        "Bounded decision-record and idempotency-record retention with documented compaction",
+        "Expired-game cleanup policy documented and implemented",
+        "PGN and position history correct throughout supported gameplay"
+      ],
+      "evidence": ".agent/evidence/P2-CHESS-007.md",
+      "notes": "Claim verified in audit: contracts declare MAX_GAME_PLIES=400 but worker/src contains no enforcement before writes. CORRECTED 2026-10-22 by the orchestrator: implementation verified present (worker/src/game/limits.ts + handler.ts), but NO test exercised any part of it, so the state was downgraded from TESTED to IMPLEMENTED. Remediation tracked in P2-REM-005."
+    },
+    {
+      "id": "P2-CHESS-008",
+      "title": "Differential rules verification against python-chess",
+      "owner": "agent-a",
+      "state": "TESTED",
+      "files": ["scripts/oracle/**", "packages/chess-core/** (tests only)"],
+      "dependencies": [],
+      "acceptance": [
+        "Oracle compares legal-move IDs and resulting positions vs python-chess on published perft, promotion-heavy, ep-discovered-check, castling edge, evasion, draw-threshold and long-game corpora",
+        "Disagreements preserve seed and minimal reproducer",
+        "Fast per-commit perft subset unchanged; deep perft is an explicit/scheduled heavyweight job routed through the resource queue, duration recorded",
+        "Oracle absent locally \u2192 test marked skipped-oracle-missing; REQUIRE_ORACLE=1 forces failure"
+      ],
+      "evidence": ".agent/evidence/P2-CHESS-008.md",
+      "notes": "python-chess 1.11.2 installed locally and verified importable; CI installs it. CORRECTED 2026-10-22 by the orchestrator: the oracle engine and most comparisons are real, but the seeded-long-game test used a vacuous helper (asserted null===null, no oracle call) and the oracle project ran in NO gate and was excluded from typecheck. REPAIRED by P2-REM-003: the helper now makes three real comparisons per checkpoint (legal-move set, resulting position of every legal move, whole-line reconstruction); the oracle itself had a real bug (final_key computed before the walk) which was fixed; the oracle suite was RED before the repair (4 failed) and is now 97/97 green. Orchestrator wired the oracle into the root vitest projects, the package scripts and tsconfig. CI wiring is P2-REM-004. Deep perft remains a scheduled heavyweight job (P2C-CI-207)."
+    },
+    {
+      "id": "P2-CON-002",
+      "title": "In-flight result registry isolated by game identity",
+      "owner": "agent-b",
+      "state": "TESTED",
+      "files": ["worker/src/game/handler.ts", "worker/src/game/__tests__"],
+      "dependencies": [],
+      "acceptance": [
+        "Registry keyed by (gameId, branchId, idempotency record key); deletion crashes only own entries",
+        "Cross-game same-key requests never wait on each other or receive each other's responses (deterministic collision test)",
+        "Same-game dedup preserved; no duplicate inference for the same idempotent request",
+        "Concurrency tests pass under the real Workers runtime"
+      ],
+      "evidence": ".agent/evidence/P2-CON-002.md",
+      "notes": "Claim verified in audit: handler.ts:1122 module-scoped Map keyed without game identity; multiple DOs can share one isolate."
+    },
+    {
+      "id": "P2-CON-003",
+      "title": "Durable turn reservation lifecycle and restart recovery",
+      "owner": "agent-b",
+      "state": "TESTED",
+      "files": [
+        "worker/src/game/** (turn.ts, state.ts, store.ts, handler.ts)",
+        "worker/src/game/__tests__"
+      ],
+      "dependencies": ["P2-SEC-004 (reservation ledger contract \u2014 frozen)"],
+      "acceptance": [
+        "Explicit turn ownership ids, durable leases, bounded renewal; CAS completion",
+        "Alarms sweep expired leases: pre-dispatch leases abandoned+refunded; post-dispatch turns marked AMBIGUOUS and never auto-retried (ADR-013)",
+        "Recovery never overwrites a newer committed turn (CAS proof)",
+        "Failure injected at all eight boundaries in tests; every invariant of the master prompt holds",
+        "User-visible recovery guidance defined for ambiguous turns"
+      ],
+      "evidence": ".agent/evidence/P2-CON-003.md",
+      "notes": "Never assume a provider request was not billed simply because its response was lost."
+    },
+    {
+      "id": "P2-SEC-001",
+      "title": "Session token moves from URL query to Authorization header",
+      "owner": "agent-c",
+      "state": "TESTED",
+      "files": [
+        "packages/contracts/src/api.ts",
+        "worker/src/routes/**",
+        "apps/web/src/api/client.ts (token channel only)"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "GET /api/game authenticates via Authorization header; no session bearer token in any URL",
+        "no-store on sensitive game endpoints; method/caching semantics documented",
+        "Token absent from logs, traces, browser history and referrer URLs (tested)",
+        "Scope enforcement, expiry and normal recovery unchanged; integration+browser tests added; API versioning discipline documented (ADR-012)"
+      ],
+      "evidence": ".agent/evidence/P2-SEC-001.md",
+      "notes": "Claim verified in audit: client.ts put sessionToken in URLSearchParams; routes/game.ts read url.searchParams."
+    },
+    {
+      "id": "P2-SEC-004",
+      "title": "Inference reservation ledger with idempotent release",
+      "owner": "agent-c",
+      "state": "TESTED",
+      "files": [
+        "worker/src/security/inference-guard.ts",
+        "worker/src/game/guard-client.ts",
+        "worker/src/game/budget.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Guard-issued reservation ids; atomic reserve; idempotent release; unknown/expired releases are no-ops; stale releases cannot affect later reservations",
+        "Lease expiry + sweep; restart cannot permanently exhaust concurrency",
+        "Deployment budget safe; sponsored off by default; BYOK policy separated from sponsored budget (ADR-013)",
+        "Fail-closed behaviour unchanged; boundary-window, release-race and recovery tests pass"
+      ],
+      "evidence": ".agent/evidence/P2-SEC-004.md",
+      "notes": "Claim verified in audit: GuardState is counters (used, inFlight); releaseInference(sessionId) with no reservation identity."
+    },
+    {
+      "id": "P2-SEC-005",
+      "title": "Bounded public game creation",
+      "owner": "agent-c",
+      "state": "TESTED",
+      "files": [
+        "worker/wrangler.jsonc (bindings)",
+        "worker/src/security/**",
+        "worker/src/routes/**"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Platform-supported rate limiting on POST /api/game (Cloudflare rate-limiting binding) rather than a process-local limiter",
+        "Per-visitor active-game cap enforced in a shared DO; spoofable-header analysis documented",
+        "Fail-open vs fail-closed decision documented; burst and mock-abuse cost analysis recorded",
+        "Tests: new sessions cannot trivially evade deployment-wide limits"
+      ],
+      "evidence": ".agent/evidence/P2-SEC-005.md",
+      "notes": "Phase 1 packet \u00a74.3 records this as a known gap."
+    },
+    {
+      "id": "P2B-PROD-101",
+      "title": "Genuinely playable default experience (provider selection)",
+      "owner": "agent-e",
+      "state": "NOT_STARTED",
+      "files": ["apps/web/**"],
+      "dependencies": ["Phase 2A gates"]
+    },
+    {
+      "id": "P2B-PROD-102",
+      "title": "BYOK frontend workflow",
+      "owner": "agent-e",
+      "state": "NOT_STARTED",
+      "files": ["apps/web/**"],
+      "dependencies": ["Phase 2A gates"]
+    },
+    {
+      "id": "P2B-PROD-103",
+      "title": "Alternate timeline experience",
+      "owner": "agent-f",
+      "state": "NOT_STARTED",
+      "files": ["apps/web/**"],
+      "dependencies": ["Phase 2A gates"]
+    },
+    {
+      "id": "P2B-PROD-104",
+      "title": "Chess product UX completion",
+      "owner": "agent-d + agent-e",
+      "state": "NOT_STARTED",
+      "files": ["apps/web/**"],
+      "dependencies": ["Phase 2A gates"]
+    },
+    {
+      "id": "P2B-PROD-105",
+      "title": "Local persistence and reconnection",
+      "owner": "agent-e",
+      "state": "NOT_STARTED",
+      "files": ["apps/web/**", "docs/**"],
+      "dependencies": ["Phase 2A gates"]
+    },
+    {
+      "id": "P2C-PERF-201",
+      "title": "Reproducible benchmark baseline",
+      "owner": "agent-h",
+      "state": "NOT_STARTED",
+      "files": ["scripts/bench/**", "artifacts/**"],
+      "dependencies": ["Phase 2A gates"]
+    },
+    {
+      "id": "P2C-PERF-202",
+      "title": "Chess and server performance (evidence-based optimization)",
+      "owner": "agent-h + agent-b",
+      "state": "NOT_STARTED",
+      "files": ["worker/src/game/**", "packages/chess-core/**"],
+      "dependencies": ["P2C-PERF-201"]
+    },
+    {
+      "id": "P2C-PERF-203",
+      "title": "Frontend startup and rendering bundle audit",
+      "owner": "agent-h + agent-d",
+      "state": "NOT_STARTED",
+      "files": ["apps/web/**", "artifacts/**"],
+      "dependencies": ["P2C-PERF-201"]
+    },
+    {
+      "id": "P2C-PERF-204",
+      "title": "Performance acceptance targets measured and recorded",
+      "owner": "agent-h",
+      "state": "NOT_STARTED",
+      "files": ["artifacts/**"],
+      "dependencies": ["P2C-PERF-201", "P2C-PERF-202"]
+    },
+    {
+      "id": "P2C-TEST-205",
+      "title": "Full Playwright matrix (Chromium, Firefox, WebKit, mobile/tablet/desktop)",
+      "owner": "agent-g",
+      "state": "NOT_STARTED",
+      "files": ["tests/e2e/**", "playwright.config.ts (orchestrator merges)"],
+      "dependencies": ["P2B complete"]
+    },
+    {
+      "id": "P2C-TEST-206",
+      "title": "Failure injection and chaos testing",
+      "owner": "agent-g + agent-b",
+      "state": "NOT_STARTED",
+      "files": ["tests/**", "worker/src/game/** (fault hooks)"],
+      "dependencies": ["P2-CON-003"]
+    },
+    {
+      "id": "P2C-CI-207",
+      "title": "CI matrix, deep-perft scheduled job, reproducibility, staging readiness",
+      "owner": "agent-i",
+      "state": "NOT_STARTED",
+      "files": [".github/workflows/**", "scripts/**", "docs/deployment/**"],
+      "dependencies": ["P2-CHESS-008", "P2C-TEST-205"]
+    },
+    {
+      "id": "P2-REM-001",
+      "title": "Contract gap: 'turn-ambiguous' missing from errorCodeSchema",
+      "owner": "agent-c",
+      "state": "TESTED",
+      "files": [
+        "packages/contracts/src/api.ts",
+        "worker/src/game/errors.ts",
+        "apps/web/src/api/client.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "'turn-ambiguous' is a member of the contract's errorCodeSchema and its response body validates",
+        "The TypeScript type prevents emitting an unlisted error code (no plain-string workaround)",
+        "The browser renders a distinct, honest recovery-guidance message that does NOT promise an automatic retry"
+      ],
+      "evidence": ".agent/evidence/P2-REM-001.md",
+      "notes": "Found by the orchestrator's independent verification on 2026-10-22. The server sends recovery guidance but the browser cannot parse the body. See .agent/evidence/P2-CON-003.md."
+    },
+    {
+      "id": "P2-REM-002",
+      "title": "Contract gap: 'game-length-limit' and 'branch-limit' missing from errorCodeSchema",
+      "owner": "agent-c",
+      "state": "TESTED",
+      "files": [
+        "packages/contracts/src/api.ts",
+        "worker/src/game/errors.ts",
+        "apps/web/src/api/client.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Both limit codes are members of the contract's errorCodeSchema",
+        "The browser renders a distinct message for each, not a generic failure",
+        "A regression test proves each body validates against the contract schema"
+      ],
+      "evidence": ".agent/evidence/P2-REM-002.md",
+      "notes": "Found by the orchestrator's independent verification on 2026-10-22. worker/src/game/errors.ts admits the workaround in a comment. See .agent/evidence/P2-CHESS-007.md."
+    },
+    {
+      "id": "P2-REM-003",
+      "title": "Oracle integrity: replace the vacuous long-game checkpoint assertion with a real comparison",
+      "owner": "agent-a",
+      "state": "TESTED",
+      "files": ["scripts/oracle/**"],
+      "dependencies": [],
+      "acceptance": [
+        "The seeded long-game test performs real python-chess comparisons at many checkpoints",
+        "A disagreement prints the seed, the FEN, the move and both legal-move sets",
+        "The agent demonstrated the repaired test fails when the comparison is deliberately broken",
+        "A guard test asserts the oracle module does not import the app's own wrapper"
+      ],
+      "evidence": ".agent/evidence/P2-REM-003.md",
+      "notes": "The prior helper asserted null===null and never called the oracle. See .agent/evidence/P2-CHESS-008.md."
+    },
+    {
+      "id": "P2-REM-004",
+      "title": "Wire the oracle project into the root config, the scripts and CI; restore environment parity",
+      "owner": "agent-i + orchestrator",
+      "state": "TESTED",
+      "files": [
+        "vitest.config.ts",
+        "package.json",
+        "tsconfig.json",
+        ".github/workflows/**",
+        ".env.example",
+        "docs/deployment/ENVIRONMENT.md"
+      ],
+      "dependencies": ["P2-REM-003"],
+      "acceptance": [
+        "The oracle project is a member of the root vitest projects and has a test:oracle script",
+        "scripts/oracle/** is type-checked",
+        "CI installs python-chess and runs the oracle as a required check",
+        "node scripts/check-env-parity.ts exits 0 (it currently reports 18 errors)",
+        "The live billable Jev suite stays excluded from every CI gate"
+      ],
+      "evidence": ".agent/evidence/P2-REM-004.md",
+      "notes": "The env parity gate is broken by the eight new Worker variables and two new bindings added in Phase 2A."
+    },
+    {
+      "id": "P2-REM-005",
+      "title": "Missing regression tests: game lifecycle bounds and the eight turn-lifecycle fault boundaries",
+      "owner": "agent-b2",
+      "state": "TESTED",
+      "files": [
+        "worker/src/game/limits.ts",
+        "worker/src/game/faults.ts",
+        "worker/src/game/handler.ts",
+        "worker/src/game/__tests__/limits.test.ts",
+        "worker/src/game/__tests__/faults.test.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Lifecycle bounds: ply cap, branch cap, decision retention, idempotency retention and expired-game sweep each have a test; the refusal provably happens before the write",
+        "All eight fault boundaries are exercised by a named test",
+        "The master prompt's nine invariants are asserted after each injected fault",
+        "A CAS test proves a recovery attempt never overwrites a newer committed turn"
+      ],
+      "evidence": ".agent/evidence/P2-REM-005.md",
+      "notes": "Both areas were marked TESTED with no test present. See .agent/evidence/P2-CHESS-007.md and .agent/evidence/P2-CON-003.md."
+    },
+    {
+      "id": "P2-REM-006",
+      "title": "Anonymous create-game limiter denies service to cookie-less visitors (E2E suite broken)",
+      "owner": "agent-c2",
+      "state": "IN_PROGRESS",
+      "files": [
+        "worker/src/security/create-game-limiter.ts",
+        "worker/src/routes/game.ts",
+        "tests/security/create-game-*.test.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "A cookie-less request is decided against its own freshly-minted visitor identity, not a shared anonymous bucket",
+        "One cookie-less visitor's traffic cannot exhaust another visitor's quota (regression test)",
+        "The global rate cap and the global active cap still bound total abuse",
+        "The limiter stays fail-open on infrastructure failure; the billable inference guard stays fail-closed",
+        "The limiter stays shared state (a Durable Object), not a process-local map",
+        "The end-to-end suite passes with the deployment's real default limits (no limit relaxation, no test-only exemption)"
+      ],
+      "evidence": ".agent/evidence/P2-REM-006.md",
+      "notes": "Found by the orchestrator on 2026-10-22 by running the real end-to-end origin: 23 of 33 Playwright tests failed with 'Too many game creation requests'. The shared 'anonymous' bucket reached the per-visitor active cap of 8 after eight tests and then locked out every later request. This is a denial-of-service vector against privacy-conscious visitors, not only a test artifact."
+    },
+    {
+      "id": "P2-REM-007",
+      "title": "SEC-007: a concurrent duplicate branch request returns 409 instead of the first result",
+      "owner": "agent-b3",
+      "state": "TESTED",
+      "files": [
+        "worker/src/game/handler.ts",
+        "worker/src/game/inflight.ts",
+        "worker/src/game/__tests__/**"
+      ],
+      "dependencies": ["P2-REM-005"],
+      "acceptance": [
+        "A concurrent duplicate branch request with the same idempotency key waits for the first and receives its result, exactly as the move path does",
+        "The branch path uses the same game-identity-scoped in-flight registry as the move path",
+        "A completed branch retry is still answered from the idempotency record",
+        "A branch request reusing a key for a different move is still refused as a conflict",
+        "No duplicate branch is created and no provider is called"
+      ],
+      "evidence": ".agent/evidence/P2-REM-007.md",
+      "notes": "Open Phase 1 finding SEC-007 (MEDIUM, partially fixed). The branch handler returns a 409 conflict for an in-flight record; the move path waits and shares the result. Required by the Phase 2 timeline test list ('Branch retry') and the Phase 2C reliability list ('Double-click submission')."
+    },
+    {
+      "id": "P2-REM-008",
+      "title": "SEC-009: no size limit on the provider response body",
+      "owner": "agent-c3",
+      "state": "TESTED",
+      "files": ["worker/src/providers/http.ts", "worker/src/providers/__tests__/**"],
+      "dependencies": [],
+      "acceptance": [
+        "A provider response larger than a documented maximum is refused without reading the whole body into memory",
+        "The limit is enforced on the declared content-length AND on the bytes actually read",
+        "The refusal maps to a typed ProviderError, not a raw exception",
+        "The adapter never leaks the oversized body into an error message or a log"
+      ],
+      "evidence": ".agent/evidence/P2-REM-008.md",
+      "notes": "Open Phase 1 finding SEC-009 (LOW). worker/src/providers/http.ts:219 reads the provider body with response.text() and no bound."
+    },
+    {
+      "id": "P2-REVIEW-300",
+      "title": "Independent adversarial review of the integrated Phase 2 tree + Phase 2 review packet",
+      "owner": "agent-j + orchestrator",
+      "state": "NOT_STARTED",
+      "files": [
+        ".agent/reviews/PHASE-2-REVIEW-PACKET.md",
+        ".agent/reviews/LATEST-REVIEW-PACKET.md"
+      ],
+      "dependencies": ["everything else"]
     }
   ]
 }

@@ -33,6 +33,8 @@ export interface WorkerEnv {
   SESSION_PAID_REQUEST_BUDGET?: string;
   /** Maximum concurrent outbound provider calls across the deployment. */
   GLOBAL_MAX_INFLIGHT_PROVIDER_CALLS?: string;
+  /** Maximum concurrent BYOK (visitor-funded) provider calls across the deployment. */
+  GLOBAL_MAX_BYOK_INFLIGHT_PROVIDER_CALLS?: string;
   /**
    * Whether the deployment's own paid provider credentials may be spent on a
    * visitor's behalf. Off by default: a public visitor must not be able to
@@ -58,6 +60,28 @@ export interface WorkerEnv {
    * bounds billable provider calls across every game at once.
    */
   INFERENCE_GUARD?: DurableObjectNamespace;
+  /**
+   * Bound by `wrangler.jsonc`; the admission counter that bounds anonymous
+   * game creation (SEC-P2-005).
+   */
+  CREATE_GAME_LIMITER?: DurableObjectNamespace;
+  /**
+   * Optional platform-supported rate limit binding (defence-in-depth). Keyed
+   * on the visitor id, never on a client-supplied IP header.
+   */
+  CREATE_GAME_RATE_LIMIT?: RateLimit;
+
+  // ── Create-game bounding (SEC-P2-005) ──────────────────────────────────
+  CREATE_GAME_RATE_LIMIT_PER_VISITOR?: string;
+
+  // ── Turn recovery (CON-P2-003) ─────────────────────────────────────────
+  /** When true, allow exactly one recovery dispatch on an ambiguous turn. */
+  RECOVERY_DISPATCH_ENABLED?: string;
+  CREATE_GAME_RATE_LIMIT_GLOBAL?: string;
+  CREATE_GAME_RATE_WINDOW_SECONDS?: string;
+  CREATE_GAME_ACTIVE_CAP_PER_VISITOR?: string;
+  CREATE_GAME_ACTIVE_CAP_GLOBAL?: string;
+  CREATE_GAME_ACTIVE_TTL_HOURS?: string;
 }
 
 /**

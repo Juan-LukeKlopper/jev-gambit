@@ -84,6 +84,9 @@ export interface ChessGame {
   /** Terminal state, automatic terminations and claimable draws. */
   readonly status: GameStatus;
 
+  /** Occurrences of the current position in this line's history (branch-local). */
+  occurrenceCount(): number;
+
   /** Every legal move in the current position. */
   legalMoves(): LegalMove[];
   /** The identifiers of every legal move in the current position. */

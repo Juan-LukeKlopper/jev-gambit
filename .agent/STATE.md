@@ -5,14 +5,14 @@
 
 ## Current state
 
-| Field                  | Value                                                                    |
-| ---------------------- | ------------------------------------------------------------------------ |
-| **Current phase**      | Phase 1 — Foundation and Architectural Integrity                         |
-| **Current gate**       | Phase 1 integration checklist (14 items)                                 |
-| **Git HEAD**           | see `git rev-parse HEAD`                                                 |
-| **Branch**             | `main`                                                                   |
-| **Integration status** | Foundation scaffolding committed; workstreams in flight                  |
-| **Known blockers**     | None. Live provider credentials are absent — see "Live provider status". |
+| Field                  | Value                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Current phase**      | **Phase 2 — Engineering Stabilization, Complete Product Experience, Performance and Adversarial Verification**                                                                                                                                                                                                                            |
+| **Current gate**       | **Phase 2A — Mandatory Engineering Stabilization (hard integration gate)** — active                                                                                                                                                                                                                                                       |
+| **Git HEAD**           | see `git rev-parse HEAD` (audit baseline `34f17a731eea00a4440ddf310fa5fafde177df87` verified = HEAD at Phase 2 start)                                                                                                                                                                                                                     |
+| **Branch**             | `main`                                                                                                                                                                                                                                                                                                                                    |
+| **Integration status** | Phase 1 ACCEPTED at `34f17a7`. Phase 2A stabilization **in progress**; the work is uncommitted in the working tree. All eight engineer claims were independently verified against current code — see `.agent/evidence/P2A-claim-verification.md`. Six corrective slices are running (P2-REM-001…006).                                     |
+| **Known blockers**     | No live credentials except TypeSafe Jev (live-verified 2026-10-21 with a hard six-call budget). Clef and OpenAI remain contract-fixture verified only. **The Playwright suite currently fails (23 of 33) because of the anonymous create-game limiter — see P2-REM-006.** Firefox and WebKit are being installed for the Phase 2C matrix. |
 
 ## Phase state machine
 
@@ -32,18 +32,21 @@ See `.agent/TASKS.json` for the authoritative task list and states.
 Valid states: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED`, `TESTED`, `REVIEWED`,
 `INTEGRATED`, `ACCEPTED`, `BLOCKED`, `REJECTED`.
 
-## Ownership boundaries
+## Ownership boundaries (Phase 2 — roles A–J, supersedes the Phase 1 table)
 
-| Owner                          | Owns (exclusive)                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Orchestrator                   | `package.json`, `pnpm-workspace.yaml`, `tsconfig*.json`, `eslint.config.js`, `vitest.config.ts`, `playwright.config.ts`, `worker/wrangler.jsonc`, `worker/src/index.ts`, `worker/src/app.ts`, `worker/src/security/**`, `worker/src/game/**`, `packages/contracts/**`, `.agent/**`, `docs/**`, `README.md`, `SECURITY.md`, `.github/**` |
-| Agent A — Chess Core           | `packages/chess-core/**`                                                                                                                                                                                                                                                                                                                |
-| Agent B — Frontend Game        | `apps/web/**`                                                                                                                                                                                                                                                                                                                           |
-| Agent C — Testing              | `tests/**`, `playwright.config.ts` fixtures/helpers                                                                                                                                                                                                                                                                                     |
-| Agent D — Backend              | `worker/src/routes/**`, `worker/src/services/**`, `worker/src/chess/**`                                                                                                                                                                                                                                                                 |
-| Agent E — Provider Integration | `worker/src/providers/**`                                                                                                                                                                                                                                                                                                               |
-| Agent F — Security             | `worker/src/security/**` (orchestrator retains merge authority), `docs/security/**`                                                                                                                                                                                                                                                     |
-| Agent G — Infrastructure       | `.github/**`, `scripts/**`, `docs/deployment/**`                                                                                                                                                                                                                                                                                        |
+| Owner                          | Owns (exclusive)                                                                                                                                                                                                                                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Orchestrator                   | `package.json`, `pnpm-workspace.yaml`, `tsconfig*.json`, `eslint.config.js`, `vitest.config.ts`, `playwright.config.ts`, `worker/wrangler.jsonc`, `worker/src/index.ts`, `worker/src/app.ts`, `.agent/**`, `docs/**`, `README.md`, `PLAN.md`, `SECURITY.md`, `.github/**`, integration commits, phase review packets, gate runs |
+| Agent A — Chess Correctness    | `packages/chess-core/**`, chess rules tests, perft/oracle tooling (`scripts/oracle/**`)                                                                                                                                                                                                                                         |
+| Agent B — Durable State        | `worker/src/game/**` (turn lifecycle, idempotency, store, handler), `worker/src/game/__tests__/**` — **excluding `worker/src/game/guard-client.ts` and `worker/src/game/budget.ts`**                                                                                                                                            |
+| Agent C — Security             | `worker/src/security/**`, `worker/src/game/guard-client.ts`, `worker/src/game/budget.ts`, `worker/src/routes/**`, `packages/contracts/**` (schema changes), `worker/wrangler.jsonc` bindings, and the token-channel edit inside `apps/web/src/api/client.ts`; nothing else in `apps/web/**`                                     |
+| Agent D — Game UI              | Phaser board engine, animations, interaction (`apps/web/src/game/**`)                                                                                                                                                                                                                                                           |
+| Agent E — Product UX           | Layout, onboarding, accessibility, responsive design, panels (`apps/web/src/ui/**`, `apps/web/src/app.ts`, `apps/web/src/main.ts`, `apps/web/src/state/**`)                                                                                                                                                                     |
+| Agent F — Timeline Experience  | Branch navigation, alternatives, probability visualization (`apps/web/**` branch/timeline surfaces)                                                                                                                                                                                                                             |
+| Agent G — Testing              | `tests/**` (Playwright specs, fixtures, fault injection), `tests/e2e/**`                                                                                                                                                                                                                                                        |
+| Agent H — Performance          | `scripts/bench/**`, benchmark reports in `artifacts/**`                                                                                                                                                                                                                                                                         |
+| Agent I — CI/Release           | `.github/workflows/**`, `scripts/**`, `docs/deployment/**`                                                                                                                                                                                                                                                                      |
+| Agent J — Independent Reviewer | No implementation ownership. Reviews the integrated tree; may not approve code it authored.                                                                                                                                                                                                                                     |
 
 **Rule:** no two agents edit the same file without explicit coordination from
 the orchestrator. If an agent needs a file it does not own, it asks.
@@ -101,10 +104,46 @@ This is direct evidence for the central design property: the provider must be
 offered only server-generated legal moves, and the returned identifier must be
 re-validated against that set. The API would never have caught it.
 
-## Immediate next actions
+## Immediate next actions (Phase 2)
 
-1. Land `packages/chess-core` (Agent A) and `worker/src/providers` (Agent E).
-2. Land `worker/src/{app,security,game}` (orchestrator) and `worker/src/{routes,services}` (Agent D).
-3. Land `apps/web` (Agent B).
-4. Land test infrastructure (Agent C), then run the Phase 1 integration checklist.
-5. Independent review → repair → re-verify → commit the phase checkpoint.
+1. **Phase 2A corrective slices are running** (all dispatched 2026-10-22):
+   - P2-REM-001 / P2-REM-002 (Agent C) — the `turn-ambiguous`,
+     `game-length-limit` and `branch-limit` codes are missing from the
+     contract's `errorCodeSchema`, so the browser cannot parse the server's
+     recovery guidance or its limit refusals.
+   - P2-REM-003 (Agent A) — the oracle's seeded-long-game test used a vacuous
+     helper that never called python-chess.
+   - P2-REM-004 (Agent I + orchestrator) — the oracle ran in no gate and was
+     excluded from typecheck; the environment-parity CI gate fails with 18
+     errors after the eight new Worker variables and two new bindings.
+   - P2-REM-005 (Agent B2) — game lifecycle bounds and the eight
+     turn-lifecycle fault boundaries had **no tests** while the ledger marked
+     them TESTED.
+   - P2-REM-006 (Agent C2) — the anonymous create-game limiter denies service
+     to cookie-less visitors and broke the Playwright suite.
+2. **Orchestrator integration after the slices land:** re-run every gate
+   (format, lint, typecheck, build, unit, integration, security, e2e on all
+   three browsers), then commit the Phase 2A checkpoint.
+3. **Phase 2B** under the frozen contract in `.agent/PHASE-2B-CONTRACT.md`:
+   Agents D (board), E (product UX, BYOK, persistence), F (timeline), with
+   G on the end-to-end suite.
+4. **Phase 2C:** benchmark baseline, evidence-based optimization, the full
+   browser matrix, failure injection, independent review, Phase 2 packet.
+
+## Gate state recorded by the orchestrator (2026-10-23, on the uncommitted tree)
+
+| Gate                               | Result                                                                                                                                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                | pass after the in-flight files were formatted                                                                                                                                                                                            |
+| `pnpm lint`                        | **red** — 45 errors, all in `scripts/bench/**` (the interrupted performance agent's files); re-dispatched                                                                                                                                |
+| `pnpm typecheck`                   | **pass** (all 7 packages)                                                                                                                                                                                                                |
+| `pnpm build`                       | pass (web bundle 1,596 kB / 434 kB gzip)                                                                                                                                                                                                 |
+| `pnpm test:unit`                   | **46 files, 564 tests passed**                                                                                                                                                                                                           |
+| `pnpm test:integration`            | 9 files, 35 tests passed                                                                                                                                                                                                                 |
+| `pnpm test:security`               | 17 files, 64 tests passed                                                                                                                                                                                                                |
+| `node scripts/check-env-parity.ts` | **exit 0**                                                                                                                                                                                                                               |
+| `pnpm test:e2e`                    | **red** — the new landing screen disables Play until an opponent is chosen, so the old specs (which clicked Play straight away) fail. Correct product behaviour; the specs are being updated. Verified the real path manually meanwhile. |
+| `pnpm test:live`                   | not run — excluded from every gate by policy; Jev live-verified 2026-10-21                                                                                                                                                               |
+
+**Browsers:** chromium, firefox and webkit all launch. WebKit needed a
+rootless library prefix (Fedora 44 host, no sudo) — see AGENTLOG.md.

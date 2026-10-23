@@ -34,6 +34,10 @@ export const SAFE_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   'illegal-move': 'That move is not legal in this position.',
   'game-over': 'The game is already over.',
   'invalid-provider-selection': 'The model chose a move that is not legal here.',
+  'turn-ambiguous':
+    'The model may or may not have answered this turn. The server did not retry it automatically, because the call may already have been billed.',
+  'game-length-limit': 'This line has reached the maximum game length.',
+  'branch-limit': 'This game already has the maximum number of branches.',
   'internal-error': 'Something went wrong. Please try again.',
 };
 

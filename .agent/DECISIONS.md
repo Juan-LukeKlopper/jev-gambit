@@ -6,6 +6,10 @@ adding a new entry that references the old one.
 
 ---
 
+---
+
+---
+
 ## ADR-001 — Server owns the rules; the browser never supplies legal moves
 
 **Date:** 2026-10-21
@@ -249,3 +253,137 @@ deployment nothing. The guard is consulted _before_ the game is created, so
 a refusal leaves no orphaned Durable Object behind. The guard is a single
 instance and fails closed: if it cannot be reached, a billable call is
 refused rather than made.
+
+---
+
+## ADR-012 — Game-state reads authenticate with an Authorization header, not a URL parameter
+
+**Date:** 2026-10-22
+**Status:** Accepted (Phase 2A, SEC-P2-001)
+
+**Decision.** `GET /api/game` stops accepting `sessionToken` as a query
+parameter. The session token travels only in an `Authorization: Bearer
+<token>` header. `gameId` and `branchId` remain query parameters (they
+identify, they do not authenticate). Every sensitive game endpoint responds
+with `Cache-Control: no-store`. The browser client sends the header and never
+builds a URL containing the token.
+
+**Reason.** A URL is recorded in browser history, server access logs,
+analytics, traces and — if a page were to link out — the `Referrer`. A bearer
+credential in the query string is therefore exposed in every channel the
+application does not control. The header equivalent is not.
+
+**Consequences.** The wire format of `GET /api/game` changes and the contract
+schema moves the token out of the query schema. Bookmarks and prefetched URL
+variants can no longer carry a live session — which is the point. The change
+is documented in the contract and the API versioning notes.
+
+---
+
+## ADR-013 — The inference guard is a reservation ledger, not a counter
+
+**Date:** 2026-10-22
+**Status:** Accepted (Phase 2A, SEC-P2-004; supersedes the counter semantics of ADR-011)
+
+**Decision.** The deployment-wide `InferenceGuard` Durable Object stops
+tracking billable capacity as two bare counters (`used`, `inFlight`). It
+instead holds a **ledger of reservations**:
+
+- `reserve` is atomic and, when allowed, returns a **reservation id issued by
+  the guard itself**, persisted with the window timestamp, the lease expiry,
+  whether the call is deployment-sponsored or visitor-funded (BYOK), and the
+  game that holds it.
+- A billable call keeps its concurrency slot until **`release`** with that
+  exact id. Release is **idempotent**: the first release of a live
+  reservation removes it; every duplicate release, and every release for an
+  unknown, expired or already-released id, is a successful no-op that changes
+  nothing.
+- Expired reservations (missed releases, DO eviction between reserve and
+  release) are swept by lease expiry: the guard reclaims the concurrency slot
+  on a bounded lease so a restart cannot permanently exhaust the deployment.
+- The **budget** (billable calls per deployment-wide window) is charged at
+  reserve. It is refunded **only** when the caller releases with the outcome
+  `pre-dispatch-failure` — release before the provider could have been
+  contacted. Once a provider call may have been dispatched, the charge
+  stands: **never assume an external provider request was not billed simply
+  because its response was lost.**
+- Visitor-funded (BYOK) and sponsored calls are separate policy classes. A
+  BYOK call takes a concurrency slot and per-session abuse limits but
+  **never** consumes the deployment owner's hourly budget merely because the
+  adapter is marked billable. Sponsored inference stays off by default.
+- The guard still fails **closed** for billable calls when it cannot be
+  reached; non-billable (mock) calls are unaffected.
+
+**Reason.** Two bare counters cannot answer "which release belongs to which
+reserve": a release sends a decrement whose association is inferred from the
+session, duplicates can double-decrement, an evicted DO loses its slot
+permanently (Phase 1 packet §4.5), and a stale release can corrupt the next
+reservation's accounting. A ledger with guard-issued ids answers each of
+these by construction.
+
+**Consequences.** The guard's internal request bodies gain a reservation id
+and an outcome field; the game-side client persists the id with its turn
+record and releases exactly it. The expired-lease sweep runs on reserve,
+release and a DO alarm. Policy: ambiguous (post-dispatch) turns are never
+auto-retried for billing safety; a documented operator flag controls whether
+exactly one recovery dispatch is allowed for an ambiguous turn (default
+**off** — the ambiguity is surfaced to the client with recovery guidance
+instead).
+
+---
+
+## ADR-014 — Draw claims are reported, not appliable; the UI must not advertise claiming
+
+**Date:** 2026-10-22
+**Status:** Accepted (Phase 2A, CHESS-P2-006/007)
+
+**Decision.** The server computes and reports claimable draws (threefold
+repetition, fifty-move rule) exactly as before, and additionally enforces
+**fivefold-repetition automatic termination** (occurrence ≥ 5 of the same
+position identity, with identity = board placement + side to move + castling
+rights + en-passant target square, counted branch-locally). But no API
+endpoint applies a draw _claim_: claiming is **not implemented** in Phase 2.
+Client surfaces therefore present claimable flags as advisory
+("a draw could be claimed under tournament rules") and must never render a
+claim control that does not exist on the wire.
+
+**Reason.** "Do not advertise claim support unless the API can apply the
+claim authoritatively." A claim button with no endpoint would be a fake
+control. Fivefold, by contrast, is _automatic_ by rule 9.6b and must not wait
+for a claim; chess.js@1.4.0 ships `isThreefoldRepetition` but **no** fivefold
+helper, so chess-core counts position occurrences over the branch's own
+history and maps the result into status.
+
+**Consequences.** A fifty-move-claimable position that neither player can
+claim continues until a later automatic end (seventy-five moves, fivefold,
+mate…) — documented as a public-release limitation. Occurrence counts 3 and 4
+keep the threefold flag claimable; occurrence 5 ends the game with
+`termination.kind: 'fivefold-repetition'`. Checkmate keeps precedence.
+
+---
+
+## ADR-015 — Game lifecycle bounds are enforced server-side before unrepresentable writes
+
+**Date:** 2026-10-22
+**Status:** Accepted (Phase 2A, CHESS-P2-007)
+
+**Decision.** `MAX_GAME_PLIES` (400, unchanged) becomes an enforced server
+policy, not only a response-schema bound. A move whose application would take
+a branch past the ply cap is refused with a dedicated, honest error
+(`game-length-limit`, 409) — **never** a fabricated chess termination.
+Branches per game are bounded (refused at the cap with `branch-limit`).
+Decision records and idempotency records get bounded retention: oldest
+records of inactive branches compact to distribution-less markers, and
+completed idempotency records age out on a TTL that still honours replays
+within the documented window. Games older than a configurable TTL are cleaned
+up by a Durable Object alarm sweep.
+
+**Reason.** Without enforcement, a valid-but-long game would either fail the
+response schema ("silently fails because the response grows beyond the
+schema") or, worse, be terminated with a fake result. Bounded retention stops
+per-game Durable Object state from growing without limit across branches,
+decisions and dedup records.
+
+**Consequences.** Limits are enforced at the write boundary with explicit
+error codes; the contract documents every cap; PGN export and position
+history stay correct for every supported game length.

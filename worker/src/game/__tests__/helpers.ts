@@ -21,6 +21,7 @@ import type { WorkerEnv } from '../../env.js';
 import { createSessionTokens, type SessionTokens } from '../../services/session.js';
 import type { GameSessionContext } from '../handler.js';
 import { MemoryGameStore } from '../store.js';
+import { InFlightResults } from '../inflight.js';
 import type { GameState } from '../state.js';
 
 /** A signing key long enough for the keyring to accept. */
@@ -154,13 +155,14 @@ export function stubGuard(denyWith?: string): GuardStub {
             Response.json({
               allowed,
               ...(allowed ? {} : { reason: denyWith }),
+              reservationId: allowed ? `res-${state.reservations}` : undefined,
               remaining: 100,
               inFlight: state.reservations - state.releases,
             }),
           );
         }
         state.releases += 1;
-        return Promise.resolve(Response.json({ ok: true }));
+        return Promise.resolve(Response.json({ released: true }));
       },
     }),
   } as unknown as DurableObjectNamespace;
@@ -200,6 +202,7 @@ export function createHarness(
     store,
     registry: testRegistry(adapter),
     tokens,
+    inflight: new InFlightResults(),
     expectedGameId: undefined,
   };
   return { context, store, adapter, tokens, env, guard };
@@ -241,6 +244,7 @@ export function seedState(overrides: Partial<GameState> = {}): GameState {
     startFen: DEFAULT_POSITION,
     sessionId: 'session-under-test',
     createdAt: 1_700_000_000_000,
+    updatedAt: 1_700_000_000_000,
     branches: {
       main: {
         branchId: 'main',
@@ -249,6 +253,7 @@ export function seedState(overrides: Partial<GameState> = {}): GameState {
         moves: [],
         lastDecisionId: null,
         pendingTurn: null,
+        resignation: null,
       },
     },
     decisions: {},

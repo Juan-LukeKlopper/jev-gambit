@@ -64,14 +64,27 @@ import type { ProviderRegistry } from '../providers/index.js';
 
 import { reserveBudget } from './budget.js';
 import {
-  releaseInference,
+  releaseInferenceSlot,
   reserveInference,
   type GuardDenial,
+  type GuardReleaseOutcome,
   type GuardReservation,
 } from './guard-client.js';
 import { buildDecisionSummary } from './decision.js';
-import { GameError, toGameError } from './errors.js';
-import { buildGame, toReplayMove } from './engine.js';
+import { GameError, toGameError, turnAmbiguousError } from './errors.js';
+import { branchStatus, buildGame, oppositeColor, toReplayMove } from './engine.js';
+import type { InFlightResults } from './inflight.js';
+import {
+  branchCapError,
+  branchCount,
+  exceedsPlyCap,
+  plyCapError,
+  pruneDecisions,
+  pruneIdempotency,
+  wouldExceedBranchCap,
+  readGameCleanupPolicy,
+  nextAlarmAt,
+} from './limits.js';
 import {
   branchFingerprint,
   decideIdempotency,
@@ -84,10 +97,12 @@ import {
   createGamePayloadSchema,
   gameStatePayloadSchema,
   movePayloadSchema,
+  resignPayloadSchema,
 } from './internal.js';
 import type { BranchState, DecisionRecord, GameState, IdempotencyRecord } from './state.js';
 import type { GameStore } from './store.js';
-import { runModelTurn, type ModelTurn } from './turn.js';
+import { runModelTurn, type ModelTurn, LEASE_MS } from './turn.js';
+import { maybeFault } from './faults.js';
 import { errorResponseFor, jsonResponse } from '../services/errors.js';
 import { logEvent } from '../services/log.js';
 import { providerTimeoutMs } from '../services/provider.js';
@@ -99,6 +114,8 @@ export interface GameSessionContext {
   readonly store: GameStore;
   readonly registry: ProviderRegistry;
   readonly tokens: SessionTokens;
+  readonly inflight: InFlightResults;
+  readonly scheduleAlarm?: ((when: number | null) => Promise<void>) | undefined;
   /** The name this Durable Object was created with, when it has one. */
   readonly expectedGameId: string | undefined;
 }
@@ -110,6 +127,14 @@ interface ModelTurnPlan {
   readonly candidates: readonly LegalMove[];
   /** The line before the model's move. */
   readonly movesBefore: readonly ReplayMove[];
+  /**
+   * The branch's own line as it stood when the turn was reserved.
+   *
+   * This is the turn's compare-and-swap anchor: the turn may only commit
+   * while the branch still carries this line. A turn that was planned against
+   * an older line must never overwrite a newer committed one.
+   */
+  readonly baseMoves: readonly ReplayMove[];
   readonly fenBefore: string;
   readonly position: DecisionState;
   /** The human's move, when the turn began with one. */
@@ -139,6 +164,8 @@ export async function handleGameSessionRequest(
       return handleBranch(context, request);
     case '/internal/state':
       return handleState(context, request);
+    case '/internal/resign':
+      return handleResign(context, request);
     default:
       return jsonResponse({ error: 'unknown internal route' }, 404);
   }
@@ -174,6 +201,7 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
       });
     }
 
+    let failed = false;
     try {
       const outcome = await context.store.update<{ state: GameState; created: boolean }>(
         (current) => {
@@ -187,6 +215,7 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
             startFen: DEFAULT_POSITION,
             sessionId,
             createdAt: now,
+            updatedAt: now,
             branches: {
               main: {
                 branchId: 'main',
@@ -195,6 +224,7 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
                 moves: [],
                 lastDecisionId: null,
                 pendingTurn: null,
+                resignation: null,
               },
             },
             decisions: {},
@@ -211,6 +241,7 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
         try {
           state = await playOpeningMove(context, payload, request.signal, reservation);
         } catch (error: unknown) {
+          failed = true;
           // The game was written but the opening move failed. Remove it, so a
           // game the client never learns the identifier of is not left behind
           // in storage.
@@ -222,6 +253,9 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
       }
 
       const response = await buildCreateResponse(context, state, 'main');
+      // The game's idle horizon is armed as soon as it exists: a game
+      // nobody plays is exactly the game the cleanup policy is for.
+      await scheduleTurnAlarm(context, state);
       logEvent({
         event: 'game_created',
         requestId: payload.requestId,
@@ -230,11 +264,18 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
         provider: state.provider,
       });
       return jsonResponse(response);
+    } catch (error: unknown) {
+      failed = true;
+      throw error;
     } finally {
       // The reservation taken above belongs to the caller: release it once
       // the opening move is done, whether it succeeded or not.
-      if (reservation !== undefined) {
-        await releaseInference(context.env, sessionId);
+      const reservationId = reservation?.reservationId;
+      if (reservation !== undefined && reservationId !== undefined) {
+        await releaseGuardSlot(context.env, {
+          reservationId,
+          outcome: failed ? 'ambiguous' : 'post-dispatch',
+        });
       }
     }
   });
@@ -305,6 +346,7 @@ async function playOpeningMove(
           game,
           candidates: game.legalMoves(),
           movesBefore: [...branch.moves],
+          baseMoves: [...branch.moves],
           fenBefore: game.fen,
           position: game.decisionState(),
           humanMove: undefined,
@@ -352,8 +394,14 @@ async function playOpeningMove(
     if (branch === undefined) {
       return { next: undefined, result: undefined };
     }
+
+    // Retention runs on every write, so the state the game carries stays
+    // bounded whatever the client does. The opening move writes onto main,
+    // and main is its own protected line.
+    const commitAt = Date.now();
     const next: GameState = {
       ...current,
+      updatedAt: commitAt,
       branches: {
         ...current.branches,
         main: {
@@ -363,7 +411,10 @@ async function playOpeningMove(
           pendingTurn: null,
         },
       },
-      decisions: { ...current.decisions, [decision.id]: decision },
+      decisions: pruneDecisions(
+        { ...current.decisions, [decision.id]: decision },
+        { protectedBranchIds: new Set(['main']) },
+      ),
     };
     return { next, result: next };
   });
@@ -414,58 +465,40 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
     const fingerprint = moveFingerprint(payload.branchId, payload.move);
     const recordKey = idempotencyKeyFor(payload.branchId, payload.idempotencyKey);
 
-    // Publish this request's outcome before reserving anything, so that a
-    // duplicate arriving a moment later can wait for it instead of starting
-    // a second provider call.
-    //
-    // Only the first request for a key publishes: a duplicate must not
-    // overwrite the entry it is going to wait on.
-    let publish: (body: string | null) => void = () => undefined;
-    const published = new Promise<string | null>((resolve) => {
-      publish = resolve;
+    const join = context.inflight.join({
+      gameId: payload.gameId,
+      branchId: payload.branchId,
+      recordKey,
     });
-    const publishes = !inFlightResults.has(recordKey);
-    if (publishes) {
-      inFlightResults.set(recordKey, published);
-    }
+    const owned = join.kind === 'created' ? join.publication : null;
+    const joined = join.kind === 'joined' ? join.publication : null;
+
+    const recoveryEnabled = isRecoveryDispatchEnabled(context.env);
 
     try {
+      await maybeFault('before-reservation');
+
       const reservation = await context.store.update<
         | {
             readonly kind: 'reserved';
             readonly plan: ModelTurnPlan;
             readonly provider: ProviderId;
             readonly sessionId: string;
+            readonly recovery: boolean;
           }
         | { readonly kind: 'replay'; readonly body: string | null; readonly sessionId: string }
         | { readonly kind: 'wait'; readonly recordKey: string }
+        | { readonly kind: 'ambiguous' }
         | { readonly kind: 'error'; readonly error: GameError }
-      >((current) => {
+      >(async (current) => {
         if (current === undefined) {
           return {
             next: undefined,
             result: { kind: 'error', error: new GameError('not-found', 'No such game.') },
           };
         }
-        // The idempotency check comes **before** the authorisation check, and
-        // that order matters.
-        //
-        // A retry of a request — same key, same move, same session — is
-        // still the same request, and must be answered from the record rather
-        // than refused. Otherwise a client whose response was lost in transit
-        // would be locked out of a game it had already played, and the provider
-        // guarantee ("a completed duplicate must not trigger inference again")
-        // could not be honoured.
-        //
-        // The session identifier is part of the check. It comes from a
-        // verified token whose game and branch scope the route has already
-        // checked, so a captured key on its own cannot reach this code and
-        // cannot be used to harvest a live session token.
-        const outcome = decideIdempotency(
-          current.idempotency[recordKey],
-          fingerprint,
-          payload.sessionId,
-        );
+        const record = current.idempotency[recordKey];
+        const outcome = decideIdempotency(record, fingerprint, payload.sessionId);
         if (outcome.kind === 'completed') {
           return {
             next: undefined,
@@ -490,10 +523,89 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
           };
         }
 
+        // Ambiguous turn handling.
+        if (record?.turnState === 'ambiguous') {
+          const attempts = record.attempts ?? 1;
+          const canRecover = recoveryEnabled && attempts <= 1;
+          if (!canRecover) {
+            return { next: undefined, result: { kind: 'ambiguous' } };
+          }
+          const now = Date.now();
+          const branch = current.branches[payload.branchId];
+          if (branch === undefined) {
+            return {
+              next: undefined,
+              result: { kind: 'error', error: new GameError('not-found', 'No such branch.') },
+            };
+          }
+          // The move the ambiguous turn was made for. The turn never
+          // committed, so the branch's line does not carry it: the recovery
+          // has to put it back before the model is asked anything.
+          const humanMove = record.humanMove;
+          if (humanMove === undefined) {
+            // The record predates the recovery policy: without the move
+            // there is nothing to recover, and the client is told so.
+            return { next: undefined, result: { kind: 'ambiguous' } };
+          }
+          const recoveryRecord: IdempotencyRecord = {
+            ...record,
+            status: 'in-flight',
+            turnState: 'reserved',
+            dispatchAttempted: false,
+            attempts: attempts + 1,
+            leaseUntilAt: now + LEASE_MS,
+            startedAt: now,
+            turnId: record.turnId ?? crypto.randomUUID(),
+            reservation: record.reservation,
+          };
+          const nextBranch =
+            branch.pendingTurn === null
+              ? {
+                  ...branch,
+                  pendingTurn: { idempotencyKey: recordKey, fingerprint, startedAt: now },
+                }
+              : branch;
+          const game = buildGame(current.startFen, nextBranch.moves);
+          const replayed = game.move({
+            from: humanMove.from,
+            to: humanMove.to,
+            promotion: humanMove.promotion,
+          });
+          if (!replayed.ok) {
+            // The move is not legal on this line any more: the branch has
+            // moved on, so the stale turn is not recovered.
+            return { next: undefined, result: { kind: 'ambiguous' } };
+          }
+          const movesBefore = [...nextBranch.moves, toReplayMove(replayed.move)];
+          const plan: ModelTurnPlan = {
+            game,
+            candidates: game.legalMoves(),
+            movesBefore,
+            baseMoves: [...nextBranch.moves],
+            fenBefore: game.fen,
+            position: game.decisionState(),
+            humanMove: replayed.move,
+            finished: game.status.over,
+          };
+          await maybeFault('during-recovery-and-client-retry');
+          const next: GameState = {
+            ...current,
+            branches: { ...current.branches, [payload.branchId]: nextBranch },
+            idempotency: { ...current.idempotency, [recordKey]: recoveryRecord },
+          };
+          return {
+            next,
+            result: {
+              kind: 'reserved',
+              provider: current.provider,
+              sessionId: current.sessionId,
+              plan,
+              recovery: true,
+            },
+          };
+        }
+
         if (outcome.kind === 'in-flight') {
-          // The same request is already running. Wait for it and answer with
-          // its result, rather than starting a second provider call or
-          // refusing the client.
           return {
             next: undefined,
             result: { kind: 'wait', recordKey },
@@ -533,7 +645,9 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
         }
 
         const game = buildGame(current.startFen, branch.moves);
-        if (game.status.over) {
+        if (game.status.over || branch.resignation !== null) {
+          // A resigned branch is over even though the rules do not say so:
+          // the position still has legal moves, but the game is finished.
           return {
             next: undefined,
             result: {
@@ -558,9 +672,11 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
           };
         }
 
-        // When the human's move ends the game there is nothing for the model to
-        // decide, so no budget is spent and no provider is called.
         const finished = game.status.over;
+
+        if (exceedsPlyCap(branch.moves.length, finished)) {
+          throw plyCapError(branch.moves.length, finished);
+        }
 
         let budget = current.budget;
         if (!finished && isBillable(context, current.provider)) {
@@ -572,6 +688,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
         }
 
         const now = Date.now();
+        const turnId = crypto.randomUUID();
         const pending: IdempotencyRecord = {
           status: 'in-flight',
           fingerprint,
@@ -580,6 +697,20 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
           startedAt: now,
           response: null,
           statusCode: 200,
+          turnState: 'reserved',
+          turnId,
+          leaseUntilAt: now + LEASE_MS,
+          dispatchAttempted: false,
+          attempts: 1,
+          reservation: { reservationId: null, outcome: null },
+          // The move this turn is for. A turn that ends ambiguously is
+          // recovered by replaying it, and the branch's own line does not
+          // carry it until the turn commits.
+          humanMove: {
+            from: payload.move.from,
+            to: payload.move.to,
+            ...(payload.move.promotion === undefined ? {} : { promotion: payload.move.promotion }),
+          },
         };
 
         const next: GameState = {
@@ -605,20 +736,35 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
               game,
               candidates: game.legalMoves(),
               movesBefore: [...branch.moves, toReplayMove(human.move)],
+              baseMoves: [...branch.moves],
               fenBefore: game.fen,
               position: game.decisionState(),
               humanMove: human.move,
               finished,
             },
+            recovery: false,
           },
         };
       });
 
+      // The alarm is armed as soon as the turn is reserved: the sweep is
+      // what recovers a turn whose request never came back, so the alarm may
+      // not wait for a step that a fault can skip.
+      const stateAfterReserve = await context.store.read();
+      if (stateAfterReserve !== undefined) {
+        await scheduleTurnAlarm(context, stateAfterReserve);
+      }
+
+      await maybeFault('after-reservation');
+
       if (reservation.kind === 'error') {
         throw reservation.error;
       }
+      if (reservation.kind === 'ambiguous') {
+        throw turnAmbiguousError();
+      }
       if (reservation.kind === 'wait') {
-        const body = await awaitInFlightResult(reservation.recordKey);
+        const body = joined === null ? null : await context.inflight.awaitResult(joined);
         if (body === null) {
           throw new GameError(
             'conflict',
@@ -642,21 +788,57 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
       }
 
       const plan = reservation.plan;
-      const humanMove = plan.humanMove;
-      if (humanMove === undefined) {
-        throw new GameError('internal-error', 'The human move could not be reconstructed.');
+      if (reservation.recovery && plan.humanMove === undefined) {
+        // A recovered turn replays the move it was made for, so its plan
+        // always carries that move. A plan without one cannot be answered.
+        throw new GameError('internal-error', 'The recovered turn has no move to answer.');
       }
+      const humanMove = plan.humanMove;
 
-      // The session identifier is fixed for the life of the game, so the token
-      // minted below names the same session as every other token for this
-      // game. The token itself is re-minted on every response, so an active
-      // session stays alive while an abandoned one expires.
       const sessionId = reservation.sessionId;
 
       let turn: ModelTurn | undefined;
       let modelMove: PlayedMove | undefined;
+
+      let dispatched = false;
+      let guardReservationId: string | undefined;
       if (!plan.finished) {
         try {
+          await maybeFault('before-dispatch');
+          const g = await guardReservation(context, {
+            provider: reservation.provider,
+            sessionId,
+            requestId: payload.requestId,
+            credential: toResolvedCredential(payload.credential),
+          });
+          guardReservationId = g.reservationId;
+
+          await context.store.update((current) => {
+            if (current === undefined) {
+              return { next: undefined, result: undefined };
+            }
+            const rec = current.idempotency[recordKey];
+            if (rec?.status !== 'in-flight') {
+              return { next: undefined, result: undefined };
+            }
+            const nextRec: IdempotencyRecord = {
+              ...rec,
+              dispatchAttempted: true,
+              turnState: 'dispatched',
+              leaseUntilAt: rec.leaseUntilAt ?? Date.now() + LEASE_MS,
+              reservation: {
+                reservationId: guardReservationId ?? null,
+                outcome: null,
+              },
+            };
+            const next: GameState = {
+              ...current,
+              idempotency: { ...current.idempotency, [recordKey]: nextRec },
+            };
+            return { next, result: undefined };
+          });
+          dispatched = true;
+
           const performed = await performModelTurn(context, {
             provider: reservation.provider,
             plan,
@@ -664,11 +846,51 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
             signal: request.signal,
             credential: toResolvedCredential(payload.credential),
             sessionId,
+            reservation: g,
           });
           turn = performed.turn;
           modelMove = performed.move;
         } catch (error: unknown) {
-          await releaseReservation(context, payload.branchId, recordKey, fingerprint);
+          if (dispatched) {
+            // The provider may have been reached: the turn is ambiguous and
+            // is never retried on the server's initiative.
+            await markTurnAmbiguous(context, {
+              recordKey,
+              branchId: payload.branchId,
+              fingerprint,
+            });
+            if (guardReservationId !== undefined) {
+              await releaseGuardSlot(context.env, {
+                reservationId: guardReservationId,
+                outcome: 'ambiguous',
+              });
+            }
+          } else {
+            await context.store.update((current) => {
+              if (current === undefined) {
+                return { next: undefined, result: undefined };
+              }
+              const rec = current.idempotency[recordKey];
+              if (rec?.status === 'in-flight') {
+                const next: GameState = {
+                  ...current,
+                  idempotency: {
+                    ...current.idempotency,
+                    [recordKey]: { ...rec, turnState: 'failed-pre-dispatch' },
+                  },
+                };
+                return { next, result: undefined };
+              }
+              return { next: undefined, result: undefined };
+            });
+            if (guardReservationId !== undefined) {
+              await releaseGuardSlot(context.env, {
+                reservationId: guardReservationId,
+                outcome: 'pre-dispatch-failure',
+              });
+            }
+            await releaseReservation(context, payload.branchId, recordKey, fingerprint);
+          }
           throw error;
         }
       }
@@ -691,6 +913,18 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
       });
 
       const history = [...plan.game.history()];
+      let resolvedHumanMove: PlayedMove;
+      if (humanMove !== undefined) {
+        resolvedHumanMove = humanMove;
+      } else if (history.length > 0) {
+        const last = history[history.length - 1];
+        if (last === undefined) {
+          throw new GameError('internal-error', 'The human move could not be reconstructed.');
+        }
+        resolvedHumanMove = last;
+      } else {
+        throw new GameError('internal-error', 'The human move could not be reconstructed.');
+      }
       const response: MoveResponse = {
         contractVersion: CONTRACT_VERSION,
         gameId: payload.gameId,
@@ -701,7 +935,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
         turn: plan.game.turn,
         history,
         legalMoves: plan.game.legalMoves(),
-        humanMove,
+        humanMove: resolvedHumanMove,
         modelMove: modelMove ?? null,
         decision: decision === undefined ? null : buildDecisionSummary(decision),
         alternatives: (turn?.alternatives ?? []).map((alternative) => ({ ...alternative })),
@@ -711,57 +945,119 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
 
       const body = JSON.stringify(response);
 
-      // The commit is a compare-and-swap. If it does not land — because the
-      // record was taken over or the branch vanished while the provider was
-      // answering — the move has *not* been applied, and the caller must be
-      // told so. Reporting success for a move that was never recorded would
-      // leave the browser and the server disagreeing about the position, and
-      // would wedge the branch behind a pending turn that nobody clears.
-      const committed = await context.store.update<boolean>((current) => {
-        if (current === undefined) {
-          return { next: undefined, result: false };
-        }
-        const record = current.idempotency[recordKey];
-        const recordIsOurs = record?.status === 'in-flight' && record.fingerprint === fingerprint;
-        if (!recordIsOurs) {
-          return { next: undefined, result: false };
-        }
-        const branch = current.branches[payload.branchId];
-        if (branch === undefined) {
-          return { next: undefined, result: false };
-        }
-        const next: GameState = {
-          ...current,
-          branches: {
-            ...current.branches,
-            [payload.branchId]: {
-              ...branch,
-              moves:
-                modelMove === undefined
-                  ? [...plan.movesBefore]
-                  : [...plan.movesBefore, toReplayMove(modelMove)],
-              lastDecisionId: decision?.id ?? branch.lastDecisionId,
-              pendingTurn: null,
+      let committed = false;
+      try {
+        await maybeFault('after-response-before-commit');
+
+        committed = await context.store.update<boolean>((current) => {
+          if (current === undefined) {
+            return { next: undefined, result: false };
+          }
+          const rec = current.idempotency[recordKey];
+          const recordIsOurs = rec?.status === 'in-flight' && rec.fingerprint === fingerprint;
+          if (!recordIsOurs) {
+            return { next: undefined, result: false };
+          }
+          const branch = current.branches[payload.branchId];
+          if (branch === undefined) {
+            return { next: undefined, result: false };
+          }
+          // The turn may only commit against the line it was planned on. A
+          // newer committed turn must never be overwritten by a stale one,
+          // so the branch's line is the second half of the comparison.
+          if (!sameLine(branch.moves, plan.baseMoves)) {
+            return { next: undefined, result: false };
+          }
+          const next: GameState = {
+            ...current,
+            updatedAt: Date.now(),
+            branches: {
+              ...current.branches,
+              [payload.branchId]: {
+                ...branch,
+                moves:
+                  modelMove === undefined
+                    ? [...plan.movesBefore]
+                    : [...plan.movesBefore, toReplayMove(modelMove)],
+                lastDecisionId: decision?.id ?? branch.lastDecisionId,
+                pendingTurn: null,
+              },
             },
-          },
-          decisions:
-            decision === undefined
-              ? current.decisions
-              : { ...current.decisions, [decision.id]: decision },
-          idempotency: {
-            ...current.idempotency,
-            [recordKey]: { ...record, status: 'completed', response: body },
-          },
-        };
-        return { next, result: true };
-      });
+            decisions:
+              decision === undefined
+                ? pruneDecisions(current.decisions, {
+                    protectedBranchIds: new Set([payload.branchId, 'main']),
+                  })
+                : pruneDecisions(
+                    { ...current.decisions, [decision.id]: decision },
+                    { protectedBranchIds: new Set([payload.branchId, 'main']) },
+                  ),
+            idempotency: pruneIdempotency(
+              {
+                ...current.idempotency,
+                [recordKey]: {
+                  ...rec,
+                  status: 'completed',
+                  response: body,
+                  turnState: 'committed',
+                },
+              },
+              { now: Date.now() },
+            ),
+          };
+          return { next, result: true };
+        });
+      } catch (error: unknown) {
+        // Fault or storage failure after the response was built: the move was
+        // never committed, and the provider may have answered, so the turn is
+        // ambiguous.
+        await markTurnAmbiguous(context, {
+          recordKey,
+          branchId: payload.branchId,
+          fingerprint,
+        });
+        if (guardReservationId !== undefined) {
+          await releaseGuardSlot(context.env, {
+            reservationId: guardReservationId,
+            outcome: 'ambiguous',
+          });
+        }
+        throw error;
+      }
 
       if (!committed) {
+        // The turn lost its compare-and-swap: another turn committed on this
+        // branch first. The newer turn is kept, and this one is ambiguous.
+        await markTurnAmbiguous(context, {
+          recordKey,
+          branchId: payload.branchId,
+          fingerprint,
+        });
+        if (guardReservationId !== undefined) {
+          await releaseGuardSlot(context.env, {
+            reservationId: guardReservationId,
+            outcome: 'ambiguous',
+          });
+        }
         throw new GameError(
           'conflict',
           'The game changed while the model was deciding. Please try that move again.',
         );
       }
+
+      if (guardReservationId !== undefined) {
+        await releaseGuardSlot(context.env, {
+          reservationId: guardReservationId,
+          outcome: 'post-dispatch',
+        });
+      }
+
+      const stateAfterCommit = await context.store.read();
+      if (stateAfterCommit !== undefined) {
+        await scheduleTurnAlarm(context, stateAfterCommit);
+      }
+
+      await maybeFault('after-commit-before-response');
 
       if (decision !== undefined) {
         logEvent({
@@ -777,13 +1073,10 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
         });
       }
 
-      publish(body);
+      owned?.publish(body);
       return jsonBody(body);
     } finally {
-      if (publishes) {
-        inFlightResults.delete(recordKey);
-        publish(null);
-      }
+      owned?.release();
     }
   });
 }
@@ -797,259 +1090,340 @@ async function handleBranch(context: GameSessionContext, request: Request): Prom
     const fingerprint = branchFingerprint(payload.branchId, payload.moveId);
     const recordKey = idempotencyKeyFor(payload.branchId, payload.idempotencyKey);
 
-    // The new branch's identifier and token are minted before the
-    // transaction, so that the whole branch — identifier, token and stored
-    // response — is decided in one atomic step.
+    // The in-flight registry is joined **before** the transaction, exactly as
+    // the move path does it.
     //
-    // The token names the **same session** as the one that asked for the
-    // branch. The session identifier is fixed for the life of a game, and
-    // the token is scoped to a branch — so the branch's token opens the
-    // branch, and the token the client already holds still opens the
-    // mainline. Both timelines stay reachable.
-    const branchId = newBranchId();
-    const sessionToken = await context.tokens.mint({
+    // Two identical branch requests can arrive at the same moment — a
+    // double-clicked "play this instead" button, or a retry of a request
+    // whose answer was lost in transit — and the second one must *wait* for
+    // the first one's result and be answered with it. Refusing it with a
+    // conflict would be wrong twice over: the client asked for a branch that
+    // exists, and the branch must not be created twice.
+    //
+    // The registry is namespaced by game identity, so two games are never
+    // joined together; and the key carries the branch as well as the record
+    // key, so two branches of the same game never see each other's result
+    // either.
+    const join = context.inflight.join({
       gameId: payload.gameId,
-      branchId,
-      sessionId: payload.sessionId,
+      branchId: payload.branchId,
+      recordKey,
     });
+    const owned = join.kind === 'created' ? join.publication : null;
+    const joined = join.kind === 'joined' ? join.publication : null;
 
-    const outcome = await context.store.update<
-      | { readonly kind: 'created'; readonly state: GameState; readonly decision: DecisionRecord }
-      | { readonly kind: 'replay'; readonly body: string | null; readonly sessionId: string }
-      | { readonly kind: 'error'; readonly error: GameError }
-    >((current) => {
-      if (current === undefined) {
-        return {
-          next: undefined,
-          result: { kind: 'error', error: new GameError('not-found', 'No such game.') },
+    try {
+      // The new branch's identifier is minted before the transaction, so that
+      // the branch and the record that describes it are decided together.
+      //
+      // The *token* is minted after the transaction, once the branch is known
+      // to exist. It names the **same session** as the one that asked for the
+      // branch: the session identifier is fixed for the life of a game, and
+      // the token is scoped to a branch — so the branch's token opens the
+      // branch, and the token the client already holds still opens the
+      // mainline. Both timelines stay reachable.
+      const branchId = newBranchId();
+
+      const outcome = await context.store.update<
+        | { readonly kind: 'created'; readonly state: GameState; readonly decision: DecisionRecord }
+        | { readonly kind: 'replay'; readonly body: string | null; readonly sessionId: string }
+        | { readonly kind: 'wait' }
+        | { readonly kind: 'error'; readonly error: GameError }
+      >((current) => {
+        if (current === undefined) {
+          return {
+            next: undefined,
+            result: { kind: 'error', error: new GameError('not-found', 'No such game.') },
+          };
+        }
+
+        // As in the move handler: the idempotency check comes first, so that a
+        // retry of a completed branch request is answered from the record
+        // rather than refused for carrying a superseded token.
+        const idempotency = decideIdempotency(
+          current.idempotency[recordKey],
+          fingerprint,
+          payload.sessionId,
+        );
+        if (idempotency.kind === 'completed') {
+          return {
+            next: undefined,
+            result: { kind: 'replay', body: idempotency.response, sessionId: current.sessionId },
+          };
+        }
+
+        const access = checkGameAccess(current, payload.gameId, payload.sessionId);
+        if (access !== undefined) {
+          return { next: undefined, result: { kind: 'error', error: access } };
+        }
+
+        if (wouldExceedBranchCap(current)) {
+          return {
+            next: undefined,
+            result: { kind: 'error', error: branchCapError(branchCount(current)) },
+          };
+        }
+
+        if (idempotency.kind === 'in-flight') {
+          // The same request is already running. The caller waits for its
+          // result instead of starting a second branch.
+          return { next: undefined, result: { kind: 'wait' } };
+        }
+
+        if (idempotency.kind === 'conflict') {
+          // The key was used for a different move. Replaying the first
+          // request's answer would be a lie, so the request is refused.
+          return {
+            next: undefined,
+            result: {
+              kind: 'error',
+              error: new GameError(
+                'conflict',
+                'That idempotency key was already used for a different branch.',
+              ),
+            },
+          };
+        }
+
+        const branch = current.branches[payload.branchId];
+        if (branch === undefined) {
+          return {
+            next: undefined,
+            result: { kind: 'error', error: new GameError('not-found', 'No such branch.') },
+          };
+        }
+        if (branch.pendingTurn !== null) {
+          return {
+            next: undefined,
+            result: {
+              kind: 'error',
+              error: new GameError(
+                'conflict',
+                'Another move is already being applied to this branch.',
+              ),
+            },
+          };
+        }
+
+        if (branch.resignation !== null) {
+          // The branch has been resigned: the game on it is over, and there is
+          // nothing left to fork.
+          return {
+            next: undefined,
+            result: {
+              kind: 'error',
+              error: new GameError('game-over', 'The game is already over.'),
+            },
+          };
+        }
+
+        if (branch.lastDecisionId === null) {
+          return {
+            next: undefined,
+            result: {
+              kind: 'error',
+              error: new GameError(
+                'invalid-provider-selection',
+                'There is no decision on this branch to branch from.',
+                { status: 422 },
+              ),
+            },
+          };
+        }
+        const decision = current.decisions[branch.lastDecisionId];
+        if (decision === undefined) {
+          return {
+            next: undefined,
+            result: {
+              kind: 'error',
+              error: new GameError(
+                'invalid-provider-selection',
+                'There is no decision on this branch to branch from.',
+                { status: 422 },
+              ),
+            },
+          };
+        }
+
+        // The alternative must be one the model actually considered.
+        const considered = decision.alternatives.some(
+          (alternative) => alternative.id === payload.moveId,
+        );
+        if (!considered) {
+          return {
+            next: undefined,
+            result: {
+              kind: 'error',
+              error: new GameError(
+                'invalid-provider-selection',
+                'That move was not one of the alternatives the model considered.',
+                { status: 422 },
+              ),
+            },
+          };
+        }
+
+        // The new line is the line before the model's last move, plus the
+        // chosen alternative. Replaying it rebuilds the repetition state for
+        // this line alone.
+        const game = buildGame(current.startFen, decision.movesBefore);
+        const played = game.moveById(payload.moveId);
+        if (!played.ok) {
+          return {
+            next: undefined,
+            result: {
+              kind: 'error',
+              error: new GameError(
+                'invalid-provider-selection',
+                'That move was not one of the alternatives the model considered.',
+                { status: 422 },
+              ),
+            },
+          };
+        }
+
+        const moves: readonly ReplayMove[] = [...decision.movesBefore, toReplayMove(played.move)];
+        const forked: BranchState = {
+          branchId,
+          parentBranchId: payload.branchId,
+          parentDecisionId: decision.id,
+          moves,
+          lastDecisionId: null,
+          pendingTurn: null,
+          resignation: null,
         };
-      }
 
-      // As in the move handler: the idempotency check comes first, so that a
-      // retry of a completed branch request is answered from the record
-      // rather than refused for carrying a superseded token.
-      const idempotency = decideIdempotency(
-        current.idempotency[recordKey],
-        fingerprint,
-        payload.sessionId,
-      );
-      if (idempotency.kind === 'completed') {
-        return {
-          next: undefined,
-          result: { kind: 'replay', body: idempotency.response, sessionId: current.sessionId },
-        };
-      }
-
-      const access = checkGameAccess(current, payload.gameId, payload.sessionId);
-      if (access !== undefined) {
-        return { next: undefined, result: { kind: 'error', error: access } };
-      }
-
-      if (idempotency.kind === 'in-flight' || idempotency.kind === 'conflict') {
-        return {
-          next: undefined,
-          result: {
-            kind: 'error',
-            error: new GameError(
-              'conflict',
-              'That idempotency key was already used for a different branch.',
-            ),
+        const next: GameState = {
+          ...current,
+          updatedAt: Date.now(),
+          branches: { ...current.branches, [branchId]: forked },
+          idempotency: {
+            ...current.idempotency,
+            [recordKey]: {
+              status: 'in-flight',
+              fingerprint,
+              branchId: payload.branchId,
+              sessionId: payload.sessionId,
+              startedAt: Date.now(),
+              response: null,
+              statusCode: 200,
+            },
           },
         };
+
+        return { next, result: { kind: 'created', state: next, decision } };
+      });
+
+      if (outcome.kind === 'error') {
+        throw outcome.error;
+      }
+      if (outcome.kind === 'replay') {
+        if (outcome.body === null) {
+          throw new GameError('internal-error', 'The stored response could not be replayed.');
+        }
+        return jsonBody(
+          await reissueWithCurrentToken(outcome.body, context, payload.gameId, outcome.sessionId),
+        );
+      }
+      if (outcome.kind === 'wait') {
+        // An identical request is already running. Its result is the answer to
+        // this one too, so the caller waits for it rather than being refused.
+        const body = joined === null ? null : await context.inflight.awaitResult(joined);
+        if (body === null) {
+          throw new GameError(
+            'conflict',
+            'That request is already being processed. Please try again.',
+          );
+        }
+        return jsonBody(body);
       }
 
-      const branch = current.branches[payload.branchId];
-      if (branch === undefined) {
-        return {
-          next: undefined,
-          result: { kind: 'error', error: new GameError('not-found', 'No such branch.') },
-        };
-      }
-      if (branch.pendingTurn !== null) {
-        return {
-          next: undefined,
-          result: {
-            kind: 'error',
-            error: new GameError(
-              'conflict',
-              'Another move is already being applied to this branch.',
-            ),
-          },
-        };
-      }
+      // This request owns the branch: it is the one that created it, and the
+      // one that publishes the result the duplicates are waiting for.
+      await maybeFault('after-branch-reservation');
 
-      if (branch.lastDecisionId === null) {
-        return {
-          next: undefined,
-          result: {
-            kind: 'error',
-            error: new GameError(
-              'invalid-provider-selection',
-              'There is no decision on this branch to branch from.',
-              { status: 422 },
-            ),
-          },
-        };
-      }
-      const decision = current.decisions[branch.lastDecisionId];
-      if (decision === undefined) {
-        return {
-          next: undefined,
-          result: {
-            kind: 'error',
-            error: new GameError(
-              'invalid-provider-selection',
-              'There is no decision on this branch to branch from.',
-              { status: 422 },
-            ),
-          },
-        };
-      }
-
-      // The alternative must be one the model actually considered.
-      const considered = decision.alternatives.some(
-        (alternative) => alternative.id === payload.moveId,
-      );
-      if (!considered) {
-        return {
-          next: undefined,
-          result: {
-            kind: 'error',
-            error: new GameError(
-              'invalid-provider-selection',
-              'That move was not one of the alternatives the model considered.',
-              { status: 422 },
-            ),
-          },
-        };
-      }
-
-      // The new line is the line before the model's last move, plus the
-      // chosen alternative. Replaying it rebuilds the repetition state for
-      // this line alone.
-      const game = buildGame(current.startFen, decision.movesBefore);
-      const played = game.moveById(payload.moveId);
-      if (!played.ok) {
-        return {
-          next: undefined,
-          result: {
-            kind: 'error',
-            error: new GameError(
-              'invalid-provider-selection',
-              'That move was not one of the alternatives the model considered.',
-              { status: 422 },
-            ),
-          },
-        };
-      }
-
-      const moves: readonly ReplayMove[] = [...decision.movesBefore, toReplayMove(played.move)];
-      const forked: BranchState = {
+      const sessionToken = await context.tokens.mint({
+        gameId: payload.gameId,
         branchId,
-        parentBranchId: payload.branchId,
-        parentDecisionId: decision.id,
-        moves,
-        lastDecisionId: null,
-        pendingTurn: null,
+        sessionId: payload.sessionId,
+      });
+
+      const forkedMoves = outcome.state.branches[branchId]?.moves ?? [];
+      const game = buildGame(outcome.state.startFen, forkedMoves);
+      const history = [...game.history()];
+      const lastMove = history[history.length - 1];
+      if (lastMove === undefined) {
+        throw new GameError('internal-error', 'The branch could not be read back.');
+      }
+
+      const response: BranchResponse = {
+        contractVersion: CONTRACT_VERSION,
+        gameId: payload.gameId,
+        branchId,
+        sessionToken,
+        ply: history.length,
+        fen: game.fen,
+        turn: game.turn,
+        history,
+        legalMoves: game.legalMoves(),
+        humanMove: lastMove,
+        modelMove: null,
+        decision: buildDecisionSummary(outcome.decision),
+        alternatives: outcome.decision.alternatives.map((alternative) => ({ ...alternative })),
+        status: game.status,
+        timing: { decisionMs: 0, totalMs: Date.now() - startedAt },
       };
 
-      const next: GameState = {
-        ...current,
-        branches: { ...current.branches, [branchId]: forked },
-        idempotency: {
-          ...current.idempotency,
-          [recordKey]: {
-            status: 'in-flight',
-            fingerprint,
-            branchId: payload.branchId,
-            sessionId: payload.sessionId,
-            startedAt: Date.now(),
-            response: null,
-            statusCode: 200,
-          },
-        },
-      };
+      const body = JSON.stringify(response);
 
-      return { next, result: { kind: 'created', state: next, decision } };
-    });
+      const committed = await context.store.update<boolean>((current) => {
+        if (current === undefined) {
+          return { next: undefined, result: false };
+        }
+        const record = current.idempotency[recordKey];
+        const recordIsOurs = record?.status === 'in-flight' && record.fingerprint === fingerprint;
+        if (!recordIsOurs) {
+          return { next: undefined, result: false };
+        }
+        const next: GameState = {
+          ...current,
+          updatedAt: Date.now(),
+          idempotency: pruneIdempotency(
+            {
+              ...current.idempotency,
+              [recordKey]: { ...record, status: 'completed', response: body },
+            },
+            { now: Date.now() },
+          ),
+        };
+        return { next, result: true };
+      });
 
-    if (outcome.kind === 'error') {
-      throw outcome.error;
-    }
-    if (outcome.kind === 'replay') {
-      if (outcome.body === null) {
-        throw new GameError('internal-error', 'The stored response could not be replayed.');
+      if (!committed) {
+        throw new GameError(
+          'conflict',
+          'The game changed while the branch was being created. Please try again.',
+        );
       }
-      return jsonBody(
-        await reissueWithCurrentToken(outcome.body, context, payload.gameId, outcome.sessionId),
-      );
+
+      logEvent({
+        event: 'branch_created',
+        requestId: payload.requestId,
+        gameId: payload.gameId,
+        branchId,
+        provider: outcome.decision.provider,
+        model: outcome.decision.model,
+        selectedId: payload.moveId,
+      });
+
+      // The duplicates that joined this request are waiting for exactly this
+      // body: it names the branch that was created and the token that opens it.
+      owned?.publish(body);
+
+      return jsonBody(body);
+    } finally {
+      owned?.release();
     }
-
-    const forkedMoves = outcome.state.branches[branchId]?.moves ?? [];
-    const game = buildGame(outcome.state.startFen, forkedMoves);
-    const history = [...game.history()];
-    const lastMove = history[history.length - 1];
-    if (lastMove === undefined) {
-      throw new GameError('internal-error', 'The branch could not be read back.');
-    }
-
-    const response: BranchResponse = {
-      contractVersion: CONTRACT_VERSION,
-      gameId: payload.gameId,
-      branchId,
-      sessionToken,
-      ply: history.length,
-      fen: game.fen,
-      turn: game.turn,
-      history,
-      legalMoves: game.legalMoves(),
-      humanMove: lastMove,
-      modelMove: null,
-      decision: buildDecisionSummary(outcome.decision),
-      alternatives: outcome.decision.alternatives.map((alternative) => ({ ...alternative })),
-      status: game.status,
-      timing: { decisionMs: 0, totalMs: Date.now() - startedAt },
-    };
-
-    const body = JSON.stringify(response);
-
-    const committed = await context.store.update<boolean>((current) => {
-      if (current === undefined) {
-        return { next: undefined, result: false };
-      }
-      const record = current.idempotency[recordKey];
-      const recordIsOurs = record?.status === 'in-flight' && record.fingerprint === fingerprint;
-      if (!recordIsOurs) {
-        return { next: undefined, result: false };
-      }
-      const next: GameState = {
-        ...current,
-        idempotency: {
-          ...current.idempotency,
-          [recordKey]: { ...record, status: 'completed', response: body },
-        },
-      };
-      return { next, result: true };
-    });
-
-    if (!committed) {
-      throw new GameError(
-        'conflict',
-        'The game changed while the branch was being created. Please try again.',
-      );
-    }
-
-    logEvent({
-      event: 'branch_created',
-      requestId: payload.requestId,
-      gameId: payload.gameId,
-      branchId,
-      provider: outcome.decision.provider,
-      model: outcome.decision.model,
-      selectedId: payload.moveId,
-    });
-
-    return jsonBody(body);
   });
 }
 
@@ -1089,8 +1463,137 @@ async function handleState(context: GameSessionContext, request: Request): Promi
       turn: game.turn,
       history,
       legalMoves: game.legalMoves(),
-      status: game.status,
+      status: branchStatus(state, branch),
     };
+    return jsonResponse(response);
+  });
+}
+
+// ── Resignation ────────────────────────────────────────────────────────────
+
+/**
+ * Ends the game because the human gave up.
+ *
+ * A resignation is a state change and nothing else. It calls no provider, it
+ * reserves no inference-guard slot and it spends none of the deployment's
+ * paid budget: there is no model to consult and no inference to pay for.
+ *
+ * What it does is record, in the authoritative state, that the branch is over
+ * and who won — so that the status every client reads, the move history and
+ * the PGN export all agree about how the game ended.
+ */
+async function handleResign(context: GameSessionContext, request: Request): Promise<Response> {
+  const payload = await parseInternal(resignPayloadSchema, request);
+  return respondWith(payload.requestId, async () => {
+    const outcome = await context.store.update<
+      | { readonly kind: 'resigned'; readonly state: GameState; readonly branch: BranchState }
+      | { readonly kind: 'error'; readonly error: GameError }
+    >((current) => {
+      if (current === undefined) {
+        return {
+          next: undefined,
+          result: { kind: 'error', error: new GameError('not-found', 'No such game.') },
+        };
+      }
+
+      const access = checkGameAccess(current, payload.gameId, payload.sessionId);
+      if (access !== undefined) {
+        return { next: undefined, result: { kind: 'error', error: access } };
+      }
+
+      const branch = current.branches[payload.branchId];
+      if (branch === undefined) {
+        return {
+          next: undefined,
+          result: { kind: 'error', error: new GameError('not-found', 'No such branch.') },
+        };
+      }
+      if (branch.pendingTurn !== null) {
+        // A turn is being applied to this branch right now. Resigning now
+        // would race the turn's commit, so the request is refused and the
+        // player may resign again once the turn has landed.
+        return {
+          next: undefined,
+          result: {
+            kind: 'error',
+            error: new GameError(
+              'conflict',
+              'Another move is already being applied to this branch.',
+            ),
+          },
+        };
+      }
+
+      const game = buildGame(current.startFen, branch.moves);
+      if (game.status.over || branch.resignation !== null) {
+        // The rules ended the game, or the game was already resigned. Either
+        // way there is nothing left to resign.
+        return {
+          next: undefined,
+          result: {
+            kind: 'error',
+            error: new GameError('game-over', 'The game is already over.'),
+          },
+        };
+      }
+
+      // The human resigns and the model wins. The colour is the game's own:
+      // the human plays one colour for the whole game, on every branch.
+      const winner = oppositeColor(current.humanColor);
+      const now = Date.now();
+      const resigned: BranchState = {
+        ...branch,
+        resignation: { resignedBy: current.humanColor, winner, recordedAt: now },
+      };
+      const next: GameState = {
+        ...current,
+        updatedAt: now,
+        branches: { ...current.branches, [payload.branchId]: resigned },
+      };
+      return { next, result: { kind: 'resigned', state: next, branch: resigned } };
+    });
+
+    if (outcome.kind === 'error') {
+      throw outcome.error;
+    }
+
+    const state = outcome.state;
+    const branch = outcome.branch;
+    const game = buildGame(state.startFen, branch.moves);
+    const history = [...game.history()];
+
+    // The resignation is activity, so the game's own idle horizon moves with
+    // it: the game must not be swept before its time is up.
+    await scheduleTurnAlarm(context, state);
+
+    // A resignation is a state change, so the token rotates exactly as it
+    // does after a move.
+    const sessionToken = await context.tokens.mint({
+      gameId: state.gameId,
+      branchId: branch.branchId,
+      sessionId: state.sessionId,
+    });
+
+    const response: GameStateResponse = {
+      contractVersion: CONTRACT_VERSION,
+      gameId: state.gameId,
+      branchId: branch.branchId,
+      sessionToken,
+      ply: history.length,
+      fen: game.fen,
+      turn: game.turn,
+      history,
+      legalMoves: game.legalMoves(),
+      status: branchStatus(state, branch),
+    };
+
+    logEvent({
+      event: 'game_resigned',
+      requestId: payload.requestId,
+      gameId: state.gameId,
+      branchId: branch.branchId,
+    });
+
     return jsonResponse(response);
   });
 }
@@ -1104,46 +1607,6 @@ async function handleState(context: GameSessionContext, request: Request): Promi
  * guessed; comparing it with the stored one stops a token minted for a
  * different session from acting here.
  */
-/**
- * Results of requests that are still running, shared inside one Durable
- * Object isolate.
- *
- * Two identical requests can arrive at the same moment. The Durable
- * Object's input gate is **not** held while a request is waiting on the
- * provider, so the second request really does arrive while the first is
- * still running. It must not start a second provider call, and it should
- * still be answered with the same result the first one will produce — not
- * with a bare "try again".
- *
- * The first request publishes its outcome here before it reserves anything,
- * so a duplicate can find it and wait for it. The map is keyed by the
- * idempotency record key, which already carries the branch.
- */
-const inFlightResults = new Map<string, Promise<string | null>>();
-
-/**
- * Wait for an in-flight request to finish and return its body.
- *
- * Returns `null` when the first request failed, or when it could not be
- * found — in which case the caller answers with a conflict.
- */
-async function awaitInFlightResult(recordKey: string, timeoutMs = 15_000): Promise<string | null> {
-  const pending = inFlightResults.get(recordKey);
-  if (pending === undefined) {
-    return null;
-  }
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const expiry = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), timeoutMs);
-  });
-  try {
-    return await Promise.race([pending, expiry]);
-  } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-    }
-  }
-}
 
 /**
  * Re-issue a stored response with a current session token.
@@ -1247,16 +1710,20 @@ async function performModelTurn(
   // reservation is released in a `finally`, so a provider timeout, an abort
   // or a thrown error still gives the concurrency slot back.
   const ownsReservation = options.reservation === undefined;
+  let reservationId: string | undefined = options.reservation?.reservationId ?? undefined;
   if (ownsReservation) {
-    await guardReservation(context, {
+    const reservation = await guardReservation(context, {
       provider: options.provider,
       sessionId: options.sessionId,
       requestId: options.requestId,
       credential: options.credential,
     });
+    reservationId = reservation.reservationId;
   }
 
+  let failed = false;
   try {
+    await maybeFault('during-dispatch');
     const turn = await runModelTurn({
       registry: context.registry,
       provider: options.provider,
@@ -1278,9 +1745,15 @@ async function performModelTurn(
       );
     }
     return { turn, move: outcome.move };
+  } catch (error: unknown) {
+    failed = true;
+    throw error;
   } finally {
-    if (ownsReservation) {
-      await releaseInference(context.env, options.sessionId);
+    if (ownsReservation && reservationId !== undefined) {
+      await releaseGuardSlot(context.env, {
+        reservationId,
+        outcome: failed ? 'ambiguous' : 'post-dispatch',
+      });
     }
   }
 }
@@ -1366,6 +1839,8 @@ function buildDecisionRecord(options: {
     latencyMs: options.turn.latencyMs,
     inputTokens: options.turn.inputTokens,
     ply: options.plan.movesBefore.length,
+    recordedAt: Date.now(),
+    compacted: false,
   };
 }
 
@@ -1404,6 +1879,136 @@ async function releaseReservation(
     }
     return { next: { ...current, idempotency, branches }, result: undefined };
   });
+}
+
+/**
+ * Marks a turn as ambiguous and frees its branch.
+ *
+ * The turn is over as far as the server knows: the provider may or may not
+ * have answered, and the server will not retry it — a request that may have
+ * been billed is never silently retried. The idempotency record stays, so a
+ * duplicate of the same request is answered with the ambiguity rather than
+ * with a second provider call.
+ *
+ * The branch is freed as well. A branch that stayed locked would strand the
+ * game: the client could neither retry the turn nor play on.
+ */
+async function markTurnAmbiguous(
+  context: GameSessionContext,
+  options: {
+    readonly recordKey: string;
+    readonly branchId: string;
+    readonly fingerprint: string;
+  },
+): Promise<void> {
+  await context.store.update((current) => {
+    if (current === undefined) {
+      return { next: undefined, result: undefined };
+    }
+    const rec = current.idempotency[options.recordKey];
+    if (rec?.status !== 'in-flight') {
+      return { next: undefined, result: undefined };
+    }
+    const branches = { ...current.branches };
+    const branch = branches[options.branchId];
+    if (branch !== undefined && branch.pendingTurn?.fingerprint === options.fingerprint) {
+      branches[options.branchId] = { ...branch, pendingTurn: null };
+    }
+    const next: GameState = {
+      ...current,
+      branches,
+      idempotency: {
+        ...current.idempotency,
+        [options.recordKey]: { ...rec, turnState: 'ambiguous', dispatchAttempted: true },
+      },
+    };
+    return { next, result: undefined };
+  });
+}
+
+/**
+ * Releases an inference-guard slot.
+ *
+ * The release is idempotent by reservation id, so a transient failure can be
+ * retried safely — and the retry is what keeps a failed release from leaking
+ * the deployment's capacity (and its budget, when the turn never reached the
+ * provider).
+ *
+ * A release that still fails does not fail the request it belongs to: the
+ * guard reclaims an unreleased reservation when its lease expires, and the
+ * failure is logged rather than hidden.
+ */
+export async function releaseGuardSlot(
+  env: WorkerEnv,
+  options: { readonly reservationId: string; readonly outcome: GuardReleaseOutcome },
+): Promise<void> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await maybeFault('during-guard-release');
+      await releaseInferenceSlot(env, options);
+      return;
+    } catch (error: unknown) {
+      if (attempt === 2) {
+        logEvent({
+          event: 'error',
+          outcome: 'guard_release_failed',
+          detail: error instanceof Error ? error.name : 'unknown',
+        });
+      }
+    }
+  }
+}
+
+/** Whether two lines of play are the same line. */
+function sameLine(left: readonly ReplayMove[], right: readonly ReplayMove[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  return left.every((move, index) => {
+    const other = right[index];
+    return other?.from === move.from && other.to === move.to && other.promotion === move.promotion;
+  });
+}
+
+/** Whether recovery dispatch is enabled. */
+function isRecoveryDispatchEnabled(env: WorkerEnv): boolean {
+  const raw = (env as WorkerEnv & { RECOVERY_DISPATCH_ENABLED?: string }).RECOVERY_DISPATCH_ENABLED;
+  return (
+    String(raw ?? '')
+      .trim()
+      .toLowerCase() === 'true' || String(raw ?? '').trim() === '1'
+  );
+}
+
+/**
+ * Arms the Durable Object's alarm.
+ *
+ * Two things can need the alarm: the game's own idle horizon (the expired
+ * game sweep) and the lease of an in-flight turn (the turn sweep). The alarm
+ * is armed for the earlier of the two, and the game's horizon is armed even
+ * when no turn is in flight — otherwise a game nobody plays would never be
+ * swept, which is exactly the game the cleanup policy exists for.
+ */
+async function scheduleTurnAlarm(context: GameSessionContext, state: GameState): Promise<void> {
+  const leases = Object.values(state.idempotency)
+    .filter(
+      (r): r is IdempotencyRecord & { readonly leaseUntilAt: number } =>
+        r.status === 'in-flight' && r.leaseUntilAt !== undefined,
+    )
+    .map((r) => r.leaseUntilAt);
+  const policy = readGameCleanupPolicy(context.env);
+  const gameHorizon = policy.enabled ? nextAlarmAt(state, policy.ttlMs) : null;
+  const leaseHorizon = leases.length > 0 ? Math.min(...leases) : null;
+  const when =
+    gameHorizon === null
+      ? leaseHorizon
+      : leaseHorizon === null
+        ? gameHorizon
+        : Math.min(gameHorizon, leaseHorizon);
+  if (when === null) {
+    return;
+  }
+  await context.scheduleAlarm?.(when);
 }
 
 /** Parses an internal payload, failing as a bad request if it is wrong. */

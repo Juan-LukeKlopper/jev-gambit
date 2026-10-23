@@ -14,8 +14,10 @@ import {
   parseRequestBody,
   readRequestBody,
   verifySession,
+  withNoStore,
   type AppServices,
 } from './context.js';
+import { releaseCreateGame } from '../security/create-game-limiter.js';
 
 /** `POST /api/move` */
 export async function moveRoute(
@@ -39,5 +41,20 @@ export async function moveRoute(
     ...(parsed.credential === undefined ? {} : { credential: parsed.credential }),
   };
 
-  return forwardToGame(appServices, '/internal/move', payload, request.signal);
+  // The response carries a rotated session token; it must never be cached.
+  const response = await forwardToGame(appServices, '/internal/move', payload, request.signal);
+
+  // Release the game from the active-game cap once it is terminal, so a
+  // completed game stops counting against its visitor's limit.
+  try {
+    const clone = response.clone();
+    const json = await clone.json<{ readonly status?: { readonly over?: boolean } }>();
+    if (json?.status?.over === true) {
+      await releaseCreateGame(appServices.env, parsed.gameId);
+    }
+  } catch {
+    // Best effort; the TTL sweep covers the rest.
+  }
+
+  return withNoStore(response);
 }

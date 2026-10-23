@@ -15,6 +15,7 @@ describe('matchRoute', () => {
     expect(matchRoute('GET', '/api/game')).toEqual({ kind: 'matched', route: 'gameState' });
     expect(matchRoute('POST', '/api/move')).toEqual({ kind: 'matched', route: 'move' });
     expect(matchRoute('POST', '/api/branch')).toEqual({ kind: 'matched', route: 'branch' });
+    expect(matchRoute('POST', '/api/resign')).toEqual({ kind: 'matched', route: 'resign' });
     expect(matchRoute('GET', '/api/providers')).toEqual({ kind: 'matched', route: 'providers' });
     expect(matchRoute('GET', '/api/health')).toEqual({ kind: 'matched', route: 'health' });
   });

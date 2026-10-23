@@ -15,6 +15,7 @@ import {
   parseRequestBody,
   readRequestBody,
   verifySession,
+  withNoStore,
   type AppServices,
 } from './context.js';
 
@@ -39,5 +40,6 @@ export async function branchRoute(
     moveId: parsed.moveId,
   };
 
-  return forwardToGame(appServices, '/internal/branch', payload, request.signal);
+  // The response carries a fresh token for the new branch; never cached.
+  return withNoStore(await forwardToGame(appServices, '/internal/branch', payload, request.signal));
 }

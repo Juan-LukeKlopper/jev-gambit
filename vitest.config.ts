@@ -12,6 +12,11 @@ import { defineConfig } from 'vitest/config';
  *                  real Durable Object. Part of `pnpm check`.
  *   security    — attack and abuse tests against the real Worker.
  *                  Part of `pnpm check`.
+ *   oracle      — differential verification of the rules engine against
+ *                  python-chess (CHESS-P2-008). Part of `pnpm check`. Needs
+ *                  `python-chess` installed; without it the suite reports an
+ *                  explicit `skipped-oracle-missing` skip, and
+ *                  `REQUIRE_ORACLE=1` turns that into a hard failure.
  *
  * Two suites are deliberately **not** in this list, and are reached only by
  * naming their own config explicitly:
@@ -30,6 +35,7 @@ export default defineConfig({
       './vitest.unit.config.ts',
       './vitest.integration.config.ts',
       './vitest.security.config.ts',
+      './vitest.oracle.config.ts',
     ],
     coverage: {
       provider: 'v8',
@@ -45,6 +51,15 @@ export default defineConfig({
         '**/*.d.ts',
         '**/index.ts',
         'apps/web/src/main.ts',
+        // The application controller and the Phaser renderer need a canvas,
+        // a game loop and a live DOM, so they cannot be unit tested. They
+        // are driven by the end-to-end suite, in a real browser, against the
+        // real application.
+        'apps/web/src/app.ts',
+        'apps/web/src/game/board.ts',
+        'apps/web/src/game/input.ts',
+        'apps/web/src/game/pieces.ts',
+        'apps/web/src/game/glyphs.ts',
         '**/*.config.ts',
         'worker/src/providers/fixtures/**',
         'worker/src/providers/__tests__/**',

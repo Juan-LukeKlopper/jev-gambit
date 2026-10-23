@@ -19,10 +19,11 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:security": "vitest run --project security",
+    "test:oracle": "vitest run --project oracle",
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:e2e": "playwright test",
     "test:coverage": "vitest run --project unit --project integration --project security --coverage",
-    "test": "vitest run --project unit --project integration --project security",
+    "test": "vitest run --project unit --project integration --project security --project oracle",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm test:e2e",
     "dev": "pnpm --parallel --filter @jevs-gambit/web --filter @jevs-gambit/worker dev",
     "dev:web": "pnpm --filter @jevs-gambit/web dev",
@@ -32,6 +33,7 @@
     "audit": "pnpm audit --audit-level=high",
     "clean": "rm -rf node_modules **/node_modules **/dist **/.wrangler coverage test-results playwright-report",
     "test:perft": "vitest run --config vitest.perft.config.ts",
+    "bench": "node --experimental-strip-types scripts/bench/run.mts",
     "test:all": "pnpm test && pnpm test:e2e && pnpm test:perft && pnpm test:live"
   },
   "devDependencies": {

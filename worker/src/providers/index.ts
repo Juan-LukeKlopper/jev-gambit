@@ -196,4 +196,12 @@ export {
   OPENAI_MODELS,
 } from './models.js';
 export { MOCK_DEFAULT_MODEL, MOCK_MODELS } from './mock.js';
-export type { FetchLike, ProviderRequestInit, ProviderResponseLike } from './http.js';
+export { MAX_RESPONSE_BYTES, MAX_RESPONSE_BYTES_LIMIT } from './http.js';
+export type {
+  FetchLike,
+  ProviderBodyLike,
+  ProviderBodyReaderLike,
+  ProviderHeadersLike,
+  ProviderRequestInit,
+  ProviderResponseLike,
+} from './http.js';

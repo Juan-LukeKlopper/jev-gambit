@@ -23,6 +23,7 @@ import { InvalidPositionError, ReplayError } from './errors.js';
 import { halfmoveClock } from './fen.js';
 import { isPromotionPiece, isSquare, moveId, parseMoveId, toLegalMove } from './moves.js';
 import { buildPgn } from './pgn.js';
+import { RepetitionLedger, FIVEFOLD_REPETITION_PLY } from './repetition.js';
 import { computeStatus, SEVENTY_FIVE_MOVE_PLY } from './status.js';
 import type { ChessGame, MoveInput, MoveOutcome, ReplayMove } from './types.js';
 
@@ -44,6 +45,15 @@ class ChessGameImpl implements ChessGame {
   private readonly played: PlayedMove[] = [];
 
   /**
+   * The occurrences of every position of this line, keyed by identity.
+   *
+   * Repetition is branch-local: the ledger starts with the line's own
+   * starting position and grows by exactly one entry per applied move, so
+   * positions reached in other branches are never counted here.
+   */
+  private readonly repetitions: RepetitionLedger;
+
+  /**
    * The legal move list of the current position.
    *
    * Keyed by the position hash: the hash changes with every move, so a stale
@@ -55,6 +65,8 @@ class ChessGameImpl implements ChessGame {
   constructor(chess: Chess, startFen: string) {
     this.chess = chess;
     this.startFen = startFen;
+    this.repetitions = new RepetitionLedger();
+    this.repetitions.add(chess.fen());
   }
 
   get fen(): string {
@@ -70,7 +82,11 @@ class ChessGameImpl implements ChessGame {
   }
 
   get status(): GameStatus {
-    return computeStatus(this.chess);
+    return computeStatus(this.chess, this.repetitions);
+  }
+
+  occurrenceCount(): number {
+    return this.repetitions.occurrencesOf(this.chess.fen());
   }
 
   legalMoves(): LegalMove[] {
@@ -80,8 +96,8 @@ class ChessGameImpl implements ChessGame {
       return [];
     }
     if (this.isAutomaticallyOver()) {
-      // The game is over (insufficient material, or the seventy-five move
-      // rule). The caller must not ask a model to move.
+      // The game is over (insufficient material, the seventy-five move rule
+      // or fivefold repetition). The caller must not ask a model to move.
       return [];
     }
     return moves.slice();
@@ -107,11 +123,14 @@ class ChessGameImpl implements ChessGame {
    * Whether the position is ended by a rule that leaves no room for a move.
    *
    * Checkmate and stalemate need no special case: the engine generates no
-   * legal move in either. Insufficient material and the seventy-five move
-   * rule do, so they are checked here.
+   * legal move in either. Insufficient material, the seventy-five move rule
+   * and fivefold repetition do, so they are checked here.
    */
   private isAutomaticallyOver(): boolean {
     if (this.chess.isInsufficientMaterial()) {
+      return true;
+    }
+    if (this.repetitions.occurrencesOf(this.chess.fen()) >= FIVEFOLD_REPETITION_PLY) {
       return true;
     }
     return halfmoveClock(this.chess.fen()) >= SEVENTY_FIVE_MOVE_PLY;
@@ -221,6 +240,9 @@ class ChessGameImpl implements ChessGame {
     const frozen = Object.freeze(played);
     this.played.push(frozen);
     this.cache = null;
+    // Counted only after the engine accepted the move: a refused move never
+    // reaches the ledger, so the rules layer's bookkeeping is atomic too.
+    this.repetitions.add(this.chess.fen());
     return frozen;
   }
 }

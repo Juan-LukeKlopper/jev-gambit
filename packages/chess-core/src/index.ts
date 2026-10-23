@@ -34,6 +34,13 @@ export type {
 
 export { createGame, replayGame, DEFAULT_POSITION } from './game.js';
 export { toLegalMove } from './moves.js';
+export {
+  FIVEFOLD_REPETITION_PLY,
+  THREEFOLD_REPETITION_PLY,
+  occurrenceCount,
+  positionIdentity,
+} from './repetition.js';
+export { FIFTY_MOVE_CLAIM_PLY, SEVENTY_FIVE_MOVE_PLY, computeStatus } from './status.js';
 
 export { ChessCoreError, InvalidPositionError, InvalidMoveError, ReplayError } from './errors.js';
 export type { InvalidPositionReason, ReplayErrorReason } from './errors.js';

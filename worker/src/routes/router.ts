@@ -11,7 +11,8 @@
  */
 
 /** The routes the API exposes. */
-export type RouteName = 'health' | 'providers' | 'createGame' | 'gameState' | 'move' | 'branch';
+export type RouteName =
+  'health' | 'providers' | 'createGame' | 'gameState' | 'move' | 'branch' | 'resign';
 
 const ROUTES: Readonly<Record<string, Readonly<Partial<Record<string, RouteName>>>>> = {
   '/api/health': { GET: 'health' },
@@ -19,6 +20,7 @@ const ROUTES: Readonly<Record<string, Readonly<Partial<Record<string, RouteName>
   '/api/game': { POST: 'createGame', GET: 'gameState' },
   '/api/move': { POST: 'move' },
   '/api/branch': { POST: 'branch' },
+  '/api/resign': { POST: 'resign' },
 };
 
 /** What the router decided about a request. */

@@ -120,6 +120,7 @@ export const terminationKindSchema = z.enum([
   'threefold-repetition',
   'fifty-move-rule',
   'seventy-five-move-rule',
+  'fivefold-repetition',
   'resignation',
   'timeout',
   'abandoned',

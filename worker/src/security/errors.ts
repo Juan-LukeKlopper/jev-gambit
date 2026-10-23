@@ -25,6 +25,9 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   'illegal-move': 422,
   'game-over': 409,
   'invalid-provider-selection': 502,
+  'turn-ambiguous': 409,
+  'game-length-limit': 409,
+  'branch-limit': 409,
   'internal-error': 500,
 };
 

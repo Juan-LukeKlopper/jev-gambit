@@ -18,35 +18,103 @@ import { defineConfig, devices } from '@playwright/test';
  *
  * The default below is the port this repository's own tooling uses, so that
  * a local run works without any environment at all.
+ *
+ * ## The browsers
+ *
+ * The matrix covers the three rendering engines and the viewport classes the
+ * product actually has to work in:
+ *
+ *   chromium / firefox / webkit — the desktop view of the board
+ *   mobile                      — a representative phone, touch enabled
+ *   mobile-small                — the narrowest phone the board must fit
+ *   tablet                      — a tablet-sized viewport, touch enabled
+ *
+ * The viewport projects are **Chromium only**, because Playwright's
+ * `isMobile` option is a Chromium feature and Firefox and WebKit reject it.
+ * The *engine* coverage comes from the three desktop projects; the *viewport*
+ * coverage comes from the three Chromium projects. That is why both sets
+ * exist rather than a cross product of engines and viewports.
+ *
+ * To narrow the run, set `E2E_BROWSERS` to a comma-separated list:
+ *
+ *     E2E_BROWSERS=chromium pnpm test:e2e
+ *     E2E_BROWSERS=chromium,firefox,webkit pnpm test:e2e
+ *
+ * A bare `pnpm test:e2e` runs the **full** matrix, because the release gate
+ * requires every engine to pass.
  */
 const BASE_URL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8788';
 
 /**
- * The browsers to run.
+ * The engines to run.
  *
- * Chromium is the default because it is the browser the repository's own
- * tooling installs. Firefox and WebKit are opt-in, because they need their
- * own browser binaries:
- *
- *     E2E_BROWSERS=chromium,firefox,webkit pnpm test:e2e
+ * The default is the full matrix. The names map onto the desktop projects
+ * below; the viewport projects follow whichever engine is present, so a
+ * narrowed run still exercises a phone.
  */
-const BROWSERS = (process.env.E2E_BROWSERS ?? 'chromium')
+const ENGINES = (process.env.E2E_BROWSERS ?? 'chromium,firefox,webkit')
   .split(',')
   .map((name) => name.trim())
   .filter((name) => name.length > 0);
 
-/** The projects for the browsers that were asked for. */
+/** The narrowest viewport the board has to fit into. */
+const SMALL_PHONE = { width: 360, height: 640 };
+
+/** A representative modern phone. */
+const PHONE = { width: 393, height: 852 };
+
+/** A tablet-sized viewport. */
+const TABLET = { width: 834, height: 1112 };
+
+/** The projects for the engines and viewports that were asked for. */
 function projects(): ReturnType<typeof defineConfig>['projects'] {
   const wanted: NonNullable<ReturnType<typeof defineConfig>['projects']> = [];
-  if (BROWSERS.includes('chromium')) {
+
+  if (ENGINES.includes('chromium')) {
     wanted.push({ name: 'chromium', use: { ...devices['Desktop Chrome'] } });
   }
-  if (BROWSERS.includes('firefox')) {
+  if (ENGINES.includes('firefox')) {
     wanted.push({ name: 'firefox', use: { ...devices['Desktop Firefox'] } });
   }
-  if (BROWSERS.includes('webkit')) {
+  if (ENGINES.includes('webkit')) {
     wanted.push({ name: 'webkit', use: { ...devices['Desktop Safari'] } });
   }
+
+  // The viewport projects are Chromium-only, and they run when Chromium is in
+  // the matrix. They exist so that the board is exercised at the sizes a
+  // phone and a tablet actually give it, with touch enabled.
+  if (ENGINES.includes('chromium')) {
+    wanted.push({
+      name: 'mobile',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: PHONE,
+        hasTouch: true,
+        isMobile: true,
+        deviceScaleFactor: 2,
+      },
+    });
+    wanted.push({
+      name: 'mobile-small',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: SMALL_PHONE,
+        hasTouch: true,
+        isMobile: true,
+        deviceScaleFactor: 2,
+      },
+    });
+    wanted.push({
+      name: 'tablet',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: TABLET,
+        hasTouch: true,
+        deviceScaleFactor: 2,
+      },
+    });
+  }
+
   return wanted;
 }
 

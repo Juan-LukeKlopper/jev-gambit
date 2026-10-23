@@ -11,7 +11,8 @@
  */
 
 /** The kinds of event the application records. */
-export type LogEvent = 'request' | 'game_created' | 'decision' | 'branch_created' | 'error';
+export type LogEvent =
+  'request' | 'game_created' | 'decision' | 'branch_created' | 'game_resigned' | 'error';
 
 /** The complete, closed set of fields a log line may contain. */
 export interface LogFields {

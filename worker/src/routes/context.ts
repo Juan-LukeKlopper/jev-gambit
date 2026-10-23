@@ -143,6 +143,101 @@ export async function verifySession(
 }
 
 /**
+ * Reads the bearer credential from the `Authorization` header.
+ *
+ * `GET /api/game` no longer accepts the session token as a query parameter
+ * (ADR-012, SEC-P2-001): a URL — with its query string — is copied by browser
+ * history, proxied access logs, analytics and traces, none of which the
+ * application controls. The header is the transport for a bearer credential
+ * attached to a GET, and `gameId` / `branchId` stay in the query because they
+ * *identify*, they do not *authenticate*.
+ *
+ * The header never reaches a log: `logEvent` writes a closed field set, and
+ * the request log carries only `url.pathname`. The returned value flows
+ * straight into {@link verifySession} and is discarded.
+ *
+ * @returns the credential the header names, or `undefined` when the header is
+ * absent, names another scheme, or is not a single token — all of which the
+ * route answers with the same 401 the session layer produces for an invalid
+ * token.
+ */
+export function readBearerToken(request: Request): string | undefined {
+  const header = request.headers.get('authorization');
+  if (header === null) {
+    return undefined;
+  }
+
+  // The scheme is matched case-insensitively, as RFC 9110 §11.1 requires; the
+  // value must be exactly one token, so a credential cannot hide extra data.
+  const separator = header.indexOf(' ');
+  if (separator < 1) {
+    return undefined;
+  }
+  const scheme = header.slice(0, separator).trim().toLowerCase();
+  if (scheme !== 'bearer') {
+    return undefined;
+  }
+  const token = header.slice(separator + 1).trim();
+  if (token === '' || /\s/.test(token)) {
+    return undefined;
+  }
+  return token;
+}
+
+export const VISITOR_COOKIE_NAME = '__jg_visitor';
+
+/** Reads the server-set visitor id from the request's cookie header. */
+export function readVisitorId(request: Request): string | undefined {
+  const header = request.headers.get('cookie');
+  if (header === null) return undefined;
+  for (const part of header.split(';')) {
+    const trimmed = part.trim();
+    const separator = trimmed.indexOf('=');
+    if (separator < 1) continue;
+    const name = trimmed.slice(0, separator).trim();
+    if (name !== VISITOR_COOKIE_NAME) continue;
+    const value = trimmed.slice(separator + 1).trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+      return undefined;
+    }
+    return value;
+  }
+  return undefined;
+}
+
+/** Builds the `Set-Cookie` header value for a freshly minted visitor id. */
+export function visitorCookieHeader(id: string): string {
+  return `${VISITOR_COOKIE_NAME}=${id}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=31536000`;
+}
+
+/**
+ * Marks a response `Cache-Control: no-store`.
+ *
+ * Every endpoint that carries a session token, or whose answer depends on
+ * one, must not be cached anywhere: a stored copy would outlive the request,
+ * leak the session through a shared cache, and be replayed long after the
+ * token expired. The game Durable Object already emits this header on its
+ * JSON responses; this pins it again at the route boundary so the guarantee
+ * holds even if an internal builder changes.
+ *
+ * The response from a Durable Object may carry immutable headers, so the
+ * header is set on a fresh response built around the same body and status
+ * rather than on the received one.
+ */
+export function withNoStore(response: Response): Response {
+  if (response.headers.get('cache-control') === 'no-store') {
+    return response;
+  }
+  const headers = new Headers(response.headers);
+  headers.set('cache-control', 'no-store');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+/**
  * Checks that the token is for the game and branch the request names.
  *
  * A token is bound to one game and one branch. A request that names a

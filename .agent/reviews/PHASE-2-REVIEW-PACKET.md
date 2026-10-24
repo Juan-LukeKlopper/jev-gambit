@@ -3,7 +3,7 @@
 **Phase:** 2
 **Status:** ACCEPTED — independent adversarial review APPROVED (no CRITICAL or HIGH findings).
 **Start SHA:** `34f17a731eea00a4440ddf310fa5fafde177df87` (Phase 1 accepted)
-**End SHA:** f5a0279de7061054bbd4fd6041206e8a6b7a58b3
+**End SHA:** 7a93993172b3722645c98e74e5f888dfe3532874
 **Acceptance state:** ACCEPTED
 
 ---
@@ -12,7 +12,7 @@
 
 - **Phase acceptance state: ACCEPTED.**
 - **Start SHA:** `34f17a731eea00a4440ddf310fa5fafde177df87` (Phase 1).
-- **End SHA:** f5a0279de7061054bbd4fd6041206e8a6b7a58b3.
+- **End SHA:** 7a93993172b3722645c98e74e5f888dfe3532874.
 - **Major changes:** the engineering stabilization (chess adjudication, durable
   turn lifecycle, reservation-ledger inference guard, bounded game creation,
   session-token channel, fivefold repetition, an independent rules oracle),

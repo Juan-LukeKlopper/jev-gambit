@@ -478,9 +478,7 @@ export async function selectBranch(page: Page, branchId: string): Promise<void> 
  */
 export async function waitForActiveBranch(page: Page, branchId: string): Promise<void> {
   await expect(
-    page.locator(
-      `#timeline-host [data-timeline="select-branch"][data-branch-id="${branchId}"]`,
-    ),
+    page.locator(`#timeline-host [data-timeline="select-branch"][data-branch-id="${branchId}"]`),
   ).toHaveAttribute('aria-current', 'true', { timeout: 20_000 });
 }
 

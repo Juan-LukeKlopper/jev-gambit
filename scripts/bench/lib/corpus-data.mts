@@ -273,9 +273,7 @@ export const CORPUS_LINES: readonly CorpusLineSpec[] = [
       'by the same rules as `history-100`.',
     seed: 2501,
     plies: 250,
-    exercises:
-      'A long game: the case where the replay cost starts to be felt in a ' +
-      'request.',
+    exercises: 'A long game: the case where the replay cost starts to be felt in a ' + 'request.',
   },
   {
     id: 'history-398',

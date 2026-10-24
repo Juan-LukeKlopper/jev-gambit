@@ -38,7 +38,14 @@
 
 import { spawn } from 'node:child_process';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, relative as relativePath } from 'node:path';
 
 import { summarise } from './lib/aggregate.mts';
@@ -81,7 +88,9 @@ function parseOptions(argv: readonly string[]): Options {
     if (argument === '--runs') {
       const value = Number(argv[index + 1]);
       if (!Number.isInteger(value) || value < 1) {
-        throw new Error(`--runs needs a whole number of at least 1, not "${String(argv[index + 1])}"`);
+        throw new Error(
+          `--runs needs a whole number of at least 1, not "${String(argv[index + 1])}"`,
+        );
       }
       runs = value;
       index += 1;
@@ -90,7 +99,9 @@ function parseOptions(argv: readonly string[]): Options {
     if (argument?.startsWith('--runs=')) {
       const value = Number(argument.slice('--runs='.length));
       if (!Number.isInteger(value) || value < 1) {
-        throw new Error(`--runs needs a whole number of at least 1, not "${argument.slice('--runs='.length)}"`);
+        throw new Error(
+          `--runs needs a whole number of at least 1, not "${argument.slice('--runs='.length)}"`,
+        );
       }
       runs = value;
       continue;
@@ -395,7 +406,10 @@ function relativeDifference(first: number | null, second: number | null): number
 }
 
 /** Writes the machine-readable summary. */
-async function writeLatest(runs: readonly RunSummary[], spread: readonly SpreadEntry[]): Promise<void> {
+async function writeLatest(
+  runs: readonly RunSummary[],
+  spread: readonly SpreadEntry[],
+): Promise<void> {
   const primary = runs[runs.length - 1];
   if (primary === undefined) {
     return;
@@ -470,6 +484,8 @@ async function main(): Promise<void> {
 
 /** Runs the entry point and reports a failure the way a command should. */
 main().catch((error: unknown) => {
-  process.stderr.write(`the benchmark failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}\n`);
+  process.stderr.write(
+    `the benchmark failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
+  );
   process.exitCode = 1;
 });

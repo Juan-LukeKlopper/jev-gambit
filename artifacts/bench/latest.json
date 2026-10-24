@@ -34,11 +34,7 @@
     "source": {
       "fingerprint": "9e1ed0d0e5b40342685b656104cdbe1aa19e089f",
       "files": 108,
-      "roots": [
-        "packages/chess-core/src",
-        "packages/contracts/src",
-        "worker/src"
-      ]
+      "roots": ["packages/chess-core/src", "packages/contracts/src", "worker/src"]
     },
     "loadAverage": [4.08, 4.91, 6.43]
   },

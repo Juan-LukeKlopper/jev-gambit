@@ -28,7 +28,11 @@ import {
 } from '../../../../worker/src/game/limits.js';
 import type { DecisionRecord, IdempotencyRecord } from '../../../../worker/src/game/state.js';
 import { corpus } from '../../lib/corpus.mts';
-import { DECISION_RECORDS, IDEMPOTENCY_RECORDS, realisticGameState } from '../../lib/game-state.mts';
+import {
+  DECISION_RECORDS,
+  IDEMPOTENCY_RECORDS,
+  realisticGameState,
+} from '../../lib/game-state.mts';
 import { measure } from '../../lib/measure.mts';
 import { publishRecord } from '../../lib/writers.mts';
 

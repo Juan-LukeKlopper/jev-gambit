@@ -542,10 +542,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
           // not recover this one — proceeding would let the commit below wipe
           // the other turn's pending slot. Refuse with 'ambiguous'; the
           // client retries later.
-          if (
-            branch.pendingTurn !== null &&
-            branch.pendingTurn.fingerprint !== fingerprint
-          ) {
+          if (branch.pendingTurn !== null && branch.pendingTurn.fingerprint !== fingerprint) {
             return { next: undefined, result: { kind: 'ambiguous' } };
           }
           // The move the ambiguous turn was made for. The turn never

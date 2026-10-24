@@ -60,7 +60,10 @@ interface ApiBody {
 }
 
 /** Calls the API and reads the whole response. */
-async function callApi(path: string, init: RequestInit = {}): Promise<{ status: number; body: ApiBody }> {
+async function callApi(
+  path: string,
+  init: RequestInit = {},
+): Promise<{ status: number; body: ApiBody }> {
   const response = await SELF.fetch(`${ORIGIN}${path}`, init);
   const text = await response.text();
   let body: ApiBody;
@@ -167,9 +170,9 @@ it('records the cost of a state request', async () => {
       samples: 30,
       budgetMs: 60000,
       notes: [
-        'The Workers runtime\'s clock has a resolution of one millisecond, ' +
+        "The Workers runtime's clock has a resolution of one millisecond, " +
           'so a sample is the mean of a batch of requests.',
-        'The application\'s telemetry line is stubbed out during the ' +
+        "The application's telemetry line is stubbed out during the " +
           'measurement; the end-to-end cost of writing it is not included.',
       ],
       meta: { plies: 40, provider: 'mock', endpoint: 'GET /api/game' },
@@ -218,8 +221,8 @@ it('records the cost of a state request with eight requests in flight, on one ga
       samples: 8,
       budgetMs: 60000,
       notes: [
-        'One Durable Object, eight requests: this measures the object\'s ' +
-          'serialisation, not the deployment\'s throughput.',
+        "One Durable Object, eight requests: this measures the object's " +
+          "serialisation, not the deployment's throughput.",
       ],
       meta: { plies: 40, provider: 'mock', endpoint: 'GET /api/game' },
       run: async () => {
@@ -330,9 +333,9 @@ it('records the cost of a whole turn, and of creating a game', async () => {
       samples: 8,
       budgetMs: 60000,
       notes: [
-        'The mock provider\'s own cost is measured separately on Node; this ' +
-          'number is the application\'s share of the turn plus the ' +
-          'provider\'s.',
+        "The mock provider's own cost is measured separately on Node; this " +
+          "number is the application's share of the turn plus the " +
+          "provider's.",
       ],
       meta: { provider: 'mock', endpoint: 'POST /api/move' },
       run: async () => {

@@ -63,7 +63,7 @@ it('records the cost of computing the status of a position', async () => {
       description:
         `Read the status of the "${id}" position with ` +
         '`computeStatus()` in `packages/chess-core/src/status.ts`, including ' +
-        'the repetition count from the line\'s ledger.',
+        "the repetition count from the line's ledger.",
       runtime: 'node',
       warmup: 30,
       samples: 200,

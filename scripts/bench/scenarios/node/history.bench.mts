@@ -40,7 +40,11 @@ it('records the cost of copying the history out of the game', async () => {
   }
   const game = createGame(line.startFen);
   for (const move of line.moves) {
-    game.move({ from: move.from, to: move.to, ...(move.promotion === undefined ? {} : { promotion: move.promotion }) });
+    game.move({
+      from: move.from,
+      to: move.to,
+      ...(move.promotion === undefined ? {} : { promotion: move.promotion }),
+    });
   }
 
   const record = await measure({
@@ -75,7 +79,11 @@ it('records the cost of building and serialising the response', async () => {
   }
   const game = createGame(line.startFen);
   for (const move of line.moves) {
-    game.move({ from: move.from, to: move.to, ...(move.promotion === undefined ? {} : { promotion: move.promotion }) });
+    game.move({
+      from: move.from,
+      to: move.to,
+      ...(move.promotion === undefined ? {} : { promotion: move.promotion }),
+    });
   }
 
   const build = (): string => {

@@ -44,7 +44,7 @@ it('records the cost of enumerating legal moves', async () => {
       unit: 'ms',
       description:
         `Enumerate the legal moves of the "${id}" position with a freshly built ` +
-        'game, so the engine\'s move generator runs and the rules layer\'s ' +
+        "game, so the engine's move generator runs and the rules layer's " +
         'cache is cold.',
       runtime: 'node',
       warmup: 50,

@@ -74,11 +74,14 @@ export function writeText(path: string, text: string): string {
 export async function publishRecord(record: RawRecord): Promise<void> {
   const sink = process.env[SINK_VARIABLE];
   if (sink !== undefined && sink.trim() !== '') {
-    const response = await fetch(`${sink.replace(/\/$/, '')}/records/${encodeURIComponent(record.id)}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(record),
-    });
+    const response = await fetch(
+      `${sink.replace(/\/$/, '')}/records/${encodeURIComponent(record.id)}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(record),
+      },
+    );
     if (!response.ok) {
       throw new Error(
         `the benchmark sink refused the record "${record.id}" with HTTP ${response.status}`,

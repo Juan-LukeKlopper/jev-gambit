@@ -106,9 +106,9 @@ test.describe('the alternatives', () => {
     // The move the model played is not offered as an alternative, and the
     // panel says how many other moves there were.
     expect(shown.map((alternative) => alternative.san)).not.toContain(body?.modelMove?.san);
-    await expect.poll(async () => timelineLiveText(page)).toContain(
-      `considered ${shown.length} other move`,
-    );
+    await expect
+      .poll(async () => timelineLiveText(page))
+      .toContain(`considered ${shown.length} other move`);
   });
 
   test('a provider that returned no distribution says so, and shows no zeros', async ({ page }) => {
@@ -406,7 +406,7 @@ async function resign(page: Page): Promise<void> {
     await over.waitFor({ state: 'visible', timeout: 10_000 });
   } catch {
     const error = (await page.locator('#error-text').textContent()) ?? '';
-    if ((/resignation endpoint/i.exec(error)) !== null) {
+    if (/resignation endpoint/i.exec(error) !== null) {
       throw new Error(
         'the deployment does not offer POST /api/resign (the route answered 404), so the ' +
           'resignation cannot be exercised',

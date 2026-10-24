@@ -39,7 +39,13 @@ import type {
   CorpusPositionManifest,
   CorpusStateManifest,
 } from './corpus-manifest.mts';
-import { CORPUS_BRANCHES, CORPUS_LINES, CORPUS_POSITIONS, CORPUS_STATES, MIDDLEGAME_SAN } from './corpus-data.mts';
+import {
+  CORPUS_BRANCHES,
+  CORPUS_LINES,
+  CORPUS_POSITIONS,
+  CORPUS_STATES,
+  MIDDLEGAME_SAN,
+} from './corpus-data.mts';
 import { Chess } from './engine.mts';
 
 /** The identifier of the standard starting position. */
@@ -136,11 +142,7 @@ export interface LineAttempt {
  * game alive and non-repeating. Each of those means this seed does not
  * produce a line of the requested length; the caller tries the next seed.
  */
-export function buildLineAttempt(
-  seed: number,
-  startFen: string,
-  plies: number,
-): LineAttempt {
+export function buildLineAttempt(seed: number, startFen: string, plies: number): LineAttempt {
   const random = mulberry32(seed);
   const engine = new Chess(startFen);
   const occurrences = new Map<string, number>();
@@ -154,7 +156,15 @@ export function buildLineAttempt(
   for (let ply = 0; ply < plies; ply += 1) {
     const candidates = engine.moves({ verbose: true });
     if (candidates.length === 0) {
-      return { moves, san, finalFen: engine.fen(), captures, maxOccurrences, failure: 'ended', failedAtPly: ply };
+      return {
+        moves,
+        san,
+        finalFen: engine.fen(),
+        captures,
+        maxOccurrences,
+        failure: 'ended',
+        failedAtPly: ply,
+      };
     }
 
     const halfmove = halfmoveClockOf(engine.fen());
@@ -223,7 +233,15 @@ export function buildLineAttempt(
     }
 
     if (chosen === undefined) {
-      return { moves, san, finalFen: engine.fen(), captures, maxOccurrences, failure: 'no-continuation', failedAtPly: ply };
+      return {
+        moves,
+        san,
+        finalFen: engine.fen(),
+        captures,
+        maxOccurrences,
+        failure: 'no-continuation',
+        failedAtPly: ply,
+      };
     }
 
     engine.move(chosen);
@@ -244,7 +262,15 @@ export function buildLineAttempt(
     san.push(chosen.san);
   }
 
-  return { moves, san, finalFen: engine.fen(), captures, maxOccurrences, failure: undefined, failedAtPly: undefined };
+  return {
+    moves,
+    san,
+    finalFen: engine.fen(),
+    captures,
+    maxOccurrences,
+    failure: undefined,
+    failedAtPly: undefined,
+  };
 }
 
 /**
@@ -313,7 +339,10 @@ function buildLine(
 }
 
 /** Replays a fixed SAN list, so that a canonical position is *reached*. */
-function replaySan(startFen: string, sanList: readonly string[]): { fen: string; moves: ReplayMove[] } {
+function replaySan(
+  startFen: string,
+  sanList: readonly string[],
+): { fen: string; moves: ReplayMove[] } {
   const engine = new Chess(startFen);
   const moves: ReplayMove[] = [];
   for (const san of sanList) {

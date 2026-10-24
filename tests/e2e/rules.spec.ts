@@ -150,7 +150,7 @@ test.describe('fivefold repetition', () => {
 
     test.skip(
       line === null,
-      'this deployment\'s deterministic provider cannot produce a fivefold repetition: ' +
+      "this deployment's deterministic provider cannot produce a fivefold repetition: " +
         'its answer is derived from the whole FEN — the half-move clock and the move number ' +
         'included — so in a position it has already seen it answers differently, and the ' +
         'position never occurs a fifth time.',
@@ -222,9 +222,7 @@ test.describe('claiming a draw', () => {
       ]
         .filter((value): value is string => value !== null && value !== '')
         .join(' ');
-      expect(name, 'the interface offers a control for claiming a draw').not.toMatch(
-        /claim/i,
-      );
+      expect(name, 'the interface offers a control for claiming a draw').not.toMatch(/claim/i);
     }
   });
 });

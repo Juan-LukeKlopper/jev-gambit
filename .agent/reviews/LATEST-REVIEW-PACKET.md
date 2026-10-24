@@ -51,14 +51,14 @@
 
 ## 8. Files requiring external inspection
 
-| Path | Symbol | Why |
-| --- | --- | --- |
-| `worker/src/game/handler.ts` | `handleMove` recovery branch (~520-590) and commit block (~980-1030) | P2R-002 — the compare-and-swap anchor that was added (`baseMoves`); the guard against a different turn's pending slot. |
-| `worker/src/security/inference-guard.ts` | `decideReservation` | P2R-001 — the sponsored-vs-BYOK concurrency split. |
-| `apps/web/src/state/persistence.ts` | `loadSavedGame` | P2R-003 — the provider validation that replaced the `jev` default. |
-| `worker/src/security/inference-guard.ts` | `InferenceGuard.alarm` | P2R-004 — the sweeper that was added. |
-| `worker/src/security/request.ts` | `assertAllowedOrigin` | P2R-005 — the accepted trade-off. |
-| `worker/src/providers/clef.ts:184` | `if (!envelope.success)` | A test-quality note: `envelope` is the Zod parse result, so the check is correct; the "not a recognised envelope" message is unreachable for the case it was written for because every field is optional. No behaviour change. |
+| Path                                     | Symbol                                                               | Why                                                                                                                                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `worker/src/game/handler.ts`             | `handleMove` recovery branch (~520-590) and commit block (~980-1030) | P2R-002 — the compare-and-swap anchor that was added (`baseMoves`); the guard against a different turn's pending slot.                                                                                                         |
+| `worker/src/security/inference-guard.ts` | `decideReservation`                                                  | P2R-001 — the sponsored-vs-BYOK concurrency split.                                                                                                                                                                             |
+| `apps/web/src/state/persistence.ts`      | `loadSavedGame`                                                      | P2R-003 — the provider validation that replaced the `jev` default.                                                                                                                                                             |
+| `worker/src/security/inference-guard.ts` | `InferenceGuard.alarm`                                               | P2R-004 — the sweeper that was added.                                                                                                                                                                                          |
+| `worker/src/security/request.ts`         | `assertAllowedOrigin`                                                | P2R-005 — the accepted trade-off.                                                                                                                                                                                              |
+| `worker/src/providers/clef.ts:184`       | `if (!envelope.success)`                                             | A test-quality note: `envelope` is the Zod parse result, so the check is correct; the "not a recognised envelope" message is unreachable for the case it was written for because every field is optional. No behaviour change. |
 
 ## 2. Findings from the previous external review
 
@@ -129,7 +129,7 @@ terminal-state detection and the provider-facing decision state.
 ### Differential verification against python-chess — the strongest evidence in this phase
 
 The oracle uses **python-chess 1.11.2** as its ground truth. The application's
-own wrapper is the *system under test*, never the oracle. Three properties are
+own wrapper is the _system under test_, never the oracle. Three properties are
 enforced by tests rather than asserted in prose (`scripts/oracle/oracle.test.ts`):
 
 - the oracle client imports neither `chess-core` nor `chess.js`;
@@ -156,8 +156,8 @@ move**, **perft counts**, and **repetition facts, claim flags and outcomes**.
    `4 failed | 90 passed`. Any earlier claim that the oracle was "verified"
    was made against a red suite.
 2. **The oracle itself had a bug.** Its `repetition` operation computed
-   `final_key` *before* walking the line, so it counted the occurrences of the
-   position the line *started* in rather than the one it *ended* in. It is
+   `final_key` _before_ walking the line, so it counted the occurrences of the
+   position the line _started_ in rather than the one it _ended_ in. It is
    fixed (`final_key = keys[-1]`). Every disagreement was adjudicated against
    python-chess directly, and **the application was right in all of them**.
 
@@ -181,15 +181,15 @@ per-commit subset passes; the deep run is recorded in §6.
 
 ### Repetition and draw coverage
 
-| Rule | Status | Where |
-| --- | --- | --- |
-| Checkmate | automatic, and it keeps **precedence** over every other end | `status.ts:50-58` |
-| Stalemate | automatic | `status.ts:60-76` |
-| Insufficient material | automatic | `status.ts:60-76` |
-| **Fivefold repetition** | **automatic** — occurrence ≥ 5, counted branch-locally | `status.ts:88-96`, `repetition.ts:20-23` |
-| Seventy-five-move rule | automatic; wins over fivefold when both fire (FIDE 9.6a) | `status.ts:78-86` |
-| Threefold repetition | **claimable** (advisory) | `status.ts:101` |
-| Fifty-move rule | **claimable** (advisory) | `status.ts:102` |
+| Rule                    | Status                                                      | Where                                    |
+| ----------------------- | ----------------------------------------------------------- | ---------------------------------------- |
+| Checkmate               | automatic, and it keeps **precedence** over every other end | `status.ts:50-58`                        |
+| Stalemate               | automatic                                                   | `status.ts:60-76`                        |
+| Insufficient material   | automatic                                                   | `status.ts:60-76`                        |
+| **Fivefold repetition** | **automatic** — occurrence ≥ 5, counted branch-locally      | `status.ts:88-96`, `repetition.ts:20-23` |
+| Seventy-five-move rule  | automatic; wins over fivefold when both fire (FIDE 9.6a)    | `status.ts:78-86`                        |
+| Threefold repetition    | **claimable** (advisory)                                    | `status.ts:101`                          |
+| Fifty-move rule         | **claimable** (advisory)                                    | `status.ts:102`                          |
 
 **Position identity** is board placement + side to move + castling rights +
 en-passant target square, and it is FIDE 9.2.3-correct for free:
@@ -203,14 +203,14 @@ and the precedence against the seventy-five-move rule. **14 tests.**
 
 ### Draw claiming is deliberately absent
 
-The Phase 2 prompt says: *"Do not advertise claim support unless the API can
-apply the claim authoritatively."* The route table has six routes and none of
+The Phase 2 prompt says: _"Do not advertise claim support unless the API can
+apply the claim authoritatively."_ The route table has six routes and none of
 them claims a draw; there is no `/api/claim`, no handler and no request type.
 So, per **ADR-014**, claimable draws are **reported but not appliable**, and
 the interface renders **no claim control** — asserted by an end-to-end test.
 
 **Known limitation, stated rather than hidden:** a threefold- or fifty-move
-claimable position continues until a later *automatic* end.
+claimable position continues until a later _automatic_ end.
 
 ## 4. Durable state and security
 
@@ -239,19 +239,19 @@ pending result.
 
 ### The reservation lifecycle
 
-| State | Meaning |
-| --- | --- |
-| not started | no reservation exists |
-| reserved | the turn is owned; `leaseUntilAt` is durable |
-| dispatched | the provider call may be in flight; `dispatchAttempted` is set |
-| result received | the provider answered |
-| committed | the CAS commit succeeded |
-| ambiguous | the provider may or may not have been billed; **never auto-retried** |
-| failed (pre-dispatch) | the provider was never reached; the budget is refunded |
-| recovered / abandoned | the alarm sweep resolved a stale lease |
+| State                 | Meaning                                                              |
+| --------------------- | -------------------------------------------------------------------- |
+| not started           | no reservation exists                                                |
+| reserved              | the turn is owned; `leaseUntilAt` is durable                         |
+| dispatched            | the provider call may be in flight; `dispatchAttempted` is set       |
+| result received       | the provider answered                                                |
+| committed             | the CAS commit succeeded                                             |
+| ambiguous             | the provider may or may not have been billed; **never auto-retried** |
+| failed (pre-dispatch) | the provider was never reached; the budget is refunded               |
+| recovered / abandoned | the alarm sweep resolved a stale lease                               |
 
-The **critical rule** — *"Never assume an external provider request was not
-billed simply because its response was lost"* — is honoured: a failure
+The **critical rule** — _"Never assume an external provider request was not
+billed simply because its response was lost"_ — is honoured: a failure
 **after** dispatch is classified `ambiguous`, never `pre-dispatch-failure`.
 The guard is **not** refunded for an ambiguous turn, and the turn is never
 silently re-dispatched. Recovery dispatch is off by default
@@ -272,7 +272,7 @@ load-bearing by reverting it and watching the test fail:
    game was ever swept. The cleanup policy existed only on paper.
 2. **A stale recovery overwrote a newer committed turn** — the commit was
    not a compare-and-swap on the branch, only on the idempotency record.
-   This is exactly the invariant the master prompt demands be *proved*.
+   This is exactly the invariant the master prompt demands be _proved_.
 3. **The recovery path corrupted the game** — the human's move was dropped
    from the recovered line.
 4. **An ambiguous turn stranded the game** — the pending turn was never
@@ -338,12 +338,12 @@ relies on the global caps — which remain the real bound — for abuse control.
 
 ### Outstanding trust risks
 
-| Risk | Severity | Status |
-| --- | --- | --- |
-| A client that discards cookies can evade the **per-visitor** caps; only the global caps and the platform rate limit bound it | MEDIUM | Accepted and documented. The per-visitor cap is a fairness device for the normal case; the global caps are the hard bound. |
-| The `Oracle` CI job exists but must be added to the repository's **required status checks** in the GitHub settings | LOW | Open — a settings action, not a workflow change. |
-| The platform rate limit's `namespace_id` was a string | HIGH | **Fixed** — changed to the integer `"1001"`, as Cloudflare requires. |
-| The first failure of a turn answers the client with the underlying provider error; the `turn-ambiguous` guidance arrives on the client's next attempt with the same key | LOW | Accepted. Changing the first response's code would alter the provider-error contract other tests rely on. |
+| Risk                                                                                                                                                                    | Severity | Status                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| A client that discards cookies can evade the **per-visitor** caps; only the global caps and the platform rate limit bound it                                            | MEDIUM   | Accepted and documented. The per-visitor cap is a fairness device for the normal case; the global caps are the hard bound. |
+| The `Oracle` CI job exists but must be added to the repository's **required status checks** in the GitHub settings                                                      | LOW      | Open — a settings action, not a workflow change.                                                                           |
+| The platform rate limit's `namespace_id` was a string                                                                                                                   | HIGH     | **Fixed** — changed to the integer `"1001"`, as Cloudflare requires.                                                       |
+| The first failure of a turn answers the client with the underlying provider error; the `turn-ambiguous` guidance arrives on the client's next attempt with the same key | LOW      | Accepted. Changing the first response's code would alter the provider-error contract other tests rely on.                  |
 
 ## 5. E2E testing
 
@@ -399,8 +399,8 @@ TBD
   is a fast client, and the rules are validated twice — once in the browser
   for the animation, once on the server, which is the one that counts.
 - **A complete offline/mock play mode.** The deployment advertises the mock
-  as *"Mock (deterministic)"* and the interface says, in the option itself,
-  *"It is not a real model, and the interface says so wherever it appears."*
+  as _"Mock (deterministic)"_ and the interface says, in the option itself,
+  _"It is not a real model, and the interface says so wherever it appears."_
 - **A working alternate-timeline viewer.** Branching costs **no** provider
   call — the alternatives are already on disk. The timeline shows the
   preference values and the note that preference is not a chance of winning.
@@ -418,12 +418,12 @@ TBD
 
 ### What is blocked
 
-| Item | Why | What would unblock it |
-| --- | --- | --- |
-| **Live Jev verification in this phase** | The live suite is excluded from every gate by policy, and the run budget was consumed by the Phase 1 live verification (six calls, 2026-10-21). | A credential plus an explicit, bounded call budget. **This gate is marked unverified, not passed.** |
-| **Clef and OpenAI live behaviour** | No credentials for either provider exist in this environment. Their adapters are verified against documented contract fixtures only. | Credentials, and a bounded live budget. |
-| **GitHub required status checks** | The `Oracle` CI job exists but must be added to the repository's *required* checks in the settings. That is a settings action, not a workflow change. | A repository administrator. |
-| **A deployment-wide per-visitor cap for cookie-less clients** | A client that discards cookies can evade the per-visitor caps; only the global caps and the platform rate limit bound it. | A trustworthy client identity that survives without cookies — a platform feature, not an application one. |
+| Item                                                          | Why                                                                                                                                                   | What would unblock it                                                                                     |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Live Jev verification in this phase**                       | The live suite is excluded from every gate by policy, and the run budget was consumed by the Phase 1 live verification (six calls, 2026-10-21).       | A credential plus an explicit, bounded call budget. **This gate is marked unverified, not passed.**       |
+| **Clef and OpenAI live behaviour**                            | No credentials for either provider exist in this environment. Their adapters are verified against documented contract fixtures only.                  | Credentials, and a bounded live budget.                                                                   |
+| **GitHub required status checks**                             | The `Oracle` CI job exists but must be added to the repository's _required_ checks in the settings. That is a settings action, not a workflow change. | A repository administrator.                                                                               |
+| **A deployment-wide per-visitor cap for cookie-less clients** | A client that discards cookies can evade the per-visitor caps; only the global caps and the platform rate limit bound it.                             | A trustworthy client identity that survives without cookies — a platform feature, not an application one. |
 
 ### Recommended Phase 3 priorities
 
@@ -437,7 +437,7 @@ TBD
    reviewed by someone who runs deployments, and a documented runbook for the
    case where the operator's own allowance runs out mid-game.
 3. **A real draw-claim endpoint.** The rules layer already reports
-   threefold- and fifty-move claimability, and the *only* thing missing is
+   threefold- and fifty-move claimability, and the _only_ thing missing is
    the endpoint that applies it. The interface deliberately shows no claim
    control today; the moment the endpoint exists, the control can be added
    without a redesign. This is a small, well-specified piece of work.

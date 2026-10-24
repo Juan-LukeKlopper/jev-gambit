@@ -97,7 +97,11 @@ test.describe('a provider failure', () => {
   test.describe.configure({ timeout: 90_000 });
 
   test('a timeout is reported with the guidance to retry the same request', async ({ page }) => {
-    await answerMoveWith(page, 504, errorBody('provider-timeout', 'The model provider did not answer in time.'));
+    await answerMoveWith(
+      page,
+      504,
+      errorBody('provider-timeout', 'The model provider did not answer in time.'),
+    );
 
     await startGame(page);
 
@@ -110,7 +114,11 @@ test.describe('a provider failure', () => {
   });
 
   test('a refusal of the credential is reported in words', async ({ page }) => {
-    await answerMoveWith(page, 401, errorBody('unauthorized', 'The session token is missing, expired or invalid.'));
+    await answerMoveWith(
+      page,
+      401,
+      errorBody('unauthorized', 'The session token is missing, expired or invalid.'),
+    );
 
     await startGame(page);
 
@@ -122,7 +130,11 @@ test.describe('a provider failure', () => {
   });
 
   test('a rate limit is reported in words', async ({ page }) => {
-    await answerMoveWith(page, 429, errorBody('rate-limited', 'Too many requests. Try again shortly.'));
+    await answerMoveWith(
+      page,
+      429,
+      errorBody('rate-limited', 'Too many requests. Try again shortly.'),
+    );
 
     await startGame(page);
 
@@ -203,7 +215,7 @@ test.describe('a submission', () => {
     const body = {
       gameId,
       branchId: 'main',
-      sessionToken: token ?? "",
+      sessionToken: token ?? '',
       move: { from: 'd2', to: 'd4' },
       idempotencyKey: 'e2e-replayed-move-01',
     };
@@ -242,27 +254,24 @@ test.describe('a submission', () => {
     const body = {
       gameId,
       branchId: 'main',
-      sessionToken: token ?? "",
+      sessionToken: token ?? '',
       move: { from: 'd2', to: 'd4' },
       idempotencyKey: 'e2e-simultaneous-move-01',
     };
 
     // Two identical requests, fired at the same moment.
-    const answers = await page.evaluate(
-      async (request) => {
-        const send = async (): Promise<number> => {
-          const response = await fetch('/api/move', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(request),
-          });
-          await response.text();
-          return response.status;
-        };
-        return Promise.all([send(), send()]);
-      },
-      body,
-    );
+    const answers = await page.evaluate(async (request) => {
+      const send = async (): Promise<number> => {
+        const response = await fetch('/api/move', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(request),
+        });
+        await response.text();
+        return response.status;
+      };
+      return Promise.all([send(), send()]);
+    }, body);
 
     expect(answers).toEqual([200, 200]);
 

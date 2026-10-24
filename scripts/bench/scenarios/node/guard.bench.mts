@@ -42,8 +42,20 @@ function liveState(now: number): GuardState {
     ...base,
     used: 37,
     reservations: [
-      { id: 'res-1', reservedAt: now, expiresAt: now + 120_000, sponsored: true, visitorCredential: false },
-      { id: 'res-2', reservedAt: now, expiresAt: now + 120_000, sponsored: false, visitorCredential: true },
+      {
+        id: 'res-1',
+        reservedAt: now,
+        expiresAt: now + 120_000,
+        sponsored: true,
+        visitorCredential: false,
+      },
+      {
+        id: 'res-2',
+        reservedAt: now,
+        expiresAt: now + 120_000,
+        sponsored: false,
+        visitorCredential: true,
+      },
     ],
   };
 }
@@ -117,8 +129,7 @@ it('records the cost of a guard reservation with eight requests in flight', asyn
     category: 'guard',
     unit: 'ms',
     description:
-      'Eight concurrent guard reservation decisions. The sample is the mean ' +
-      'of the eight.',
+      'Eight concurrent guard reservation decisions. The sample is the mean ' + 'of the eight.',
     runtime: 'node',
     concurrency: 8,
     warmup: 100,

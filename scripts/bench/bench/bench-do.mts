@@ -138,7 +138,12 @@ export class BenchStore {
         await store.read();
       }
       const elapsed = performance.now() - started;
-      return json({ operation: 'read', totalMs: elapsed, perOpMs: elapsed / operations, operations });
+      return json({
+        operation: 'read',
+        totalMs: elapsed,
+        perOpMs: elapsed / operations,
+        operations,
+      });
     }
 
     if (url.pathname === '/write') {
@@ -148,7 +153,12 @@ export class BenchStore {
         await store.update((current) => ({ next: current ?? state, result: undefined }));
       }
       const elapsed = performance.now() - started;
-      return json({ operation: 'write', totalMs: elapsed, perOpMs: elapsed / operations, operations });
+      return json({
+        operation: 'write',
+        totalMs: elapsed,
+        perOpMs: elapsed / operations,
+        operations,
+      });
     }
 
     if (url.pathname === '/roundtrip') {

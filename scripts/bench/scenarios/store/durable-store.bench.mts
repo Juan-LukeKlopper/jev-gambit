@@ -86,7 +86,7 @@ it('records the cost of the real Durable Object store round trip', async () => {
     samples: 20,
     budgetMs: 30000,
     notes: [
-      'The Workers runtime\'s clock has a resolution of one millisecond, so ' +
+      "The Workers runtime's clock has a resolution of one millisecond, so " +
         'a single read cannot be timed: each sample is the mean of a batch.',
       'The object measures its own storage time as well; the difference ' +
         'between the two is the cost of reaching the object.',

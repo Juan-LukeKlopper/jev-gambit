@@ -41,7 +41,10 @@ async function offerKey(page: Page, provider: string): Promise<void> {
   await openApp(page);
   const options = await readProviderOptions(page);
   const option = options.find((candidate) => candidate.id === `byok:${provider}`);
-  expect(option, `the deployment does not offer a bring-your-own-key option for ${provider}`).toBeDefined();
+  expect(
+    option,
+    `the deployment does not offer a bring-your-own-key option for ${provider}`,
+  ).toBeDefined();
   await selectOption(page, option?.id ?? '');
   await page.locator('#landing-api-key').fill(TEST_KEY);
   await page.locator('#landing-byok button[type="submit"]').click();
@@ -213,7 +216,11 @@ test.describe('the deployment', () => {
       data: { provider: 'jev', humanColor: 'white' },
     });
     expect(created.status(), 'the game could not be created').toBe(200);
-    const game = (await created.json()) as { gameId: string; branchId: string; sessionToken: string };
+    const game = (await created.json()) as {
+      gameId: string;
+      branchId: string;
+      sessionToken: string;
+    };
 
     const moved = await page.request.post('/api/move', {
       data: {

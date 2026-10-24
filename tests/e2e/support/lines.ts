@@ -166,10 +166,7 @@ interface Round {
  * @returns the round, or `null` when the line ended the game or the model
  * had nothing to answer with.
  */
-function playRound(
-  moves: readonly CoordinateMove[],
-  human: CoordinateMove,
-): Round | null {
+function playRound(moves: readonly CoordinateMove[], human: CoordinateMove): Round | null {
   const withHuman = [...moves, human];
   const afterHuman = replayFrom(DEFAULT_POSITION, withHuman);
   if (afterHuman.status.over) {
@@ -401,8 +398,7 @@ function searchFivefold(budgetMs: number): readonly CoordinateMove[] | null {
       // The human undoes their own move, and the provider undoes its own:
       // that is the shape a repetition has to have.
       const undoId = legalMoveIds(afterReply.fen).find(
-        (candidate) =>
-          candidate.slice(0, 2) === human.to && candidate.slice(2, 4) === human.from,
+        (candidate) => candidate.slice(0, 2) === human.to && candidate.slice(2, 4) === human.from,
       );
       if (undoId === undefined) {
         const deeper = visit(afterReply.fen, [...path, human], depth + 1);
@@ -439,7 +435,10 @@ function searchFivefold(budgetMs: number): readonly CoordinateMove[] | null {
       const cycle: readonly CoordinateMove[] = [human, undo];
       const line: CoordinateMove[] = [...path];
       for (let index = 0; index < 6; index += 1) {
-        line.push(cycle[index % 2] as CoordinateMove);
+        const candidate = cycle[index % 2];
+        if (candidate !== undefined) {
+          line.push(candidate);
+        }
       }
       let result;
       try {
@@ -522,5 +521,3 @@ export function simulate(line: readonly CoordinateMove[]): SimulatedGame {
   }
   return game;
 }
-
-

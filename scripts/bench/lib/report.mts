@@ -60,16 +60,52 @@ export interface SpreadEntry {
 }
 
 /** The pairs of metrics that are compared across concurrency levels. */
-const CONCURRENCY_PAIRS: readonly { readonly label: string; readonly single: string; readonly eight: string }[] = [
-  { label: 'Replay a 100-ply line', single: 'rules.replay.history-100', eight: 'rules.replay.history-100.concurrency-8' },
-  { label: 'Enumerate the legal moves of "kiwipete"', single: 'rules.legal-moves.kiwipete', eight: 'rules.legal-moves.kiwipete.concurrency-8' },
-  { label: 'Compute the status of "middlegame"', single: 'rules.status.middlegame', eight: 'rules.status.middlegame.concurrency-8' },
-  { label: 'Ask the mock provider for a move', single: 'provider.mock.decide-move.middlegame', eight: 'provider.mock.decide-move.middlegame.concurrency-8' },
-  { label: 'Decide a guard reservation', single: 'guard.decide-reserve', eight: 'guard.decide-reserve.concurrency-8' },
+const CONCURRENCY_PAIRS: readonly {
+  readonly label: string;
+  readonly single: string;
+  readonly eight: string;
+}[] = [
+  {
+    label: 'Replay a 100-ply line',
+    single: 'rules.replay.history-100',
+    eight: 'rules.replay.history-100.concurrency-8',
+  },
+  {
+    label: 'Enumerate the legal moves of "kiwipete"',
+    single: 'rules.legal-moves.kiwipete',
+    eight: 'rules.legal-moves.kiwipete.concurrency-8',
+  },
+  {
+    label: 'Compute the status of "middlegame"',
+    single: 'rules.status.middlegame',
+    eight: 'rules.status.middlegame.concurrency-8',
+  },
+  {
+    label: 'Ask the mock provider for a move',
+    single: 'provider.mock.decide-move.middlegame',
+    eight: 'provider.mock.decide-move.middlegame.concurrency-8',
+  },
+  {
+    label: 'Decide a guard reservation',
+    single: 'guard.decide-reserve',
+    eight: 'guard.decide-reserve.concurrency-8',
+  },
   { label: 'Sign a session token', single: 'hmac.sign', eight: 'hmac.sign.concurrency-8' },
-  { label: 'Read the state of a 40-ply game (one Durable Object)', single: 'api.state.read.40ply', eight: 'api.state.read.40ply.concurrency-8.same-game' },
-  { label: 'Read the state of a 40-ply game (eight Durable Objects)', single: 'api.state.read.40ply', eight: 'api.state.read.40ply.concurrency-8.distinct-games' },
-  { label: 'Ask the Worker for its health (the harness\'s own cost)', single: 'api.health', eight: 'api.health.concurrency-8' },
+  {
+    label: 'Read the state of a 40-ply game (one Durable Object)',
+    single: 'api.state.read.40ply',
+    eight: 'api.state.read.40ply.concurrency-8.same-game',
+  },
+  {
+    label: 'Read the state of a 40-ply game (eight Durable Objects)',
+    single: 'api.state.read.40ply',
+    eight: 'api.state.read.40ply.concurrency-8.distinct-games',
+  },
+  {
+    label: "Ask the Worker for its health (the harness's own cost)",
+    single: 'api.health',
+    eight: 'api.health.concurrency-8',
+  },
 ];
 
 /**
@@ -81,13 +117,13 @@ const CONCURRENCY_PAIRS: readonly { readonly label: string; readonly single: str
  */
 const NOT_MEASURED: readonly { readonly what: string; readonly why: string }[] = [
   {
-    what: 'A real provider\'s latency.',
+    what: "A real provider's latency.",
     why:
       'Every provider measurement in this report is taken against the **mock** ' +
       'adapter (`worker/src/providers/mock.ts`), which makes no network call ' +
-      'and is not billable. A real provider\'s answer is dominated by the ' +
+      "and is not billable. A real provider's answer is dominated by the " +
       'network and by the model, and it would vary with the provider, the ' +
-      'model and the provider\'s own load — none of which this harness ' +
+      "model and the provider's own load — none of which this harness " +
       'controls. What the mock measures is the part of the turn the ' +
       'application owns: the request it builds, the candidate set it sends ' +
       'and the work it does with the answer.',
@@ -98,10 +134,10 @@ const NOT_MEASURED: readonly { readonly what: string; readonly why: string }[] =
       'The Workers-runtime numbers are taken in Miniflare, on this machine. ' +
       'They contain no Cloudflare edge, no colo, no real Durable Object ' +
       'placement, no TLS, no real network and no real log stream. They are ' +
-      'the application\'s cost, not the platform\'s.',
+      "the application's cost, not the platform's.",
   },
   {
-    what: 'The cost of writing the application\'s telemetry line.',
+    what: "The cost of writing the application's telemetry line.",
     why:
       'The application writes one `console.info` line per request, per ' +
       'decision and per branch. During every measurement that call is ' +
@@ -118,17 +154,17 @@ const NOT_MEASURED: readonly { readonly what: string; readonly why: string }[] =
       'represented by any number here.',
   },
   {
-    what: 'The inference guard\'s Durable Object round trip, in isolation.',
+    what: "The inference guard's Durable Object round trip, in isolation.",
     why:
-      'What is measured on Node is the guard\'s *decision* ' +
+      "What is measured on Node is the guard's *decision* " +
       '(`decideReservation()` and `applyRelease()`), which is pure. The ' +
-      'guard\'s storage transaction is part of the end-to-end turn ' +
+      "guard's storage transaction is part of the end-to-end turn " +
       '(`api.move.full-turn`) but is not separated from it.',
   },
   {
     what: 'The browser.',
     why:
-      'The web client\'s rendering, animation and input handling are not in ' +
+      "The web client's rendering, animation and input handling are not in " +
       'the request path this harness measures, and the harness drives the ' +
       'API directly.',
   },
@@ -216,7 +252,11 @@ const METRIC_HEADER = 'metric | unit | n | in flight | min | p50 | p95 | p99 | m
 /** Renders the results table for a set of metrics. */
 function metricTable(metrics: readonly MetricSummary[]): string {
   const rows = metrics.map((metric) => `| ${metricRow(metric)} |`);
-  return ['| ' + METRIC_HEADER + ' |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...rows].join('\n');
+  return [
+    '| ' + METRIC_HEADER + ' |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...rows,
+  ].join('\n');
 }
 
 /** Renders the environment section. */
@@ -311,7 +351,8 @@ function concurrencySection(metrics: readonly MetricSummary[]): string {
       rows.push(`| ${cell(pair.label)} | — | — | — | not measured |`);
       continue;
     }
-    const ratio = single.p50 !== null && eight.p50 !== null && single.p50 > 0 ? eight.p50 / single.p50 : null;
+    const ratio =
+      single.p50 !== null && eight.p50 !== null && single.p50 > 0 ? eight.p50 / single.p50 : null;
     rows.push(
       `| ${cell(pair.label)} | ${number(single.p50)} | ${number(eight.p50)} | ${number(ratio, 2)} | \`${eight.id}\` |`,
     );
@@ -351,10 +392,7 @@ function providerSection(metrics: readonly MetricSummary[]): string {
     '| number | metric | runtime | p50 (ms) | p95 (ms) | what it includes |',
     '| --- | --- | --- | --- | --- | --- |',
   ];
-  const add = (
-    id: string,
-    includes: string,
-  ): void => {
+  const add = (id: string, includes: string): void => {
     const metric = byId.get(id);
     if (metric === undefined) {
       return;
@@ -363,17 +401,31 @@ function providerSection(metrics: readonly MetricSummary[]): string {
       `| ${cell(metric.title)} | \`${metric.id}\` | ${metric.runtime} | ${number(metric.p50)} | ${number(metric.p95)} | ${cell(includes)} |`,
     );
   };
-  add('provider.mock.decide-move.middlegame', 'the provider adapter\'s own work: the request it builds and the distribution it returns. The **mock** adapter — no network call, nothing billed.');
-  add('provider.mock.decide-move.kiwipete', 'the same, in the highest-mobility position of the corpus.');
-  add('provider.mock.decide-move.max-legal-moves', 'the same, in the position with the largest candidate set (218 moves).');
-  add('api.health', 'the floor of the whole request path: the router, the origin check and the response.');
-  add('api.state.read.40ply', 'a state request: the whole application path, with **no provider call at all**.');
-  add('api.move.full-turn', 'a whole turn: the application\'s work **plus** the mock provider\'s.');
+  add(
+    'provider.mock.decide-move.middlegame',
+    "the provider adapter's own work: the request it builds and the distribution it returns. The **mock** adapter — no network call, nothing billed.",
+  );
+  add(
+    'provider.mock.decide-move.kiwipete',
+    'the same, in the highest-mobility position of the corpus.',
+  );
+  add(
+    'provider.mock.decide-move.max-legal-moves',
+    'the same, in the position with the largest candidate set (218 moves).',
+  );
+  add(
+    'api.health',
+    'the floor of the whole request path: the router, the origin check and the response.',
+  );
+  add(
+    'api.state.read.40ply',
+    'a state request: the whole application path, with **no provider call at all**.',
+  );
+  add('api.move.full-turn', "a whole turn: the application's work **plus** the mock provider's.");
 
   const turnP50 = turn?.p50 ?? null;
   const providerP50 = provider?.p50 ?? null;
-  const difference =
-    turnP50 !== null && providerP50 !== null ? turnP50 - providerP50 : null;
+  const difference = turnP50 !== null && providerP50 !== null ? turnP50 - providerP50 : null;
 
   const providerRows = rows.join('\n');
   const providerProse =
@@ -390,7 +442,7 @@ function providerSection(metrics: readonly MetricSummary[]): string {
         ].join('\n');
 
   return [
-    'The provider\'s latency and the application\'s latency are measured',
+    "The provider's latency and the application's latency are measured",
     '**separately and never added together by assumption**: the provider',
     'figures are taken on Node against the deterministic mock adapter, and',
     'the application figures are taken in the Workers runtime against the',
@@ -410,7 +462,10 @@ function providerSection(metrics: readonly MetricSummary[]): string {
 
 /** Renders the cost-centre section. */
 function costCentreSection(): string {
-  const rows = ['| cost centre | where | mechanism | evidence | confidence |', '| --- | --- | --- | --- | --- |'];
+  const rows = [
+    '| cost centre | where | mechanism | evidence | confidence |',
+    '| --- | --- | --- | --- | --- |',
+  ];
   for (const centre of COST_CENTRES) {
     rows.push(
       `| **${cell(centre.title)}** | ${centre.where.map((where) => cell(where)).join('<br>')} | ${cell(centre.mechanism)} | ${centre.evidence.map((item) => cell(item)).join('<br>')} | ${centre.confidence} |`,
@@ -444,7 +499,7 @@ const NEGLIGIBLE_METRICS: readonly { readonly id: string; readonly why: string }
   },
   {
     id: 'guard.decide-reserve',
-    why: 'The inference guard\'s decision. It is pure, it is bounded by `maxInFlight` (4), and it costs microseconds.',
+    why: "The inference guard's decision. It is pure, it is bounded by `maxInFlight` (4), and it costs microseconds.",
   },
   {
     id: 'guard.apply-release',
@@ -452,7 +507,7 @@ const NEGLIGIBLE_METRICS: readonly { readonly id: string; readonly why: string }
   },
   {
     id: 'provider.mock.decide-move.middlegame',
-    why: 'The provider adapter\'s own work against the mock. It is the provider\'s cost, not the application\'s, and it is not billable.',
+    why: "The provider adapter's own work against the mock. It is the provider's cost, not the application's, and it is not billable.",
   },
   {
     id: 'store.memory.read',
@@ -467,10 +522,7 @@ const NEGLIGIBLE_METRICS: readonly { readonly id: string; readonly why: string }
 /** Renders the "measured and negligible" table. */
 function negligibleSection(metrics: readonly MetricSummary[]): string {
   const byId = new Map(metrics.map((metric) => [metric.id, metric]));
-  const rows = [
-    '| what | p50 (ms) | why it does not matter |',
-    '| --- | --- | --- |',
-  ];
+  const rows = ['| what | p50 (ms) | why it does not matter |', '| --- | --- | --- |'];
   for (const entry of NEGLIGIBLE_METRICS) {
     const metric = byId.get(entry.id);
     if (metric === undefined) {
@@ -499,8 +551,8 @@ function spreadSection(spread: readonly SpreadEntry[]): string {
     .filter((value): value is number => value !== null)
     .map((value) => Math.abs(value));
   const sorted = [...differences].sort((left, right) => left - right);
-  const median = sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)] ?? 0 : 0;
-  const worst = sorted.length > 0 ? sorted[sorted.length - 1] ?? 0 : 0;
+  const median = sorted.length > 0 ? (sorted[Math.floor(sorted.length / 2)] ?? 0) : 0;
+  const worst = sorted.length > 0 ? (sorted[sorted.length - 1] ?? 0) : 0;
 
   const rows = [
     '| metric | run 1 p50 | run 2 p50 | difference | run 1 p95 | run 2 p95 | difference |',
@@ -547,7 +599,7 @@ export function renderBaseline(
 
   sections.push(
     [
-      '# Jev\'s Gambit — performance baseline',
+      "# Jev's Gambit — performance baseline",
       '',
       `_Generated ${primary.environment.capturedAt} by \`${command}\`._`,
       '',
@@ -578,7 +630,7 @@ export function renderBaseline(
       '- **The percentile is the nearest-rank percentile** on the sorted',
       '  samples, so every reported percentile is an observed sample. No',
       '  interpolation is applied.',
-      '- **The clock\'s own cost is measured** and recorded with every metric.',
+      "- **The clock's own cost is measured** and recorded with every metric.",
       '- **A sample in a concurrent workload is the mean of the wave**, so it',
       '  includes the queueing delay the last operation waited behind the',
       '  others.',
@@ -627,17 +679,31 @@ export function renderBaseline(
   sections.push(results.join('\n'));
 
   sections.push(
-    ['## 4. Concurrency: one in flight against eight in flight', '', concurrencySection(metrics)].join('\n'),
+    [
+      '## 4. Concurrency: one in flight against eight in flight',
+      '',
+      concurrencySection(metrics),
+    ].join('\n'),
   );
 
   sections.push(
-    ['## 5. Provider latency, separately from application latency', '', providerSection(metrics)].join('\n'),
+    [
+      '## 5. Provider latency, separately from application latency',
+      '',
+      providerSection(metrics),
+    ].join('\n'),
   );
 
   sections.push(['## 6. The position corpus', '', corpusSection(primary.corpus)].join('\n'));
 
   sections.push(
-    ['## 7. Cost centres — where the time goes', '', costCentreSection(), '', negligibleSection(metrics)].join('\n'),
+    [
+      '## 7. Cost centres — where the time goes',
+      '',
+      costCentreSection(),
+      '',
+      negligibleSection(metrics),
+    ].join('\n'),
   );
 
   sections.push(['## 8. Run-to-run spread', '', spreadSection(spread)].join('\n'));

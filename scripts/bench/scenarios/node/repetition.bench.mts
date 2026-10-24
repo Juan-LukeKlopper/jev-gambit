@@ -29,10 +29,17 @@ import { measure } from '../../lib/measure.mts';
 import { publishRecord } from '../../lib/writers.mts';
 
 /** Builds an engine instance that has played the given line. */
-function engineWithLine(startFen: string, moves: readonly ReplayMove[]): InstanceType<typeof Chess> {
+function engineWithLine(
+  startFen: string,
+  moves: readonly ReplayMove[],
+): InstanceType<typeof Chess> {
   const engine = new Chess(startFen);
   for (const move of moves) {
-    engine.move({ from: move.from, to: move.to, ...(move.promotion === undefined ? {} : { promotion: move.promotion }) });
+    engine.move({
+      from: move.from,
+      to: move.to,
+      ...(move.promotion === undefined ? {} : { promotion: move.promotion }),
+    });
   }
   return engine;
 }
@@ -43,7 +50,11 @@ function ledgerWithLine(startFen: string, moves: readonly ReplayMove[]): Repetit
   const engine = new Chess(startFen);
   ledger.add(engine.fen());
   for (const move of moves) {
-    engine.move({ from: move.from, to: move.to, ...(move.promotion === undefined ? {} : { promotion: move.promotion }) });
+    engine.move({
+      from: move.from,
+      to: move.to,
+      ...(move.promotion === undefined ? {} : { promotion: move.promotion }),
+    });
     ledger.add(engine.fen());
   }
   return ledger;

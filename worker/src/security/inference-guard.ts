@@ -167,8 +167,15 @@ export function decideReservation(
     };
   }
 
-  // concurrency: total live reservations < maxInFlight
-  if (liveReservations.length >= limits.maxInFlight) {
+  // concurrency: sponsored live reservations < maxInFlight (P2R-001).
+  //
+  // The total-capacity check used to run for every billable request, including
+  // visitor-credential ones, which made the BYOK cap unreachable: four BYOK
+  // calls would exhaust the sponsored cap as a side effect. The two resources
+  // are now tracked independently — sponsored calls count against maxInFlight,
+  // visitor-funded calls against maxByokInFlight (below).
+  const sponsoredLive = liveReservations.filter((e) => !e.visitorCredential).length;
+  if (sponsored && sponsoredLive >= limits.maxInFlight) {
     const changed = liveReservations.length !== state.reservations.length;
     const nextState = changed
       ? { windowStartedAt: state.windowStartedAt, used: state.used, reservations: liveReservations }
@@ -357,6 +364,11 @@ export class InferenceGuard {
       inFlight: decision.inFlight,
     });
 
+    // P2R-004: arm the sweep alarm so expired reservations are removed even
+    // if no further traffic arrives. Scheduling an alarm must never fail a
+    // reservation.
+    await this.#scheduleSweep(decision.nextState);
+
     const resp: GuardResponseBody = {
       allowed: decision.allowed,
       ...(decision.reason === undefined ? {} : { reason: decision.reason }),
@@ -410,6 +422,48 @@ export class InferenceGuard {
       resetsAt: state.windowStartedAt + GUARD_WINDOW_MS,
       inFlight: state.reservations.length,
     });
+  }
+
+  /**
+   * The TTL sweep, on the Durable Object's alarm (P2R-004).
+   *
+   * Expired reservations are removed from the ledger on every reserve/release
+   * call, but a deployment that goes quiet keeps stale rows in storage for
+   * ever because no request ever arrives to sweep them. This alarm removes
+   * them on the schedule, mirroring CreateGameLimiter.alarm.
+   */
+  async alarm(): Promise<void> {
+    const now = Date.now();
+    const state = await this.#ctx.storage.transaction(async (txn) => {
+      const current = await txn.get<GuardState>(GUARD_STATE_KEY);
+      if (current === undefined) return undefined;
+      const live = sweepExpired(current.reservations, now);
+      if (live.length === current.reservations.length) {
+        return current;
+      }
+      const swept: GuardState = {
+        windowStartedAt: current.windowStartedAt,
+        used: current.used,
+        reservations: live,
+      };
+      await txn.put(GUARD_STATE_KEY, swept);
+      return swept;
+    });
+    if (state === undefined) return;
+    await this.#scheduleSweep(state);
+  }
+
+  async #scheduleSweep(state: GuardState): Promise<void> {
+    const next = state.reservations.reduce<number | undefined>(
+      (acc, entry) => (acc === undefined || entry.expiresAt < acc ? entry.expiresAt : acc),
+      undefined,
+    );
+    if (next === undefined) return;
+    try {
+      await this.#ctx.storage.setAlarm(next);
+    } catch {
+      // Scheduling an alarm must not fail a request path that calls here.
+    }
   }
 }
 

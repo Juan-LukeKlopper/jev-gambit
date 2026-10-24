@@ -20,6 +20,14 @@
 
 import type { Color, ProviderId } from '@jevs-gambit/contracts';
 
+/** The provider identifiers the contract accepts. */
+const PROVIDER_IDS: readonly ProviderId[] = ['jev', 'clef', 'openai', 'mock'];
+
+/** Whether `value` is a provider the contract accepts. */
+function isProviderId(value: string): value is ProviderId {
+  return (PROVIDER_IDS as readonly string[]).includes(value);
+}
+
 import type { BranchFacts } from './timeline.js';
 import type { BranchTokens } from './branch-tokens.js';
 
@@ -127,10 +135,15 @@ export function loadSavedGame(storage: KeyValueStorage | null): SavedGame | null
   const provider = record.provider;
   const humanColor = record.humanColor;
   const branches = readBranches(record.branches);
+  // A missing or mistyped provider is an unreadable record, not a guess: the
+  // interface must never attribute a save to a provider that did not play.
+  if (typeof provider !== 'string' || !isProviderId(provider)) {
+    return null;
+  }
   return {
     gameId,
     branchId,
-    provider: typeof provider === 'string' ? (provider as ProviderId) : 'jev',
+    provider,
     humanColor: humanColor === 'black' ? 'black' : 'white',
     branches,
   };

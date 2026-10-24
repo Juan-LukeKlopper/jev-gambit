@@ -157,12 +157,24 @@ describe('the saved game', () => {
     expect(loadSavedGame(storage)).toEqual(SAVED);
   });
 
-  it('falls back to a sensible provider and colour when the record has none', () => {
+  it('is null when the record has no provider, rather than guessing', () => {
     const storage = memoryStorage();
     storage.setItem(SAVED_GAME_KEY, JSON.stringify({ gameId: 'game-1', branchId: 'main' }));
 
+    // A missing provider is an unreadable record: the interface must never
+    // attribute a save to a provider that did not play.
+    expect(loadSavedGame(storage)).toBeNull();
+  });
+
+  it('falls back to a sensible colour when the record has none, but only with a known provider', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      SAVED_GAME_KEY,
+      JSON.stringify({ gameId: 'game-1', branchId: 'main', provider: 'mock' }),
+    );
+
     const loaded = loadSavedGame(storage);
-    expect(loaded?.provider).toBe('jev');
+    expect(loaded?.provider).toBe('mock');
     expect(loaded?.humanColor).toBe('white');
     expect(loaded?.branches).toEqual([]);
   });
@@ -174,6 +186,7 @@ describe('the saved game', () => {
       JSON.stringify({
         gameId: 'game-1',
         branchId: 'main',
+        provider: 'mock',
         branches: [
           { branchId: 'branch-1', parentBranchId: 'main', ply: 4, san: 'e5' },
           { branchId: '', ply: 2 },
@@ -196,6 +209,7 @@ describe('the saved game', () => {
       JSON.stringify({
         gameId: 'game-1',
         branchId: 'main',
+        provider: 'mock',
         branches: [{ branchId: 'branch-1' }],
       }),
     );

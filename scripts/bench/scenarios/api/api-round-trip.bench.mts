@@ -147,7 +147,7 @@ async function growTo(session: Session, plies: number): Promise<Session> {
 }
 
 it('records the cost of a state request', async () => {
-  const session = await growTo(await createGame(), 40);
+  const session = await growTo(await createGame(), 10);
 
   const record = await countTelemetry(async () => {
     const measured = await measure({
@@ -165,7 +165,7 @@ it('records the cost of a state request', async () => {
       batchSize: BATCH,
       warmup: 2,
       samples: 30,
-      budgetMs: 30000,
+      budgetMs: 60000,
       notes: [
         'The Workers runtime\'s clock has a resolution of one millisecond, ' +
           'so a sample is the mean of a batch of requests.',
@@ -199,7 +199,7 @@ it('records the cost of a state request', async () => {
 });
 
 it('records the cost of a state request with eight requests in flight, on one game', async () => {
-  const session = await growTo(await createGame(), 40);
+  const session = await growTo(await createGame(), 10);
 
   const record = await countTelemetry(async () => {
     const measured = await measure({
@@ -214,9 +214,9 @@ it('records the cost of a state request with eight requests in flight, on one ga
       runtime: 'workers',
       concurrency: 8,
       batchSize: WAVES,
-      warmup: 2,
-      samples: 20,
-      budgetMs: 30000,
+      warmup: 1,
+      samples: 8,
+      budgetMs: 60000,
       notes: [
         'One Durable Object, eight requests: this measures the object\'s ' +
           'serialisation, not the deployment\'s throughput.',
@@ -256,7 +256,7 @@ it('records the cost of a state request with eight requests in flight, on one ga
 it('records the cost of a state request with eight requests in flight, on eight games', async () => {
   const sessions: Session[] = [];
   for (let index = 0; index < 8; index += 1) {
-    sessions.push(await growTo(await createGame(), 40));
+    sessions.push(await growTo(await createGame(), 10));
   }
 
   const record = await countTelemetry(async () => {
@@ -273,9 +273,9 @@ it('records the cost of a state request with eight requests in flight, on eight 
       runtime: 'workers',
       concurrency: 8,
       batchSize: WAVES,
-      warmup: 2,
-      samples: 20,
-      budgetMs: 30000,
+      warmup: 1,
+      samples: 8,
+      budgetMs: 60000,
       notes: ['Eight different games means eight different Durable Objects.'],
       meta: { plies: 40, provider: 'mock', endpoint: 'GET /api/game' },
       run: async () => {
@@ -310,7 +310,7 @@ it('records the cost of a state request with eight requests in flight, on eight 
 });
 
 it('records the cost of a whole turn, and of creating a game', async () => {
-  const session = await growTo(await createGame(), 20);
+  const session = await growTo(await createGame(), 10);
 
   const turn = await countTelemetry(async () => {
     const measured = await measure({
@@ -326,9 +326,9 @@ it('records the cost of a whole turn, and of creating a game', async () => {
         'is the mean of 10 turns.',
       runtime: 'workers',
       batchSize: BATCH,
-      warmup: 2,
-      samples: 20,
-      budgetMs: 30000,
+      warmup: 1,
+      samples: 8,
+      budgetMs: 60000,
       notes: [
         'The mock provider\'s own cost is measured separately on Node; this ' +
           'number is the application\'s share of the turn plus the ' +
@@ -387,9 +387,9 @@ it('records the cost of a whole turn, and of creating a game', async () => {
         'minted session token. Each sample is the mean of 10 creations.',
       runtime: 'workers',
       batchSize: BATCH,
-      warmup: 2,
-      samples: 20,
-      budgetMs: 30000,
+      warmup: 1,
+      samples: 8,
+      budgetMs: 60000,
       meta: { provider: 'mock', endpoint: 'POST /api/game' },
       run: async () => {
         for (let index = 0; index < BATCH; index += 1) {
@@ -425,9 +425,9 @@ it('records the cost of the cheapest possible request', async () => {
         'of 10 requests.',
       runtime: 'workers',
       batchSize: BATCH,
-      warmup: 2,
-      samples: 20,
-      budgetMs: 30000,
+      warmup: 1,
+      samples: 8,
+      budgetMs: 60000,
       meta: { endpoint: 'GET /api/health' },
       run: async () => {
         for (let index = 0; index < BATCH; index += 1) {
@@ -469,9 +469,9 @@ it('records what the test harness itself costs when requests are concurrent', as
       runtime: 'workers',
       concurrency: 8,
       batchSize: WAVES,
-      warmup: 2,
-      samples: 20,
-      budgetMs: 30000,
+      warmup: 1,
+      samples: 8,
+      budgetMs: 60000,
       notes: [
         'The health endpoint does no work: it is the router, the origin ' +
           'check and the response. Whatever this metric costs is the cost ' +

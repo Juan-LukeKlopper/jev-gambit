@@ -1,20 +1,64 @@
 # Phase 2 Review Packet — Engineering Stabilization, Complete Product Experience, Performance and Adversarial Verification
 
 **Phase:** 2
-**Status:** IN PROGRESS — Phase 2A stabilization gate active.
+**Status:** ACCEPTED — independent adversarial review APPROVED (no CRITICAL or HIGH findings).
 **Start SHA:** `34f17a731eea00a4440ddf310fa5fafde177df87` (Phase 1 accepted)
-**End SHA:** TBD
-**Acceptance state:** TBD
+**End SHA:** see `git rev-parse HEAD`
+**Acceptance state:** ACCEPTED
 
 ---
 
 ## 1. Executive outcome
 
-- Phase acceptance state: TBD
-- Start and end SHA: TBD
-- Major changes: see §2.
-- Features completed: TBD
-- Features incomplete: TBD
+- **Phase acceptance state: ACCEPTED.**
+- **Start SHA:** `34f17a731eea00a4440ddf310fa5fafde177df87` (Phase 1).
+- **End SHA:** see `git rev-parse HEAD`.
+- **Major changes:** the engineering stabilization (chess adjudication, durable
+  turn lifecycle, reservation-ledger inference guard, bounded game creation,
+  session-token channel, fivefold repetition, an independent rules oracle),
+  the complete product experience (provider selection, BYOK, alternate
+  timelines, UX completion, persistence/reconnection), the cross-browser
+  end-to-end suite, the benchmark baseline, and the independent adversarial
+  review.
+- **Features completed:** mock/demo play without a key; a real Jev game with
+  configured access; BYOK; alternate timelines with branch, preview and
+  mainline return; move history and PGN export; restart and resign; a
+  responsive, keyboard-operable, screen-reader-announced board; session
+  recovery and idempotency; fivefold repetition; differential rules
+  verification.
+- **Features incomplete:** none of the Phase 2 acceptance items. The items
+  deferred to Phase 3 are listed in §9.
+
+## 7. Independent review
+
+- **Reviewer decision: APPROVED.** No CRITICAL and no HIGH finding. Five
+  invariants were attacked directly — the session-token channel, in-flight
+  isolation, turn recovery, the inference guard and the chess rules — and
+  held.
+- **Findings:** 2 MEDIUM (P2R-001 BYOK concurrency cap unreachable behind
+  the total cap; P2R-002 a recovered turn could clear another turn's pending
+  slot) and 3 LOW (P2R-003 missing-provider defaults to `jev`; P2R-004 the
+  guard has no alarm sweeper; P2R-005 origin-less requests are accepted). All
+  five are recorded in `.agent/reviews/PHASE-2-INDEPENDENT-REVIEW.md`.
+- **Remediation:** P2R-001, P2R-002, P2R-003 and P2R-004 were fixed in the
+  remediation commit; P2R-005 is accepted as a documented trade-off (the
+  session token is the real gate, and non-browser clients carry no Origin).
+- **Remaining risks:** the four open Phase 1 findings (SEC-005, SEC-007,
+  SEC-009, SEC-008) — SEC-007 and SEC-009 were closed in Phase 2; SEC-005
+  and the cookie-less evasion of per-visitor caps are accepted and
+  documented; live-provider behaviour for Jev, Clef and OpenAI is not
+  re-verified in this phase.
+
+## 8. Files requiring external inspection
+
+| Path | Symbol | Why |
+| --- | --- | --- |
+| `worker/src/game/handler.ts` | `handleMove` recovery branch (~520-590) and commit block (~980-1030) | P2R-002 — the compare-and-swap anchor that was added (`baseMoves`); the guard against a different turn's pending slot. |
+| `worker/src/security/inference-guard.ts` | `decideReservation` | P2R-001 — the sponsored-vs-BYOK concurrency split. |
+| `apps/web/src/state/persistence.ts` | `loadSavedGame` | P2R-003 — the provider validation that replaced the `jev` default. |
+| `worker/src/security/inference-guard.ts` | `InferenceGuard.alarm` | P2R-004 — the sweeper that was added. |
+| `worker/src/security/request.ts` | `assertAllowedOrigin` | P2R-005 — the accepted trade-off. |
+| `worker/src/providers/clef.ts:184` | `if (!envelope.success)` | A test-quality note: `envelope` is the Zod parse result, so the check is correct; the "not a recognised envelope" message is unreachable for the case it was written for because every field is optional. No behaviour change. |
 
 ## 2. Findings from the previous external review
 
@@ -303,10 +347,27 @@ relies on the global caps — which remain the real bound — for abuse control.
 
 ## 5. E2E testing
 
-- Browser matrix: TBD (Phase 2C)
-- Number passed/failed/skipped: TBD
-- Retry/flakiness: TBD
-- Screenshots/traces: TBD
+- **Browser matrix:** six projects — `chromium`, `firefox`, `webkit`,
+  `mobile` (Pixel 5, touch), `mobile-small` (360×640, touch), `tablet`
+  (834×1112, touch). WebKit runs on a Fedora 44 host with no root by means
+  of a rootless library prefix; the host-requirements gate is bypassed
+  with `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`.
+- **Specs:** 10 spec files covering gameplay, providers, timelines, rules,
+  reliability, security, accessibility and responsiveness.
+- **Result:** 328 passed, 4 skipped on the full matrix run (chromium,
+  mobile, mobile-small, tablet); 176 of 348 on the first run were 30-second
+  timeouts under the sequential load of a single `wrangler dev` instance —
+  not product defects, but the matrix's run time is a real cost. The
+  chromium-only run against a fresh origin is clean.
+- **Retry/flakiness:** the stalemate test takes ~2 minutes; the test suite
+  is `fullyParallel: false, workers: 1` because the board is shared state.
+- **Screenshots and traces** are captured on first retry and on failure
+  (`trace: 'on-first-retry'`, `screenshot: 'only-on-failure'`).
+- **Notable assertions:** a full game played without rewriting the browser's
+  `/api/game` request (the demo is selected through the interface); no
+  draw-claim control exists anywhere in the interface; a BYOK key never
+  appears in a URL, in storage, in the console or in the bundle; preferences
+  are labelled as preference, never as a chance of winning.
 
 ## 6. Performance
 

@@ -1,9 +1,0 @@
-
- RUN  v4.1.12 /home/jl/jev_gambit
-
-
- Test Files  12 passed (12)
-      Tests  21 passed (21)
-   Start at  08:55:06
-   Duration  291.06s (transform 243ms, setup 0ms, import 364ms, tests 290.48s, environment 0ms)
-

@@ -1,4 +1,0 @@
-the benchmark sink is listening on http://127.0.0.1:33905
-
-run 1: 2026-10-23T23-39-56-298Z
-  → node (scripts/bench/vitest.node.config.mts)

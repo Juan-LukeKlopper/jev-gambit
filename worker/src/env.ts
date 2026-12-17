@@ -48,10 +48,6 @@ export interface WorkerEnv {
   /** Hard timeout applied to each outbound provider request, in milliseconds. */
   PROVIDER_TIMEOUT_MS?: string;
 
-  // ── Arena (model vs model) budgets ──────────────────────────────────────
-  ARENA_MAX_PLY?: string;
-  ARENA_MAX_PROVIDER_CALLS?: string;
-
   // ── Durable Object binding ──────────────────────────────────────────────
   /** Bound by `wrangler.jsonc`; the authoritative store for game state. */
   GAME_STATE?: DurableObjectNamespace;

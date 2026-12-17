@@ -19,15 +19,42 @@ experiment.
 
 ## Status
 
-|                    |                                                                                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| **Phase**          | 1 complete — foundation and architectural integrity                                                |
-| **Tests**          | 394 unit / integration / security, 33 end-to-end, 5 against the live Jev API                       |
-| **Live providers** | TypeSafe Jev **verified live** · Clef and OpenAI Decisions verified against contract fixtures only |
-| **Deployment**     | Cloudflare Workers, same-origin, Durable Objects                                                   |
+|                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase**          | **Phase 2 complete (accepted)** — engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                           |
+| **Tests**          | **1,373 deterministic tests**: 1,177 unit (75 files), 35 integration (9 files), 64 security (17 files), 97 oracle (1 file). The coverage gate runs 1,276 tests (unit + integration + security, 101 files) at 93.46% statements / 93.7% lines, thresholds met. Playwright: **88 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                           |
+| **End-to-end**     | Matrix configured for all six projects. Chromium project after the 2026-12-18 fixes: **87 passed, 0 failed, 1 skipped** (the skip is the intentional fivefold-repetition deterministic-mock limitation); Firefox accessibility spec: 5 passed. The historic full-matrix log was 20 failed / 4 skipped / 328 passed (1.9h); a full six-project rerun is still pending, and WebKit could not launch on this host (missing host library). See `.agent/reviews/PHASE-2-REVIEW-PACKET.md` §5. |
+| **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21, six-call budget) and **live BYOK round-trip re-verified 2026-12-18** through a local Worker with no operator key (`jev-1.14.0` answered `e4` with `e5` in 1.5 s). Clef and OpenAI Decisions are **contract-fixture verified only**                                                                                                                                                                                                |
+| **Deployment**     | Cloudflare Workers, same-origin, Durable Objects. **No public deployment exists yet**; the release workflow is fixed and dry-run verified but has not been run on GitHub Actions. BYOK-only deployment requires only `STATE_SIGNING_KEY`.                                                                                                                                                                                                                                                |
 
-The board plays. The rules are the server's. Jev is live-verified. The
-alternate-timelines UI is Phase 2.
+_Deterministic counts above were re-verified on 2026-12-18 on the
+post-acceptance remediation tree; the full E2E matrix is still pending and its
+status is recorded honestly in the review packet and
+`.agent/evidence/2026-12-18-remediation-verification.md`._
+
+### What you can do
+
+- **Play the deterministic mock demo** with no credentials at all.
+- **Choose a provider** on the landing screen: mock/demo, an operator-configured
+  real provider when the deployment has one, or **BYOK** — "Use my own … key"
+  for TypeSafe Jev (and the other supported providers). A deployment with
+  **no owner key** still offers BYOK plus the mock demo.
+- **Enter your own TypeSafe Jev key** on the landing screen. It stays in memory
+  only: never persisted to browser storage, never logged, never placed in a
+  URL, and cleared on reload. The deployment spends nothing when
+  `SPONSORED_INFERENCE_ENABLED` is off (the default).
+- **Rewind and explore alternate timelines**: view "what else would you have
+  played?", preview alternatives, play a branch, and return to the mainline.
+  Branching costs no extra provider call; preference values are labelled as
+  preference, not a chance of winning. Draw claiming is not implemented and
+  the interface shows no claim control.
+- **Export the game as PGN**, restart, or resign.
+- **Keep a game across reloads** with local persistence and reconnect/session
+  recovery.
+- **Play with a keyboard or screen reader**; the board is responsive across
+  phone, tablet and desktop and honours reduced-motion preferences.
+- **Trust the attribution**: the interface names the provider that actually
+  answered — the mock is shown as "Mock (deterministic)", never as Jev.
 
 ---
 
@@ -42,25 +69,47 @@ pnpm dev            # web on :5173, worker on :8788
 server proxies `/api` to the worker, so the browser only ever talks to one
 origin.
 
-To play against the deterministic mock model with no credentials at all, open
-the app and start a game — mock mode is the default when no provider
-credential is configured.
+`pnpm dev` works on a fresh clone in **mock mode with no credentials**. When
+`STATE_SIGNING_KEY` is not set in `.env` or the environment, the dev script
+injects a dev-only local signing key so game creation works; a real deployment
+must set its own `STATE_SIGNING_KEY` secret (see
+[`docs/deployment/`](docs/deployment/)).
+
+To play against a **real provider**, either:
+
+1. open the app, choose a BYOK option on the landing screen, and enter your
+   own key there; or
+2. copy [`.env.example`](.env.example) to `.env` and fill in operator
+   credentials (`TYPESAFE_API_KEY`, `TYPESAFE_MODEL`, etc.), then run
+   `pnpm dev`.
+
+With no operator credentials, the mock demo and BYOK options remain available
+and the deployment spends nothing as long as `SPONSORED_INFERENCE_ENABLED`
+stays off (`false`). See
+[`docs/deployment/ENVIRONMENT.md`](docs/deployment/ENVIRONMENT.md) for every
+variable and the BYOK-only deployment notes.
 
 ### Commands
 
 ```bash
-pnpm format:check    # prettier
-pnpm lint            # eslint
-pnpm typecheck       # tsc, strict, across every package
-pnpm build           # production build of the web app
-pnpm test:unit       # chess rules, contracts, provider adapters
+pnpm format:check     # prettier
+pnpm lint             # eslint
+pnpm typecheck        # tsc, strict, across every package
+pnpm build            # production build of the web app
+pnpm test:unit        # chess rules, contracts, provider adapters, web modules
 pnpm test:integration # the real Worker, in the real Workers runtime
-pnpm test:security   # adversarial tests against the real Worker
-pnpm test:e2e        # Playwright, against the built app and the real API
-pnpm test:live       # real provider calls — needs credentials, and a budget
-pnpm test:perft      # the deep perft reference run (slow, on demand)
-pnpm check           # everything that gates a release, in order
+pnpm test:security    # adversarial tests against the real Worker
+pnpm test:oracle      # differential rules verification against python-chess
+pnpm test:coverage    # unit + integration + security with coverage thresholds
+pnpm test:e2e         # Playwright matrix, against the built app and real API
+pnpm bench            # reproducible benchmark baseline (mock provider, local)
+pnpm test:live        # real provider calls — needs credentials, and a budget
+pnpm test:perft       # the deep perft reference run (slow, on demand)
+pnpm check            # format, lint, typecheck, build, deterministic tests, e2e
 ```
+
+`pnpm test:live` is excluded from `pnpm check` and every release gate by
+policy; it is bounded by a hard six-call budget in the test file.
 
 ---
 
@@ -68,7 +117,7 @@ pnpm check           # everything that gates a release, in order
 
 Nothing is required to run the application in mock mode. To play against a real
 model, see [`docs/deployment/ENVIRONMENT.md`](docs/deployment/ENVIRONMENT.md)
-for every variable, and `.env.example` for a template.
+for every variable, and [`.env.example`](.env.example) for a template.
 
 Two things are worth knowing before you deploy:
 
@@ -76,23 +125,31 @@ Two things are worth knowing before you deploy:
 `SPONSORED_INFERENCE_ENABLED` is off. Creating a game needs no authentication,
 so with it off, a visitor who has not brought their own key cannot make the
 deployment spend anything at all. Turn it on for a sponsored demo and keep
-`INFERENCE_HOURLY_BUDGET` tight.
+`INFERENCE_HOURLY_BUDGET` tight. Even with no operator provider keys
+configured, a BYOK-only deployment serves the mock demo and visitors' own-key
+options while spending nothing.
 
-**A visitor's own key never touches the server's storage.** It is held in
-volatile memory for the lifetime of one request, used for one call, and
-discarded. It is never logged, never persisted, never returned.
+**A visitor's own key never touches storage.** In the browser it lives in
+memory only (never `localStorage`/`sessionStorage`, never a URL, never logged,
+cleared on reload). In the Worker it is held in volatile memory for the
+lifetime of one request, used for one call, and discarded. It is never logged,
+never persisted, never returned. Sponsored and visitor-funded inference are
+bounded by independent concurrency caps; a BYOK call is charged to the
+visitor, not the deployment budget.
 
 ---
 
 ## Architecture
 
 ```
-Browser (Phaser board + DOM panels)
+Browser (Phaser board + DOM panels + timeline)
   → typed API client → same-origin /api
   → schema validation → session verification
   → Durable Object (authoritative state, branch tree, idempotency)
   → legal candidate generation (chess.js)
-  → inference guard (deployment-wide budget and concurrency)
+  → create-game admission limiter (anonymous games, fail-open)
+  → inference guard / reservation ledger (sponsored budget, fail-closed;
+    independent BYOK concurrency cap)
   → provider adapter (Jev / Clef / OpenAI / mock)
   → candidate membership validation → the move the server looked up
 ```
@@ -110,12 +167,12 @@ touch either.
 
 ### Packages
 
-| Package               | What it is                                                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `packages/contracts`  | The shared, runtime-validated seam between browser, worker and providers. Zod schemas; no engine, no provider knowledge.    |
-| `packages/chess-core` | A thin, well-tested wrapper over `chess.js`: stable legal-move identifiers, complete history, branchable lines, PGN. No AI. |
-| `worker/src`          | The same-origin API: authoritative rules, signed sessions, the Durable Object, the inference guard, the provider adapters.  |
-| `apps/web`            | The browser client: Phaser 4 board, product UI, typed API client.                                                           |
+| Package               | What it is                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/contracts`  | The shared, runtime-validated seam between browser, worker and providers. Zod schemas; no engine, no provider knowledge.                         |
+| `packages/chess-core` | A thin, well-tested wrapper over `chess.js`: stable legal-move identifiers, complete history, branchable lines, fivefold/draw adjudication, PGN. |
+| `worker/src`          | The same-origin API: authoritative rules, signed sessions, Durable Objects, reservation ledger, admission limiter, provider adapters.            |
+| `apps/web`            | The browser client: Phaser 4 board, product UI, timeline panel, BYOK vault, persistence, typed API client.                                       |
 
 ---
 
@@ -128,27 +185,33 @@ never reports a decision the model did not make.
 
 **The browser cannot cheat either.** It does not submit a legal-move list, a
 position, a provider or an upstream URL. Every request is validated against a
-strict schema, and the server rebuilds the game from its own record.
+strict schema, and the server rebuilds the game from its own record. The
+session token travels in an `Authorization` header, never in a URL.
 
 **One move, one provider call.** Every request carries an idempotency key. The
 Durable Object is the single serialisation point, so two identical requests
-arriving at the same moment produce one decision and the same answer twice.
-A request that has already completed is answered from the record.
+arriving at the same moment produce one decision and the same answer twice,
+including duplicate branch requests. A request that has already completed is
+answered from the record.
 
-**Nothing is spent without a budget.** A deployment-wide guard sits in front of
-every billable call: an hourly budget across the whole deployment, a
-concurrency cap, and the sponsorship gate.
+**Nothing is spent without a budget.** A deployment-wide reservation ledger
+sits in front of every billable call: an hourly budget across the whole
+deployment for sponsored inference, a concurrency cap, and the sponsorship
+gate. Visitor-funded (BYOK) calls are accounted separately from the owner's
+budget.
 
 ---
 
 ## Documentation
 
-|                                              |                                                        |
-| -------------------------------------------- | ------------------------------------------------------ |
-| [`PLAN.md`](PLAN.md)                         | The original weekend build plan this grew from         |
-| [`docs/deployment/`](docs/deployment/)       | Deployment, rollback, and every environment variable   |
-| [`.agent/DECISIONS.md`](.agent/DECISIONS.md) | The architecture decision log, with reasons            |
-| [`.agent/reviews/`](.agent/reviews/)         | The Phase 1 review packet and the full security review |
+|                                                        |                                                                                               |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| [`PLAN.md`](PLAN.md)                                   | The original weekend build plan this grew from                                                |
+| [`docs/deployment/`](docs/deployment/)                 | Deployment, rollback, and every environment variable (including BYOK-only deployment)         |
+| [`.agent/DECISIONS.md`](.agent/DECISIONS.md)           | The architecture decision log (ADR-001…015), with reasons                                     |
+| [`.agent/reviews/`](.agent/reviews/)                   | The Phase 2 review packet and independent review, plus the Phase 1 packet and security review |
+| [`.agent/STATE.md`](.agent/STATE.md)                   | The current work ledger and the 2026-12-17 post-acceptance remediations/open items            |
+| [`jev_gambit_compendium.md`](jev_gambit_compendium.md) | Condensed project index and reading routes                                                    |
 
 ---
 

@@ -5,14 +5,153 @@
 
 ## Current state
 
-| Field                  | Value                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Current phase**      | **Phase 2 — Engineering Stabilization, Complete Product Experience, Performance and Adversarial Verification**                                                                                                                                                                                                                            |
-| **Current gate**       | **Phase 2A — Mandatory Engineering Stabilization (hard integration gate)** — active                                                                                                                                                                                                                                                       |
-| **Git HEAD**           | see `git rev-parse HEAD` (audit baseline `34f17a731eea00a4440ddf310fa5fafde177df87` verified = HEAD at Phase 2 start)                                                                                                                                                                                                                     |
-| **Branch**             | `main`                                                                                                                                                                                                                                                                                                                                    |
-| **Integration status** | Phase 1 ACCEPTED at `34f17a7`. Phase 2A stabilization **in progress**; the work is uncommitted in the working tree. All eight engineer claims were independently verified against current code — see `.agent/evidence/P2A-claim-verification.md`. Six corrective slices are running (P2-REM-001…006).                                     |
-| **Known blockers**     | No live credentials except TypeSafe Jev (live-verified 2026-10-21 with a hard six-call budget). Clef and OpenAI remain contract-fixture verified only. **The Playwright suite currently fails (23 of 33) because of the anonymous create-game limiter — see P2-REM-006.** Firefox and WebKit are being installed for the Phase 2C matrix. |
+| Field                  | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Current phase**      | **Phase 2 — Engineering Stabilization, Complete Product Experience, Performance and Adversarial Verification** — **ACCEPTED**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Next phase**         | **Phase 3 — Model Arena, Security Hardening and Public Release** — **PLANNED** (no Phase 3 tasks started)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Git HEAD**           | `git rev-parse HEAD` — the 2026-12-18 remediation commit on top of `6fae6fd2899fd382a6f782c0fc51346ec6209374`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Branch**             | `main`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Integration status** | Phase 1 ACCEPTED at `34f17a7`. Phase 2 ACCEPTED: commits `78c96c0` (2A), `b29e6f0` (2B), `ed1473d` (reviewer remediation), `4344c80` (2C), `8a6d869`/`7a93993` (packet/lint), `6fae6fd` (packet end SHA). Independent review (Agent J) APPROVED at tree `b29e6f0` with 2 MEDIUM + 3 LOW findings; P2R-001…004 remediated in `ed1473d`, P2R-005 accepted trade-off. Review packet finalized at `7a93993` / docs HEAD `6fae6fd`. See `.agent/reviews/PHASE-2-REVIEW-PACKET.md`.                                                                                                                                                                                                                                            |
+| **Known blockers**     | No deployment exists and `wrangler` is unauthenticated on this host; release workflow is fixed and dry-run verified but has not run on GitHub Actions. Live `pnpm test:live` was verified in Phase 1 (2026-10-21, six-call budget); one live BYOK decision through a local Worker with no operator key was verified 2026-12-18 (`jev-1.14.0`, e4→e5, 1.5 s), full live suite not rerun; Clef and OpenAI remain contract-fixture verified only. Full six-project Playwright matrix is **not rerun** (historic log: 20 failed / 4 skipped / 328 passed in 1.9h); chromium project is green after 2026-12-18 fixes (87 passed / 0 failed / 1 skipped); WebKit could not launch on this host (missing `gstreamer1.0-libav`). |
+
+## 2026-12-17 update — post-acceptance review and remediation
+
+An orchestrator review at HEAD `6fae6fd` (2026-12-17, clean tree) re-verified
+the deterministic gates and found documentation/remediation gaps. **Phase 2
+remains ACCEPTED**; the packet and ledger now record the review scope honestly.
+This pass is recorded in
+`.agent/evidence/2026-12-17-post-acceptance-reconciliation.md`.
+
+Verified facts reported by that review (not re-run by the ledger edit):
+
+- format/lint/typecheck/build pass; web bundle **1,596.65 kB / 434.15 kB gzip**;
+  env parity passes; secret scan passes.
+- unit **1,177 passed** (75 files); integration **35 passed** (9 files);
+  security **64 passed** (17 files); oracle **97 passed** (1 file).
+- coverage run: **1,276 passed** (101 files), **93.46% statements / 93.7%
+  lines**, thresholds met.
+- Playwright has **6 projects × 88 tests** (chromium, firefox, webkit, mobile,
+  mobile-small, tablet). Chromium project at `6fae6fd`: **86 passed, 1 failed,
+  1 skipped** in 3.5m. The failure (`tests/e2e/accessibility.spec.ts:72`,
+  focus-visible) is a test-technique issue after programmatic `.focus()`
+  following a pointer click; CSS `:focus-visible` exists, and another agent is
+  fixing it. The historic full-matrix log `artifacts/e2e-chromium.log` was
+  **20 failed / 4 skipped / 328 passed (1.9h)** — not green, and the packet's
+  earlier "328 passed, 4 skipped" claim was an overstatement.
+
+Findings and remediation:
+
+- **HIGH — local dev and CI missing signing key.** `scripts/e2e-server.sh`
+  started `wrangler dev` without `STATE_SIGNING_KEY`, so `POST /api/game`
+  returned `500`; `scripts/dev.sh` had the same omission, breaking the README
+  quick start on a fresh clone. Another agent is fixing both scripts (with a
+  dev-only signing-key fallback and CI timeouts) and the CI Playwright job;
+  `tests/e2e/start-server.ts` already passes `--var` and works. Verify those
+  uncommitted fixes before accepting them.
+- **E2E focus test.** Another agent is fixing
+  `tests/e2e/accessibility.spec.ts:72`; the product CSS is not the defect.
+- **MEDIUM — stale ledger/docs (fixed in this 2026-12-17 pass).** Reconciled
+  `.agent/STATE.md`, `.agent/TASKS.json`, `README.md`,
+  `jev_gambit_compendium.md`, the Phase 2 review packets
+  (`.agent/reviews/LATEST-REVIEW-PACKET.md` == `PHASE-2-REVIEW-PACKET.md`),
+  and `docs/deployment/{README,ENVIRONMENT}.md`. Corrected duplicate/stale
+  §7/§8, TBD placeholders, SEC-007/SEC-009 rows (now FIXED with evidence),
+  E2E matrix result, and filled §6 Performance from
+  `artifacts/bench/BASELINE.md` (single dirty-tree run, mock-provider /
+  Miniflare only).
+- **Environment cleanup (fixed in this pass).** Removed unused Phase 3
+  scaffolding `ARENA_MAX_PLY` / `ARENA_MAX_PROVIDER_CALLS` from
+  `worker/src/env.ts`, `.env.example`, and `docs/deployment/ENVIRONMENT.md`;
+  renamed documented `API_BASE_URL` to `VITE_API_BASE_URL` to match
+  `apps/web/src/main.ts`; documented platform rate-limit namespace `"1001"`
+  and the BYOK-only deployment mode; documented the independent sponsored vs
+  BYOK concurrency caps. `node scripts/check-env-parity.ts` exits 0.
+- **LOW — performance baseline caveat.** `artifacts/bench/BASELINE.md` was
+  generated once from a dirty tree (14 changed files) against mock provider /
+  Miniflare only; it is a baseline, not a clean reproducible comparison. The
+  caveat is recorded in the packet §6.
+
+What remains (not fake-completed):
+
+1. **Full browser matrix rerun** after the signing-key, CI-timeout and focus
+   fixes; the historic full-matrix log is not green and the matrix takes ~1.9h.
+   Also confirm the CI Playwright job timeout matches the rerun.
+2. **Deploy/operator steps:** no deployment yet; `wrangler` is unauthenticated;
+   release workflow untested. When deploying, set `STATE_SIGNING_KEY` first
+   (required even for a mock/BYOK-only deployment), keep
+   `SPONSORED_INFERENCE_ENABLED` off unless intentionally sponsoring, and
+   follow `docs/deployment/README.md`.
+3. **Provider verification:** TypeSafe Jev live verification is Phase 1 only
+   (2026-10-21, hard six-call budget); re-verifying live in Phase 2 was not
+   done. Clef and OpenAI are contract-fixture verified only.
+4. **Oracle required check:** the `Oracle` CI job exists; adding it to the
+   repository's required status checks is a GitHub admin step.
+5. **Accepted trade-offs / residual gaps:** SEC-005 (per-game budget is
+   consumed by failed calls; deployment-wide hourly cap is the real bound) and
+   cookie-less evasion of per-visitor caps are accepted and documented; draw
+   claiming is not appliable by design (ADR-014); the branch-concurrency /
+   in-flight-isolation tests run on the Node Durable Object harness, not under
+   the Workers runtime; sponsored inference is off by default.
+
+## 2026-12-18 update — remediation landed and verified
+
+All 2026-12-17 findings were fixed in the working tree and re-verified by the
+orchestrator; full command output is in
+`.agent/evidence/2026-12-18-remediation-verification.md`.
+
+- **CI/dev launch path fixed.** `scripts/e2e-server.sh` now passes a test-only
+  `STATE_SIGNING_KEY` and checks `/api/providers`; verified `POST /api/game`
+  returns 200 (was 500). `scripts/dev.sh` loads `.env` when present and injects
+  a dev-only key on a fresh checkout; root `pnpm dev` (package.json) now runs
+  `scripts/dev.sh`, and Vite/Worker at `:5173`/`:8788` served `/api/providers`
+  and `POST /api/game` successfully. CI Verify timeout 90 min, Playwright step
+  60 min, and the e2e-server readiness wait now checks the API.
+- **Playwright tests fixed.** `tests/e2e/accessibility.spec.ts` uses real
+  keyboard Tab navigation for the focus-visible test;
+  `tests/e2e/responsive.spec.ts` waits for the canvas to re-measure after a
+  viewport change before clicking. Chromium project: **87 passed, 0 failed,
+  1 skipped** (the intentional fivefold deterministic-mock skip); Firefox
+  accessibility spec: 5 passed. WebKit accessibility could not launch on this
+  host (missing `gstreamer1.0-libav`). The full six-project matrix is still
+  pending; no green full-matrix claim is made.
+- **Release pipeline fixed (dry-run verified, not deployed).**
+  `.github/workflows/release.yml` now packages a self-contained installable
+  workspace (root manifests/lockfile/tsconfig, workspace package sources,
+  worker source/config, built web assets), verifies the artifact manifest, and
+  runs Wrangler from the extracted verified artifact. It is BYOK-only: only
+  `STATE_SIGNING_KEY` is passed via `--secrets-file`; no provider credential is
+  read or passed and `SPONSORED_INFERENCE_ENABLED` is never set.
+  `scripts/smoke-test.sh --byok-only` checks no billable provider is
+  configured, mock is available, Jev is advertised as BYOK, owner-paid play is
+  refused, and a mock game can be created. Both smoke modes pass against a
+  local origin. `scripts/verify-clean-checkout.sh` `--reuse-deps` and
+  `.env` exclusion were fixed.
+- **Docs/ledger/env reconciled.** Both review packets are byte-identical,
+  clean of duplicate blocks/TBDs, with corrected SEC-007/SEC-009 rows, honest
+  E2E status, and §6 filled from `artifacts/bench/BASELINE.md`. README and
+  compendium carry current status. Deployment docs show rate-limit namespace
+  `"1001"`, `VITE_API_BASE_URL`, `STATE_SIGNING_KEY` GitHub environment secret
+  for staging/production, and BYOK-only deployment guidance; dead `ARENA_*`
+  variables were removed from `worker/src/env.ts`, `.env.example`, and
+  `ENVIRONMENT.md`.
+- **Verified gates 2026-12-18:** format, lint, typecheck, build (bundle
+  1,596.65 kB / 434.15 kB gzip), env parity, secret scan; unit **1,177**
+  (75 files), integration **35** (9 files), security **64** (17 files), oracle
+  **97** (1 file).
+- **Live BYOK path verified** against a local Worker with no operator provider
+  key: `/api/providers` reports jev/clef/openai `configured:false`,
+  `byok:true`, mock configured, `demoMode:true`; credential-less `jev` game is
+  refused 503 `provider-not-configured`; a visitor-supplied Jev key creates a
+  game (200) and plays `e4` → model `e5` (200, 1,488 ms, `jev-1.14.0`, one
+  billable call). The key was not logged/persisted and is not part of any
+  deployment config.
+- **Still open:** full six-project Playwright matrix rerun; full `pnpm test:live`
+  rerun (one live BYOK call verified 2026-12-18); WebKit host library setup;
+  no Cloudflare deployment (`wrangler` unauthenticated); GitHub environments
+  need `STATE_SIGNING_KEY` plus the Cloudflare secrets/vars and production
+  required reviewers; `Oracle` required-check admin step; compendium inventory
+  JSON is stale (tree was dirty); SEC-005 and cookie-less per-visitor cap
+  evasion remain accepted documented trade-offs.
 
 ## Phase state machine
 
@@ -31,6 +170,12 @@ to make it pass.
 See `.agent/TASKS.json` for the authoritative task list and states.
 Valid states: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED`, `TESTED`, `REVIEWED`,
 `INTEGRATED`, `ACCEPTED`, `BLOCKED`, `REJECTED`.
+
+Phase 2 tasks are `ACCEPTED` with notes pointing at `.agent/evidence/`,
+`.agent/reviews/PHASE-2-REVIEW-PACKET.md`, and `artifacts/bench/BASELINE.md`.
+The independent review covered tree `b29e6f0`; remediation commit `ed1473d`
+and Phase 2C `4344c80` landed afterwards, with the final packet at `7a93993`
+and docs HEAD `6fae6fd`. Phase 3 is `PLANNED` with no tasks.
 
 ## Ownership boundaries (Phase 2 — roles A–J, supersedes the Phase 1 table)
 
@@ -65,19 +210,26 @@ pre-installed by the orchestrator; new dependencies are requested.
 | `pnpm --filter @jevs-gambit/worker exec wrangler --version` | `4.151.3`                                                                                             |
 | `wrangler dev --port 8788 --local` + `curl`                 | OK — `HTTP 200`, workerd runtime functional                                                           |
 
-## Verification state
-
-See `.agent/evidence/` for per-phase evidence files. Nothing is verified until
-it is recorded there with a command, an exit code and an output excerpt.
+Current gate results, E2E results, coverage and performance numbers are
+recorded in `.agent/reviews/PHASE-2-REVIEW-PACKET.md` (§5, §6), with supporting
+evidence in `.agent/evidence/` and `artifacts/bench/BASELINE.md`. Treat a claim
+as verified only when a dated evidence file or review record carries the
+command and result.
 
 ## Live provider status
 
-**TypeSafe Jev: LIVE VERIFIED** (2026-10-21).
+**TypeSafe Jev: LIVE VERIFIED** — Phase 1 (2026-10-21, full five-test suite),
+plus a live BYOK round-trip through a local Worker with no operator key on
+2026-12-18 (one billable decision: `e4` → `e5` by `jev-1.14.0` in 1,488 ms).
+`GET /v1/models` on 2026-12-18 returned `jev-latest` (release 2026-10-22) and
+`jev-preview` (release 2026-10-14); note the Phase 1 observation below was
+`jev-1.13.0` on 2026-10-21 — the live model has since advanced to
+`jev-1.14.0`. The full live suite was not rerun in Phase 2/this pass.
 
 `pnpm test:live` runs five tests against the real `api.typesafe.ai` through the
-real adapter code path. All five pass. Observed on the live API:
+real adapter code path. All five pass. Observed on the live API (Phase 1):
 
-- `POST /v1/systemone` → `HTTP 200` in 250–300 ms per decision.
+- `POST /v1/systemone` → `HTTP 200` in 250–355 ms per decision.
 - The model that answers is **`jev-1.13.0`**; the request alias was `jev-latest`.
 - `GET /v1/models` returns exactly two names: `jev-latest` and `jev-preview`
   (both released 2026-09-10). **The weekend plan's claim that "Jev 1.14
@@ -104,46 +256,22 @@ This is direct evidence for the central design property: the provider must be
 offered only server-generated legal moves, and the returned identifier must be
 re-validated against that set. The API would never have caught it.
 
-## Immediate next actions (Phase 2)
+## Immediate next actions
 
-1. **Phase 2A corrective slices are running** (all dispatched 2026-10-22):
-   - P2-REM-001 / P2-REM-002 (Agent C) — the `turn-ambiguous`,
-     `game-length-limit` and `branch-limit` codes are missing from the
-     contract's `errorCodeSchema`, so the browser cannot parse the server's
-     recovery guidance or its limit refusals.
-   - P2-REM-003 (Agent A) — the oracle's seeded-long-game test used a vacuous
-     helper that never called python-chess.
-   - P2-REM-004 (Agent I + orchestrator) — the oracle ran in no gate and was
-     excluded from typecheck; the environment-parity CI gate fails with 18
-     errors after the eight new Worker variables and two new bindings.
-   - P2-REM-005 (Agent B2) — game lifecycle bounds and the eight
-     turn-lifecycle fault boundaries had **no tests** while the ledger marked
-     them TESTED.
-   - P2-REM-006 (Agent C2) — the anonymous create-game limiter denies service
-     to cookie-less visitors and broke the Playwright suite.
-2. **Orchestrator integration after the slices land:** re-run every gate
-   (format, lint, typecheck, build, unit, integration, security, e2e on all
-   three browsers), then commit the Phase 2A checkpoint.
-3. **Phase 2B** under the frozen contract in `.agent/PHASE-2B-CONTRACT.md`:
-   Agents D (board), E (product UX, BYOK, persistence), F (timeline), with
-   G on the end-to-end suite.
-4. **Phase 2C:** benchmark baseline, evidence-based optimization, the full
-   browser matrix, failure injection, independent review, Phase 2 packet.
-
-## Gate state recorded by the orchestrator (2026-10-23, on the uncommitted tree)
-
-| Gate                               | Result                                                                                                                                                                                                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                | pass after the in-flight files were formatted                                                                                                                                                                                            |
-| `pnpm lint`                        | **red** — 45 errors, all in `scripts/bench/**` (the interrupted performance agent's files); re-dispatched                                                                                                                                |
-| `pnpm typecheck`                   | **pass** (all 7 packages)                                                                                                                                                                                                                |
-| `pnpm build`                       | pass (web bundle 1,596 kB / 434 kB gzip)                                                                                                                                                                                                 |
-| `pnpm test:unit`                   | **46 files, 564 tests passed**                                                                                                                                                                                                           |
-| `pnpm test:integration`            | 9 files, 35 tests passed                                                                                                                                                                                                                 |
-| `pnpm test:security`               | 17 files, 64 tests passed                                                                                                                                                                                                                |
-| `node scripts/check-env-parity.ts` | **exit 0**                                                                                                                                                                                                                               |
-| `pnpm test:e2e`                    | **red** — the new landing screen disables Play until an opponent is chosen, so the old specs (which clicked Play straight away) fail. Correct product behaviour; the specs are being updated. Verified the real path manually meanwhile. |
-| `pnpm test:live`                   | not run — excluded from every gate by policy; Jev live-verified 2026-10-21                                                                                                                                                               |
-
-**Browsers:** chromium, firefox and webkit all launch. WebKit needed a
-rootless library prefix (Fedora 44 host, no sudo) — see AGENTLOG.md.
+1. **Rerun the full Playwright matrix** (`pnpm test:e2e` across all six
+   projects) and record the result in evidence; the chromium project is green
+   after the 2026-12-18 fixes, the historic six-project log is not green, and
+   WebKit needs its host library setup (or CI) before it can run here.
+2. **Deploy/operator steps:** authenticate `wrangler` (or configure GitHub
+   environments); set `STATE_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`,
+   `CLOUDFLARE_ACCOUNT_ID`, `STAGING_BASE_URL` / `PRODUCTION_BASE_URL` and
+   worker names; add production required reviewers; add `Oracle` to required
+   status checks. Keep all provider credentials unset and
+   `SPONSORED_INFERENCE_ENABLED` off for the BYOK-only public site. Optionally
+   run `pnpm test:live` (up to six calls) to renew the full live suite.
+3. **Housekeeping:** regenerate `jev_gambit_compendium-inventory.json` from a
+   clean tree and commit the remediation; `pnpm dev` is currently verified and
+   running locally on `:5173`/`:8788` for user testing (not a deployment).
+4. **Phase 3** remains PLANNED: model-vs-model arena, draw-claim endpoint,
+   more adapters, public-release hardening. No features were added in the
+   Phase 2 remediation.

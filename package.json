@@ -25,7 +25,7 @@
     "test:coverage": "vitest run --project unit --project integration --project security --coverage",
     "test": "vitest run --project unit --project integration --project security --project oracle",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm test:e2e",
-    "dev": "pnpm --parallel --filter @jevs-gambit/web --filter @jevs-gambit/worker dev",
+    "dev": "bash scripts/dev.sh",
     "dev:web": "pnpm --filter @jevs-gambit/web dev",
     "dev:worker": "pnpm --filter @jevs-gambit/worker dev",
     "build:web": "pnpm --filter @jevs-gambit/web build",

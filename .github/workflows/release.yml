@@ -14,16 +14,27 @@
 #   * Only a `v*` tag is ever released. A branch, a pull request or a manual
 #     dispatch on a branch is refused before anything is built.
 #   * The deployment payload is an artifact that was built once and verified
-#     by content hash before it reaches Cloudflare.
+#     by content hash before it reaches Cloudflare. It is a complete
+#     installable Worker workspace (root manifests and lockfile, the
+#     workspace package sources the Worker imports, Worker source/config and
+#     built web assets), so the bytes deployed are the bytes that were
+#     verified.
 #   * Staging is deployed and smoke-tested before production is touched.
 #   * Production requires a reviewer: the `deploy-production` job declares
 #     `environment: production`, and the environment's protection rule
 #     (required reviewers) must be configured in the repository settings.
 #     See docs/deployment/README.md for the exact steps.
+#   * The deployed Worker is BYOK-only: no provider credential
+#     (`TYPESAFE_API_KEY`, `OPENAI_API_KEY`, or the Clef provider's
+#     `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`) is ever passed to it,
+#     and `SPONSORED_INFERENCE_ENABLED` is never set. The smoke test asserts
+#     that no billable provider is configured and that owner-paid play is
+#     refused. Only `STATE_SIGNING_KEY` is deployed, via Wrangler's
+#     `--secrets-file`, which also supplies it on the very first deployment.
 #
 # Secrets used (environment-scoped, never repository-scoped):
-#   staging    → CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-#   production → CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   staging    → CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, STATE_SIGNING_KEY
+#   production → CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, STATE_SIGNING_KEY
 # Environment variables (not secrets):
 #   staging    → STAGING_BASE_URL, STAGING_WORKER_NAME
 #   production → PRODUCTION_BASE_URL, PRODUCTION_WORKER_NAME
@@ -69,7 +80,8 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
       version: ${{ steps.resolve.outputs.version }}
       ref: ${{ steps.resolve.outputs.ref }}
-      artifact: ${{ steps.resolve.outputs.artifact }}
+      commit: ${{ steps.commit.outputs.commit }}
+      artifact: ${{ steps.commit.outputs.artifact }}
     steps:
       - name: Resolve the release tag
         id: resolve
@@ -91,14 +103,12 @@ jobs:
             exit 1
           fi
           version="${tag#v}"
-          artifact="jevs-gambit-${version}-${GITHUB_SHA}"
           {
             echo "tag=${tag}"
             echo "version=${version}"
             echo "ref=refs/tags/${tag}"
-            echo "artifact=${artifact}"
           } >> "$GITHUB_OUTPUT"
-          echo "Releasing ${tag} (artifact name: ${artifact})"
+          echo "Releasing ${tag} (version ${version})"
 
       - name: Checkout the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,8 +119,10 @@ jobs:
           persist-credentials: false
 
       - name: Verify the checkout is exactly the tag
+        id: commit
         env:
           TAG: ${{ steps.resolve.outputs.tag }}
+          VERSION: ${{ steps.resolve.outputs.version }}
         run: |
           set -euo pipefail
           tag_commit="$(git rev-list -n 1 "refs/tags/${TAG}^{commit}")"
@@ -119,7 +131,15 @@ jobs:
             echo "::error::HEAD (${head_commit}) is not the commit of ${TAG} (${tag_commit}); refusing to build"
             exit 1
           fi
-          echo "HEAD ${head_commit} is ${TAG}"
+          # Name the artifact after the commit the tag resolves to, not the
+          # workflow's GITHUB_SHA (which can differ when workflow_dispatch is
+          # run from a branch with an explicit tag input).
+          artifact="jevs-gambit-${VERSION}-${head_commit}"
+          {
+            echo "commit=${head_commit}"
+            echo "artifact=${artifact}"
+          } >> "$GITHUB_OUTPUT"
+          echo "HEAD ${head_commit} is ${TAG} (artifact name: ${artifact})"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -143,9 +163,35 @@ jobs:
           set -euo pipefail
           payload="${RUNNER_TEMP}/payload"
           rm -rf "$payload"
+          mkdir -p "$payload"
+
+          # A complete, self-contained installable workspace. The downstream
+          # jobs extract the artifact into an empty directory, install from
+          # its verified lockfile, and bundle from it; nothing from their
+          # checkout supplies deployable source or configuration.
+          cp package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json "$payload/"
+
+          # Every workspace importer named by the lockfile needs its manifest
+          # present for `pnpm install --frozen-lockfile` to accept it.
+          mkdir -p "$payload/apps/web" \
+            "$payload/tests/integration" "$payload/tests/live" "$payload/tests/security"
+          cp apps/web/package.json "$payload/apps/web/"
+          cp tests/integration/package.json "$payload/tests/integration/"
+          cp tests/live/package.json "$payload/tests/live/"
+          cp tests/security/package.json "$payload/tests/security/"
+
+          # The workspace packages the Worker imports are shipped as source,
+          # together with their manifests and TypeScript configuration.
+          for workspace_package in contracts chess-core; do
+            mkdir -p "$payload/packages/$workspace_package"
+            cp -R "packages/$workspace_package/src" "$payload/packages/$workspace_package/src"
+            cp "packages/$workspace_package/package.json" \
+              "packages/$workspace_package/tsconfig.json" \
+              "$payload/packages/$workspace_package/"
+          done
+
+          # The Worker source, its configuration, and the built web assets.
           mkdir -p "$payload/worker" "$payload/apps/web/dist"
-          # The worker source, its configuration, and the built web assets.
-          # Nothing else: the payload is exactly what gets deployed.
           cp -R worker/src "$payload/worker/src"
           cp worker/wrangler.jsonc worker/package.json worker/tsconfig.json "$payload/worker/"
           cp -R apps/web/dist/. "$payload/apps/web/dist/"
@@ -173,7 +219,7 @@ jobs:
       - name: Upload the immutable artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.resolve.outputs.artifact }}
+          name: ${{ steps.commit.outputs.artifact }}
           path: ${{ steps.package.outputs.payload }}
           if-no-files-found: error
           retention-days: 14
@@ -192,12 +238,16 @@ jobs:
       tag: ${{ needs.build.outputs.tag }}
       version: ${{ needs.build.outputs.version }}
       ref: ${{ needs.build.outputs.ref }}
+      commit: ${{ needs.build.outputs.commit }}
       artifact: ${{ needs.build.outputs.artifact }}
     steps:
-      - name: Checkout the tag
+      - name: Checkout the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.build.outputs.ref }}
+          # The exact commit the tag resolved to, not a movable tag ref. The
+          # checkout supplies only the toolchain metadata; everything deployed
+          # comes from the verified artifact below.
+          ref: ${{ needs.build.outputs.commit }}
           persist-credentials: false
 
       - name: Set up pnpm
@@ -209,9 +259,6 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Download the artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -242,26 +289,29 @@ jobs:
             exit 1
           fi
           echo "Artifact manifest verified."
-          for required in worker/src/index.ts worker/wrangler.jsonc apps/web/dist/index.html; do
+          for required in \
+            package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json \
+            worker/src/index.ts worker/wrangler.jsonc worker/package.json worker/tsconfig.json \
+            packages/contracts/src/index.ts packages/contracts/package.json \
+            packages/chess-core/src/index.ts packages/chess-core/package.json \
+            apps/web/package.json apps/web/dist/index.html; do
             if [ ! -f "$payload/$required" ]; then
               echo "::error::the artifact is missing $required"
               exit 1
             fi
           done
 
-      - name: Apply the payload and prove it bundles
+      - name: Install from the verified artifact and prove it bundles
         run: |
           set -euo pipefail
           payload="${RUNNER_TEMP}/artifact"
-          # The checkout supplies node_modules (the worker imports workspace
-          # packages); the artifact supplies the bytes that are deployed.
-          rm -rf worker/src apps/web/dist
-          cp -R "$payload/worker/src" worker/src
-          mkdir -p apps/web/dist
-          cp -R "$payload/apps/web/dist/." apps/web/dist/
+          # Install the dependency graph pinned by the verified lockfile,
+          # inside the verified artifact. Nothing from the checkout is used
+          # as source, configuration or dependency input.
+          ( cd "$payload" && pnpm install --frozen-lockfile )
           # --dry-run compiles and runs the deployment checks without uploading
           # anything and without needing an API token.
-          pnpm --filter @jevs-gambit/worker exec wrangler deploy --dry-run --outdir "${RUNNER_TEMP}/bundle"
+          ( cd "$payload" && pnpm --filter @jevs-gambit/worker exec wrangler deploy --dry-run --outdir "${RUNNER_TEMP}/bundle" )
           if [ ! -f "${RUNNER_TEMP}/bundle/index.js" ]; then
             echo "::error::the worker bundle was not produced"
             exit 1
@@ -279,6 +329,7 @@ jobs:
       tag: ${{ needs.verify.outputs.tag }}
       version: ${{ needs.verify.outputs.version }}
       ref: ${{ needs.verify.outputs.ref }}
+      commit: ${{ needs.verify.outputs.commit }}
       artifact: ${{ needs.verify.outputs.artifact }}
     # Environment-scoped secrets and variables. See docs/deployment/README.md.
     environment:
@@ -288,10 +339,10 @@ jobs:
       STAGING_WORKER_NAME: ${{ vars.STAGING_WORKER_NAME || 'jevs-gambit-staging' }}
       STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL }}
     steps:
-      - name: Checkout the tag
+      - name: Checkout the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.verify.outputs.ref }}
+          ref: ${{ needs.verify.outputs.commit }}
           persist-credentials: false
 
       - name: Set up pnpm
@@ -303,9 +354,6 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Download the artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -332,38 +380,57 @@ jobs:
             exit 1
           fi
 
-      - name: Apply the payload
+      - name: Install from the verified artifact
         run: |
           set -euo pipefail
           payload="${RUNNER_TEMP}/artifact"
-          rm -rf worker/src apps/web/dist
-          cp -R "$payload/worker/src" worker/src
-          mkdir -p apps/web/dist
-          cp -R "$payload/apps/web/dist/." apps/web/dist/
+          ( cd "$payload" && pnpm install --frozen-lockfile )
 
       - name: Check the Cloudflare credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STATE_SIGNING_KEY: ${{ secrets.STATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
             echo "::error::the staging environment is missing CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID"
             exit 1
           fi
-          pnpm --filter @jevs-gambit/worker exec wrangler whoami
+          if [ -z "${STATE_SIGNING_KEY}" ]; then
+            echo "::error::the staging environment is missing STATE_SIGNING_KEY"
+            exit 1
+          fi
+          if [ "${#STATE_SIGNING_KEY}" -lt 32 ]; then
+            echo "::error::STATE_SIGNING_KEY in the staging environment must be at least 32 characters"
+            exit 1
+          fi
+          payload="${RUNNER_TEMP}/artifact"
+          ( cd "$payload" && pnpm --filter @jevs-gambit/worker exec wrangler whoami )
 
       - name: Deploy to staging
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STATE_SIGNING_KEY: ${{ secrets.STATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          pnpm --filter @jevs-gambit/worker exec wrangler deploy \
-            --name "$STAGING_WORKER_NAME" \
-            --message "staging release ${{ needs.verify.outputs.tag }} ($GITHUB_SHA)"
+          payload="${RUNNER_TEMP}/artifact"
+          # Pass the only Worker secret this BYOK-only deployment needs via
+          # --secrets-file so a first deployment is configured atomically and
+          # the value never appears in the process arguments or logs.
+          secrets_file="$(mktemp "${RUNNER_TEMP}/secrets.XXXXXX.json")"
+          trap 'rm -f "$secrets_file"' EXIT INT TERM
+          chmod 600 "$secrets_file"
+          node -e 'process.stdout.write(JSON.stringify({ STATE_SIGNING_KEY: process.env.STATE_SIGNING_KEY ?? "" }))' > "$secrets_file"
+          ( cd "$payload" && pnpm --filter @jevs-gambit/worker exec wrangler deploy \
+              --name "$STAGING_WORKER_NAME" \
+              --message "staging release ${{ needs.verify.outputs.tag }} (${{ needs.verify.outputs.commit }})" \
+              --secrets-file "$secrets_file" )
 
       - name: Smoke test staging
+        env:
+          SMOKE_REQUIRE_BYOK_ONLY: '1'
         run: |
           set -euo pipefail
           if [ -z "${STAGING_BASE_URL}" ]; then
@@ -383,6 +450,7 @@ jobs:
       tag: ${{ needs.deploy-staging.outputs.tag }}
       version: ${{ needs.deploy-staging.outputs.version }}
       ref: ${{ needs.deploy-staging.outputs.ref }}
+      commit: ${{ needs.deploy-staging.outputs.commit }}
       artifact: ${{ needs.deploy-staging.outputs.artifact }}
     # THIS is the approval gate. GitHub pauses the job until a reviewer
     # approves the deployment, provided the `production` environment has the
@@ -396,10 +464,10 @@ jobs:
       PRODUCTION_WORKER_NAME: ${{ vars.PRODUCTION_WORKER_NAME || 'jevs-gambit' }}
       PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
     steps:
-      - name: Checkout the tag
+      - name: Checkout the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.deploy-staging.outputs.ref }}
+          ref: ${{ needs.deploy-staging.outputs.commit }}
           persist-credentials: false
 
       - name: Set up pnpm
@@ -411,9 +479,6 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Download the artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -440,38 +505,54 @@ jobs:
             exit 1
           fi
 
-      - name: Apply the payload
+      - name: Install from the verified artifact
         run: |
           set -euo pipefail
           payload="${RUNNER_TEMP}/artifact"
-          rm -rf worker/src apps/web/dist
-          cp -R "$payload/worker/src" worker/src
-          mkdir -p apps/web/dist
-          cp -R "$payload/apps/web/dist/." apps/web/dist/
+          ( cd "$payload" && pnpm install --frozen-lockfile )
 
       - name: Check the Cloudflare credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STATE_SIGNING_KEY: ${{ secrets.STATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
             echo "::error::the production environment is missing CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID"
             exit 1
           fi
-          pnpm --filter @jevs-gambit/worker exec wrangler whoami
+          if [ -z "${STATE_SIGNING_KEY}" ]; then
+            echo "::error::the production environment is missing STATE_SIGNING_KEY"
+            exit 1
+          fi
+          if [ "${#STATE_SIGNING_KEY}" -lt 32 ]; then
+            echo "::error::STATE_SIGNING_KEY in the production environment must be at least 32 characters"
+            exit 1
+          fi
+          payload="${RUNNER_TEMP}/artifact"
+          ( cd "$payload" && pnpm --filter @jevs-gambit/worker exec wrangler whoami )
 
       - name: Deploy to production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STATE_SIGNING_KEY: ${{ secrets.STATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          pnpm --filter @jevs-gambit/worker exec wrangler deploy \
-            --name "$PRODUCTION_WORKER_NAME" \
-            --message "release ${{ needs.deploy-staging.outputs.tag }} ($GITHUB_SHA)"
+          payload="${RUNNER_TEMP}/artifact"
+          secrets_file="$(mktemp "${RUNNER_TEMP}/secrets.XXXXXX.json")"
+          trap 'rm -f "$secrets_file"' EXIT INT TERM
+          chmod 600 "$secrets_file"
+          node -e 'process.stdout.write(JSON.stringify({ STATE_SIGNING_KEY: process.env.STATE_SIGNING_KEY ?? "" }))' > "$secrets_file"
+          ( cd "$payload" && pnpm --filter @jevs-gambit/worker exec wrangler deploy \
+              --name "$PRODUCTION_WORKER_NAME" \
+              --message "release ${{ needs.deploy-staging.outputs.tag }} (${{ needs.deploy-staging.outputs.commit }})" \
+              --secrets-file "$secrets_file" )
 
       - name: Smoke test production
+        env:
+          SMOKE_REQUIRE_BYOK_ONLY: '1'
         run: |
           set -euo pipefail
           if [ -z "${PRODUCTION_BASE_URL}" ]; then

@@ -58,7 +58,7 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       # ── 1. Dependencies ────────────────────────────────────────────────────
       - name: Checkout
@@ -163,23 +163,53 @@ jobs:
         if: steps.e2e.outputs.present == 'true'
         run: |
           set -euo pipefail
+          base="http://127.0.0.1:$E2E_PORT"
           bash scripts/e2e-server.sh --port "$E2E_PORT" > "$RUNNER_TEMP/e2e-server.log" 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/e2e-server.pid"
+          server_pid=$!
+          echo "$server_pid" > "$RUNNER_TEMP/e2e-server.pid"
+          # Wait until both the page and the API answer successfully. The
+          # script's own readiness probe checks the same two endpoints, but
+          # waiting here surfaces a startup failure as its own step and with
+          # the server log attached. A server that answers 500 is broken, not
+          # ready.
+          ready=0
+          for _ in $(seq 1 180); do
+            if ! kill -0 "$server_pid" 2> /dev/null; then
+              echo "::error::the e2e server exited before becoming ready"
+              break
+            fi
+            if curl -fsS --max-time 5 "$base/" > /dev/null 2>&1 &&
+              curl -fsS --max-time 5 "$base/api/providers" > /dev/null 2>&1; then
+              echo "E2E origin and API are up: $base"
+              ready=1
+              break
+            fi
+            sleep 1
+          done
           cat "$RUNNER_TEMP/e2e-server.log" || true
+          if [ "$ready" -ne 1 ]; then
+            echo "::error::the e2e origin at $base never answered with a successful status"
+            exit 1
+          fi
 
       - name: Run Playwright
         if: steps.e2e.outputs.present == 'true'
-        timeout-minutes: 15
+        # The default matrix runs six projects across the full e2e suite; the
+        # chromium project alone takes a few minutes, and the whole matrix
+        # needs far more than the original 15-minute budget.
+        timeout-minutes: 60
         env:
           E2E_BASE_URL: http://127.0.0.1:${{ env.E2E_PORT }}
         run: |
           set -euo pipefail
-          # Wait for the origin to answer successfully before handing it to
-          # Playwright. A server that answers 500 is broken, not ready.
+          # Wait for the page and the API to answer successfully before
+          # handing the origin to Playwright. A server that answers 500 is
+          # broken, not ready.
           ready=0
           for _ in $(seq 1 60); do
-            if curl -fsS --max-time 5 "$E2E_BASE_URL" > /dev/null 2>&1; then
-              echo "E2E origin is up: $E2E_BASE_URL"
+            if curl -fsS --max-time 5 "$E2E_BASE_URL/" > /dev/null 2>&1 &&
+              curl -fsS --max-time 5 "$E2E_BASE_URL/api/providers" > /dev/null 2>&1; then
+              echo "E2E origin and API are up: $E2E_BASE_URL"
               ready=1
               break
             fi

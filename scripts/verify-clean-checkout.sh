@@ -147,6 +147,11 @@ echo "Copying the tree into the sandbox…"
 tar -cf - \
   --exclude='./.git' \
   --exclude='./AGENTLOG.md' \
+  --exclude='./.env' \
+  --exclude='./.env.local' \
+  --exclude='./.env.*.local' \
+  --exclude='./worker/.dev.vars' \
+  --exclude='./worker/.dev.vars.*' \
   --exclude='node_modules' \
   --exclude='dist' \
   --exclude='build' \
@@ -159,15 +164,11 @@ tar -cf - \
 
 if [ "$REUSE_DEPS" -eq 1 ]; then
   echo "Copying node_modules into the sandbox (--reuse-deps)…"
-  for dir in . "$REPO_ROOT"/*/ "$REPO_ROOT"/*/*/; do
-    [ -d "${dir%/}/node_modules" ] || continue
-    relative="${dir%/}/node_modules"
-    case "$relative" in
-      "$SANDBOX"/*) continue ;;
-    esac
+  while IFS= read -r -d '' modules; do
+    relative="${modules#"$REPO_ROOT"/}"
     mkdir -p "$SANDBOX/$(dirname "$relative")"
-    cp -a "${dir%/}/node_modules" "$SANDBOX/$relative"
-  done
+    cp -a "$modules" "$SANDBOX/$relative"
+  done < <(find "$REPO_ROOT" -maxdepth 3 -type d -name node_modules -prune -print0)
 fi
 
 # ── Steps ───────────────────────────────────────────────────────────────────

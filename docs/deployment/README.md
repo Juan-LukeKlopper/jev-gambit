@@ -69,17 +69,21 @@ pnpm --filter @jevs-gambit/worker exec wrangler login
    already serves both the assets and the API, so the domain points at
    everything.
 
-4. **Set the secrets** — see [Secrets](#secrets).
+4. **Set the secrets** — at minimum `STATE_SIGNING_KEY`, which is required
+   even for a mock/BYOK-only deployment. See [Secrets](#secrets).
 
 5. **Deploy once**, from the repository root:
 
    ```sh
+   pnpm --filter @jevs-gambit/worker exec wrangler secret put STATE_SIGNING_KEY
    pnpm build
    pnpm --filter @jevs-gambit/worker exec wrangler deploy
    ```
 
-   The first deployment applies the Durable Object migration (below) and
-   creates the Worker.
+   `STATE_SIGNING_KEY` must be at least 32 characters of entropy and must be
+   set before the deployment serves its first request; without it game-state
+   creation fails with a server error. The first deployment applies the
+   Durable Object migration (below) and creates the Worker.
 
 ## The Durable Object migration
 
@@ -109,7 +113,7 @@ and Cloudflare creates it with the Worker:
 "ratelimits": [
   {
     "name": "CREATE_GAME_RATE_LIMIT",
-    "namespace_id": "create-game",
+    "namespace_id": "1001",
     "simple": { "limit": 1000, "period": 60 }
   }
 ]
@@ -175,13 +179,23 @@ Rules:
 
 Which secrets the deployment needs:
 
-| Secret                  | Required | Notes                                                                                         |
-| ----------------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `STATE_SIGNING_KEY`     | Yes      | At least 32 characters of entropy. Rotating it invalidates every live session.                |
-| `TYPESAFE_API_KEY`      | No       | Without it the deployment runs in demo mode (deterministic mock provider, no paid inference). |
-| `OPENAI_API_KEY`        | No       | Only if the OpenAI provider is enabled.                                                       |
-| `CLOUDFLARE_API_TOKEN`  | No       | The _provider_ credential for the Clef provider — not the deployment token.                   |
-| `CLOUDFLARE_ACCOUNT_ID` | No       | The account that owns the model used by the Cloudflare provider.                              |
+| Secret                  | Required | Notes                                                                                                                                     |
+| ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `STATE_SIGNING_KEY`     | Yes      | At least 32 characters of entropy. Required even for a mock/BYOK-only deployment. Rotating it invalidates every live session.             |
+| `TYPESAFE_API_KEY`      | No       | Operator key for the TypeSafe provider. Without it, the mock demo and visitors' BYOK options still work; no operator inference is billed. |
+| `OPENAI_API_KEY`        | No       | Only if the OpenAI provider is enabled. Treatment is the same as the TypeSafe key.                                                        |
+| `CLOUDFLARE_API_TOKEN`  | No       | The _provider_ credential for the Clef provider — not the deployment token.                                                               |
+| `CLOUDFLARE_ACCOUNT_ID` | No       | The account that owns the model used by the Cloudflare provider.                                                                          |
+
+### BYOK-only deployment
+
+A BYOK-only deployment sets only `STATE_SIGNING_KEY` and leaves every provider
+credential unset. It still serves the deterministic mock demo and the "Use my
+own … key" BYOK options on the landing screen. Keep
+`SPONSORED_INFERENCE_ENABLED` off (`false`, the default) so the deployment
+spends nothing; visitors enter their key on the landing screen and it stays in
+memory only (never persisted, logged or placed in a URL, cleared on reload).
+See [ENVIRONMENT.md](ENVIRONMENT.md#byok-only-deployment).
 
 ## Deploying
 
@@ -189,13 +203,17 @@ Which secrets the deployment needs:
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm --filter @jevs-gambit/worker exec wrangler secret put STATE_SIGNING_KEY
 pnpm build
 pnpm --filter @jevs-gambit/worker exec wrangler deploy
 ```
 
-`pnpm build` must run first: `worker/wrangler.jsonc` points the assets
-binding at `../apps/web/dist`, and `wrangler deploy` fails if that directory
-does not exist.
+`STATE_SIGNING_KEY` is a required Worker secret; set it before the first
+deploy. Running `wrangler secret put` again overwrites the stored value, so
+use it deliberately when rotating (see [ENVIRONMENT.md](ENVIRONMENT.md#rotating-a-secret)).
+`pnpm build` must run first: `worker/wrangler.jsonc` points the assets binding
+at `../apps/web/dist`, and `wrangler deploy` fails if that directory does not
+exist.
 
 Check the deployment before you trust it:
 
@@ -229,6 +247,7 @@ Create them under **Settings → Environments**.
 | ------------------ | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | Secret             | `CLOUDFLARE_API_TOKEN`  | A Cloudflare API token with `Account → Workers Scripts → Edit` for the target account.             |
 | Secret             | `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account id.                                                                         |
+| Secret             | `STATE_SIGNING_KEY`     | A signing key of at least 32 characters for staging. Generate one; do not reuse production's.      |
 | Variable           | `STAGING_BASE_URL`      | The URL staging is served from, for example `https://jevs-gambit-staging.<subdomain>.workers.dev`. |
 | Variable           | `STAGING_WORKER_NAME`   | The Worker name for staging. Defaults to `jevs-gambit-staging`.                                    |
 | Required reviewers | —                       | None. Staging deploys without a human.                                                             |
@@ -239,6 +258,7 @@ Create them under **Settings → Environments**.
 | ------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Secret             | `CLOUDFLARE_API_TOKEN`   | A Cloudflare API token with `Account → Workers Scripts → Edit`. **A different token from staging**, if you can: it limits the blast radius. |
 | Secret             | `CLOUDFLARE_ACCOUNT_ID`  | The Cloudflare account id.                                                                                                                  |
+| Secret             | `STATE_SIGNING_KEY`      | A signing key of at least 32 characters for production. **A different key from staging.**                                                   |
 | Variable           | `PRODUCTION_BASE_URL`    | The URL production is served from, for example `https://jevs-gambit.<subdomain>.workers.dev`.                                               |
 | Variable           | `PRODUCTION_WORKER_NAME` | The Worker name for production. Defaults to `jevs-gambit`.                                                                                  |
 | Required reviewers | —                        | **At least one reviewer.** This is the manual approval gate.                                                                                |

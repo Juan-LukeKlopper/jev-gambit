@@ -6,8 +6,9 @@
 #   1. Builds the web app (`apps/web/dist`).
 #   2. Starts `wrangler dev` with the worker's own `wrangler.jsonc`, which
 #      serves the built static assets and the API from ONE origin, on ONE
-#      port, exactly as production does.
-#   3. Waits until that origin actually answers before announcing readiness.
+#      port, exactly as production does. A test-only STATE_SIGNING_KEY
+#      (override with E2E_STATE_SIGNING_KEY) lets the Worker create games.
+#   3. Waits until both the page and the API answer before announcing readiness.
 #
 # WHY ONE ORIGIN
 #   The application is designed around a same-origin API: the browser calls
@@ -57,7 +58,7 @@ while [ "$#" -gt 0 ]; do
       shift 2
       ;;
     --help | -h)
-      sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -77,6 +78,12 @@ if [ ! -f "worker/wrangler.jsonc" ]; then
 fi
 
 ORIGIN="http://${HOST}:${PORT}"
+
+# A test-only session-signing key. The Worker refuses to mint session tokens
+# without a key of at least 32 characters. This constant is not a credential
+# and is the same value tests/e2e/start-server.ts uses; override it with
+# E2E_STATE_SIGNING_KEY to run the suite with a different test value.
+STATE_SIGNING_KEY="${E2E_STATE_SIGNING_KEY:-d701e8128c8a8ca5271517b8e284d5227d59346b55366822070c052aedd31522}"
 
 # The Worker configuration to serve. The override exists so that the script
 # can be exercised against a different configuration (a test harness, a
@@ -123,6 +130,7 @@ trap cleanup EXIT INT TERM
 echo "Starting the single origin on ${ORIGIN}…"
 pnpm --filter @jevs-gambit/worker exec wrangler dev \
   --config "$WRANGLER_CONFIG" --port "$PORT" --ip "$HOST" \
+  --var "STATE_SIGNING_KEY:${STATE_SIGNING_KEY}" \
   > "$LOG_FILE" 2>&1 &
 SERVER_PID=$!
 
@@ -145,10 +153,12 @@ is_healthy() {
 
 waited=0
 ready=0
-last_code="000"
+last_page_code="000"
+last_api_code="000"
 while [ "$waited" -lt "$READY_TIMEOUT" ]; do
-  last_code="$(http_code "$ORIGIN/")"
-  if is_healthy "$last_code"; then
+  last_page_code="$(http_code "$ORIGIN/")"
+  last_api_code="$(http_code "$ORIGIN/api/providers")"
+  if is_healthy "$last_page_code" && is_healthy "$last_api_code"; then
     ready=1
     break
   fi
@@ -164,8 +174,8 @@ done
 
 if [ "$ready" -ne 1 ]; then
   echo "" >&2
-  echo "error: ${ORIGIN} did not answer with a successful status within ${READY_TIMEOUT}s" >&2
-  echo "       (last status: ${last_code}). Its output:" >&2
+  echo "error: ${ORIGIN} was not ready within ${READY_TIMEOUT}s" >&2
+  echo "       (last / status: ${last_page_code}, last /api/providers status: ${last_api_code}). Its output:" >&2
   tail -n 40 "$LOG_FILE" >&2
   exit 1
 fi

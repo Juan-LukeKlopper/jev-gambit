@@ -76,7 +76,16 @@ test.describe('focus', () => {
     await expect(page.locator('#play-button')).toBeEnabled();
 
     const play = page.locator('#play-button');
-    await play.focus();
+    // Reach the button with the keyboard rather than with `.focus()`: since
+    // the radio was just clicked, the browser is in pointer modality and
+    // `:focus-visible` correctly does not match a programmatic focus.
+    for (let step = 0; step < 30; step += 1) {
+      await page.keyboard.press('Tab');
+      if (await play.evaluate((element) => document.activeElement === element)) {
+        break;
+      }
+    }
+    await expect(play).toBeFocused();
 
     const outline = await play.evaluate((element) => {
       const style = getComputedStyle(element);

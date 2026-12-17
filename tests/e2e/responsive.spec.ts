@@ -6,8 +6,25 @@
  * the window being resized and turned.
  */
 
+import type { Page } from '@playwright/test';
+
 import { expect, test } from './support/fixtures.js';
 import { clickSquare, readMirror, startGame, waitForMirror } from './support/app.js';
+
+/**
+ * Wait for the canvas to catch up with a viewport change.
+ *
+ * The scale manager reacts to the browser's resize event; clicking before it
+ * has re-measured the canvas would send the click to a stale square.
+ */
+async function waitForCanvasWidth(page: Page, maxWidth: number) {
+  await expect
+    .poll(async () => {
+      const box = await page.locator('#board-canvas canvas').boundingBox();
+      return box === null ? Number.POSITIVE_INFINITY : box.width;
+    })
+    .toBeLessThanOrEqual(maxWidth);
+}
 
 /** The screens the board has to work on. */
 const VIEWPORTS = [
@@ -58,6 +75,7 @@ test.describe('resizing', () => {
     await waitForMirror(page, { e4: 'white-p' });
 
     await page.setViewportSize({ width: 360, height: 640 });
+    await waitForCanvasWidth(page, 360);
 
     // The mirror still describes the same position.
     const cells = await readMirror(page);
@@ -77,6 +95,7 @@ test.describe('resizing', () => {
 
     // Turn the phone over.
     await page.setViewportSize({ width: 844, height: 390 });
+    await waitForCanvasWidth(page, 844);
 
     const canvas = await page.locator('#board-canvas canvas').boundingBox();
     expect(canvas?.width ?? 0).toBeGreaterThan(0);

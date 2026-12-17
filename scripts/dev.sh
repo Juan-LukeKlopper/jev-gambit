@@ -61,6 +61,44 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
+# A clearly dev-only session-signing key. The Worker refuses to mint session
+# tokens without a key of at least 32 characters, and a fresh checkout has no
+# `.env`. This constant is not a credential; it is only for local development.
+DEV_ONLY_STATE_SIGNING_KEY="dev-only-state-signing-key-not-for-production-0123456789"
+
+# Report whether a dotenv file defines a non-empty STATE_SIGNING_KEY.
+dotenv_defines_state_signing_key() {
+  local file="$1"
+  local line=""
+  local value=""
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    case "$line" in
+      "" | \#*) continue ;;
+      export[[:space:]]*)
+        line="${line#export}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        ;;
+    esac
+    case "$line" in
+      STATE_SIGNING_KEY=*) ;;
+      *) continue ;;
+    esac
+    value="${line#STATE_SIGNING_KEY=}"
+    value="${value%%#*}"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    value="${value#\"}"
+    value="${value%\"}"
+    value="${value#\'}"
+    value="${value%\'}"
+    if [ -n "$value" ]; then
+      return 0
+    fi
+  done < "$file"
+  return 1
+}
+
 LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/jevs-gambit-dev.XXXXXX")"
 WORKER_LOG="$LOG_DIR/worker.log"
 WEB_LOG="$LOG_DIR/web.log"
@@ -138,8 +176,24 @@ fi
 
 # ── Start the Worker ───────────────────────────────────────────────────────
 
+# Load the repository's local `.env` when it exists, so any configured
+# provider credentials and settings reach the Worker. If it does not supply
+# STATE_SIGNING_KEY, inject a dev-only key so mock mode works on a fresh
+# checkout; an exported STATE_SIGNING_KEY is honoured too.
+WRANGLER_ARGS=(dev --port "$WORKER_PORT" --ip "$HOST")
+if [ -f "$REPO_ROOT/.env" ]; then
+  WRANGLER_ARGS+=(--env-file "$REPO_ROOT/.env")
+fi
+if [ -f "$REPO_ROOT/.env" ] && dotenv_defines_state_signing_key "$REPO_ROOT/.env"; then
+  echo "Using STATE_SIGNING_KEY from .env."
+elif [ -n "${STATE_SIGNING_KEY:-}" ]; then
+  WRANGLER_ARGS+=(--var "STATE_SIGNING_KEY:${STATE_SIGNING_KEY}")
+else
+  WRANGLER_ARGS+=(--var "STATE_SIGNING_KEY:${DEV_ONLY_STATE_SIGNING_KEY}")
+fi
+
 echo "Starting the Worker on http://${HOST}:${WORKER_PORT}…"
-pnpm --filter @jevs-gambit/worker exec wrangler dev --port "$WORKER_PORT" --ip "$HOST" \
+pnpm --filter @jevs-gambit/worker exec wrangler "${WRANGLER_ARGS[@]}" \
   > "$WORKER_LOG" 2>&1 &
 WORKER_PID=$!
 

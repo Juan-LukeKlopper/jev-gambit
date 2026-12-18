@@ -1,0 +1,110 @@
+# Static BYOK deployment of Jev's Gambit behind nginx.
+#
+# Replace these placeholders before installing:
+#   __DOMAIN__      public hostname (for example jev-gambit.example.com)
+#   __WEB_ROOT__    directory holding the files from `pnpm build:static`
+#                   (the contents of apps/web/dist)
+#   __TLS_CERT__    fullchain certificate covering __DOMAIN__
+#   __TLS_KEY__     matching private key
+#
+# Install as /etc/nginx/sites-available/<domain>, symlink it into
+# sites-enabled, then run `nginx -t` and reload nginx. Do not edit an existing
+# catch-all server block or any other site: this is an additive server block.
+#
+# The static page serves the browser-only BYOK build. The only dynamic endpoint
+# is `/api/jev`, a keyless relay to TypeSafe's System One endpoint:
+#
+#   - POST only; every other method gets 405
+#   - no access logging
+#   - drops Origin, Referer, Cookie and every other client header
+#   - forwards only Authorization, Content-Type and Accept
+#   - verifies the upstream TLS certificate
+#   - stores nothing and holds no API key
+#
+# The browser has already generated the legal-move candidate set with
+# chess-core and validates that Jev's chosen identifier is one of those
+# candidates before applying the move.
+
+server {
+  listen 80;
+  listen [::]:80;
+  server_name __DOMAIN__;
+  return 301 https://$host$request_uri;
+}
+
+server {
+  listen 443 ssl http2;
+  listen [::]:443 ssl http2;
+  server_name __DOMAIN__;
+
+  ssl_certificate     __TLS_CERT__;
+  ssl_certificate_key __TLS_KEY__;
+
+  root __WEB_ROOT__;
+  index index.html;
+  server_tokens off;
+  autoindex off;
+  client_max_body_size 64k;
+
+  # Matches apps/web/public/_headers so the nginx deployment carries the same
+  # CSP and browser hardening as the Worker static-assets deployment.
+  #
+  # Do not add `add_header` inside a location block below: nginx only inherits
+  # server-level add_header directives when the location defines none of its
+  # own, and a local Cache-Control header would silently drop these.
+  add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Referrer-Policy "no-referrer" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()" always;
+  add_header Cross-Origin-Opener-Policy "same-origin" always;
+  add_header Cross-Origin-Resource-Policy "same-origin" always;
+  add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+
+  # Cloudflare consumes this file at deploy time; nginx must not serve it.
+  location = /_headers {
+    return 404;
+  }
+
+  location = /api/jev {
+    if ($request_method != POST) {
+      return 405;
+    }
+
+    access_log off;
+
+    # Remove any query string and map the same-origin path to System One.
+    rewrite ^ /v1/systemone? break;
+
+    proxy_pass https://api.typesafe.ai;
+    proxy_http_version 1.1;
+    proxy_pass_request_headers off;
+    proxy_set_header Host api.typesafe.ai;
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header Content-Type application/json;
+    proxy_set_header Accept application/json;
+    proxy_set_header Connection "";
+
+    proxy_ssl_server_name on;
+    proxy_ssl_name api.typesafe.ai;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+    proxy_connect_timeout 10s;
+    proxy_send_timeout 15s;
+    proxy_read_timeout 35s;
+    proxy_hide_header Set-Cookie;
+  }
+
+  # Content-hashed Vite assets can be cached for a year.
+  location /assets/ {
+    expires 1y;
+    try_files $uri =404;
+  }
+
+  location / {
+    expires -1;
+    try_files $uri $uri/ /index.html;
+  }
+}

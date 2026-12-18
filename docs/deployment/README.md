@@ -4,6 +4,10 @@ Jev's Gambit is one Cloudflare Worker. It serves the built browser client as
 static assets **and** answers the `/api/…` requests from the same origin.
 There is no second service, no origin to configure, and no CORS.
 
+- [STATIC_BYOK.md](STATIC_BYOK.md) describes the zero-cost static BYOK
+  deployment (browser-only rules plus one keyless nginx relay, no Worker and
+  no owner keys). The rest of this document describes the Worker deployment.
+
 ```
                       ┌───────────────────────────────────────────────┐
    browser ──────────▶│  Worker "jevs-gambit"                         │
@@ -26,6 +30,7 @@ There is no second service, no origin to configure, and no CORS.
 - [The release workflow](#the-release-workflow)
 - [GitHub environments: what to configure, and where](#github-environments-what-to-configure-and-where)
 - [Local versus production](#local-versus-production)
+- [Static BYOK build for a minimal deployment](#static-byok-build-for-a-minimal-deployment)
 - [Public BYOK-only launch checklist](#public-byok-only-launch-checklist)
 - [Rollback](#rollback)
 - [Troubleshooting](#troubleshooting)
@@ -320,9 +325,39 @@ signed-session format. What differs: durability, TLS, and which provider
 answers.
 
 The end-to-end suite runs against the single-origin column, because that is
-the shape that ships.
+the shape that ships for the Worker build.
+
+## Static BYOK build for a minimal deployment
+
+The public demo can also ship as a **browser-only BYOK build**: chess rules,
+legal-move generation, branches, resignation, the deterministic mock and Jev
+response validation all run in the page with `chess-core` and the same
+structured Jev request logic. A single keyless nginx location relays only
+`POST /api/jev` to `https://api.typesafe.ai/v1/systemone`, forwarding the
+visitor's `Authorization` header and dropping browser headers such as
+`Origin` (TypeSafe refuses browser-origin CORS preflights). The relay stores
+nothing, logs nothing and holds no key. No Worker, Durable Objects or owner
+credentials are deployed.
+
+```sh
+pnpm build:static   # VITE_GAMBIT_MODE=static → apps/web/dist
+pnpm dev:web:static # local static build with a Vite keyless relay
+```
+
+The static build advertises Jev as BYOK (`configured: false`) and the mock as
+the free demo, hides the server "keep me signed in" option, and keeps neither
+credentials nor game state across reloads. The nginx template and
+verification checklist live in
+[STATIC_BYOK.md](STATIC_BYOK.md) and
+[`deploy/nginx/jev-gambit.conf.example`](../../deploy/nginx/jev-gambit.conf.example).
+The regular `pnpm build`, Worker deployment and end-to-end suite above remain
+unchanged.
 
 ## Public BYOK-only launch checklist
+
+The following checklist covers the Worker deployment shape. For the static
+browser-only BYOK deployment, see the checklist in
+[STATIC_BYOK.md](STATIC_BYOK.md).
 
 The public site is intended to be **BYOK-only**: it serves the deterministic
 mock demo and the "Use my own … key" options, and holds no provider

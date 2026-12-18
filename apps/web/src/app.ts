@@ -30,7 +30,7 @@ import type {
 } from '@jevs-gambit/contracts';
 
 import { newIdempotencyKey } from './api/client.js';
-import type { ApiClient } from './api/client.js';
+import type { GambitApi } from './api/gambit-api.js';
 import { describeApiError, isApiError } from './api/errors.js';
 import { BoardScene } from './game/board.js';
 import type { MoveHint } from './game/board.js';
@@ -73,7 +73,7 @@ import { describeGameOver, WinScreen } from './ui/win-screen.js';
 
 /** How the application is configured. */
 export interface AppOptions {
-  readonly api: ApiClient;
+  readonly api: GambitApi;
   readonly store: Store;
   readonly panels: Panels;
   readonly mirror: BoardMirror;
@@ -114,7 +114,7 @@ interface PendingBranch {
 const SYNC_ATTEMPTS = 6;
 
 export class JevsGambitApp {
-  readonly #api: ApiClient;
+  readonly #api: GambitApi;
   readonly #store: Store;
   readonly #panels: Panels;
   readonly #mirror: BoardMirror;
@@ -308,6 +308,12 @@ export class JevsGambitApp {
    * never existed — and it never creates a fresh game in its place.
    */
   async #restore(): Promise<void> {
+    // The static BYOK build keeps no game across reloads: there is no server
+    // session to reopen, and the page deliberately writes no game state or
+    // credentials to browser storage.
+    if (this.#api.mode === 'static') {
+      return;
+    }
     const saved = loadSavedGame(this.#localStorage);
     if (saved === null) {
       return;
@@ -1446,6 +1452,9 @@ export class JevsGambitApp {
    * asked for that; the credential is not here at all.
    */
   #persist(): void {
+    if (this.#api.mode === 'static') {
+      return;
+    }
     const state = this.#store.getState();
     if (state.gameId === null || state.branchId === null) {
       return;

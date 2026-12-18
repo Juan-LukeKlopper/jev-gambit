@@ -17,6 +17,8 @@ import './styles/main.css';
 
 import { JevsGambitApp } from './app.js';
 import { ApiClient } from './api/client.js';
+import type { GambitApi } from './api/gambit-api.js';
+import { StaticGambitApi } from './api/static-api.js';
 import { CredentialVault } from './state/credentials.js';
 import { Store } from './state/store.js';
 import { BoardMirror } from './ui/board-a11y.js';
@@ -35,6 +37,12 @@ function resolveApiBaseUrl(): string {
   return typeof configured === 'string' ? configured : '';
 }
 
+/** The static BYOK build is selected at build time with VITE_GAMBIT_MODE=static. */
+function resolveApiMode(): 'server' | 'static' {
+  const configured: unknown = import.meta.env.VITE_GAMBIT_MODE;
+  return configured === 'static' ? 'static' : 'server';
+}
+
 function must<T extends Element>(id: string): T {
   const element = document.getElementById(id);
   if (element === null) {
@@ -44,7 +52,15 @@ function must<T extends Element>(id: string): T {
 }
 
 function boot(): void {
-  const api = new ApiClient({ baseUrl: resolveApiBaseUrl() });
+  const api: GambitApi =
+    resolveApiMode() === 'static'
+      ? new StaticGambitApi()
+      : new ApiClient({ baseUrl: resolveApiBaseUrl() });
+  if (api.mode === 'static') {
+    // The static build keeps no game or session across reloads; the
+    // server's "keep me signed in" token option does not apply.
+    document.body.classList.add('static-byok');
+  }
   const store = new Store();
   const vault = new CredentialVault();
 

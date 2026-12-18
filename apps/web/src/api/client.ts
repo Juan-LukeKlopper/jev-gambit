@@ -16,16 +16,12 @@
 import type {
   BranchRequest,
   BranchResponse,
-  Color,
   CreateGameResponse,
   ErrorCode,
   GameStateResponse,
-  JevStyle,
   MoveRequest,
   MoveResponse,
-  ProviderId,
   ProvidersResponse,
-  VisitorCredential,
 } from '@jevs-gambit/contracts';
 import {
   branchResponseSchema,
@@ -37,20 +33,9 @@ import {
 } from '@jevs-gambit/contracts';
 
 import { ApiError } from './errors.js';
+import type { CreateGameInput, GambitApi } from './gambit-api.js';
 
-/**
- * The body of a `createGame` request.
- *
- * The contract schema defaults `humanColor` to `white`, so the field is
- * optional here even though the parsed request always carries it.
- */
-export interface CreateGameInput {
-  readonly provider: ProviderId;
-  readonly humanColor?: Color;
-  /** How Jev should play; the server defaults to `balanced`. */
-  readonly style?: JevStyle;
-  readonly credential?: VisitorCredential;
-}
+export type { CreateGameInput } from './gambit-api.js';
 
 /**
  * The shape of a contract schema, expressed structurally.
@@ -176,7 +161,8 @@ export function newIdempotencyKey(): string {
 }
 
 /** The browser's client for the Jev's Gambit API. */
-export class ApiClient {
+export class ApiClient implements GambitApi {
+  readonly mode = 'server' as const;
   readonly #baseUrl: string;
   readonly #fetch: typeof fetch;
   readonly #timeoutMs: number;

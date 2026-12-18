@@ -233,6 +233,13 @@ jobs:
             cat "$RUNNER_TEMP/e2e-server.log" || true
           fi
 
+      # ── 10b. Static BYOK build ─────────────────────────────────────────────
+      # The public demo can also ship as static files plus a minimal keyless
+      # relay. Build that variant here so it cannot rot; the Worker E2E run
+      # above has already finished against its own built assets.
+      - name: Build static BYOK bundle
+        run: pnpm build:static
+
       # ── 11. Dependency audit ───────────────────────────────────────────────
       # Policy: a published advisory with a fix available fails the build; an
       # advisory with no fix published yet is reported loudly but does not

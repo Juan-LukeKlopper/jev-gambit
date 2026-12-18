@@ -22,18 +22,27 @@ experiment.
 |                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Phase**          | **Phase 2 complete (accepted)** — engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Tests**          | **1,471 deterministic tests**: 1,265 unit (79 files), 44 integration (10 files), 65 security (17 files), 97 oracle (1 file). The coverage gate runs 1,374 tests (unit + integration + security, 106 files) at 93.8% statements / 94.03% lines, thresholds met. Playwright: **96 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                                                                                                                                                                                          |
+| **Tests**          | **1,544 deterministic tests**: 1,338 unit (84 files), 44 integration (10 files), 65 security (17 files), 97 oracle (1 file). The coverage gate runs 1,447 tests (unit + integration + security, 111 files) at 93.81% statements / 94.02% lines, thresholds met. Playwright: **96 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                                                                                                                                                                                         |
 | **End-to-end**     | Matrix configured for all six projects. Chromium project after the 2026-12-18 quality sweep: **95 passed, 0 failed, 1 skipped** of 96 tests (the skip is the intentional fivefold-repetition deterministic-mock limitation); Firefox accessibility spec 11/11; accessibility + responsive specs across mobile, mobile-small and tablet projects 57/57. The historic full-matrix log was 20 failed / 4 skipped / 328 passed (1.9h); a full six-project rerun is still pending in CI, and WebKit could not launch on this host (missing host library). See `.agent/evidence/2026-12-18-quality-sweep.md` and `.agent/reviews/PHASE-2-REVIEW-PACKET.md` §5. |
-| **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21) and **re-verified live 2026-12-18** through the local Worker, including BYOK and modes (`jev-1.14.0`; e.g. aggressive answered `e4` with `d5`, defensive with `Nf6`). Clef and OpenAI Decisions are **contract-fixture verified only**.                                                                                                                                                                                                                                                                                                                                                           |
-| **Security**       | Dependency audit clean (`node scripts/dependency-audit.ts`; patched transitive overrides for cross-spawn/semver); strict CSP, HSTS, nosniff, frame and referrer protections on both static assets and API; BYOK release guard (`pnpm check:byok`) and `--byok-only` smoke gate; automated axe WCAG A/AA + best-practice audits in Playwright; see [`SECURITY.md`](SECURITY.md).                                                                                                                                                                                                                                                                          |
-| **Deployment**     | Cloudflare Workers, same-origin, Durable Objects. **No public deployment exists yet**; the release workflow is fixed and dry-run verified but has not been run on GitHub Actions. BYOK-only deployment requires only `STATE_SIGNING_KEY`; see the public BYOK-only launch checklist in [`docs/deployment/`](docs/deployment/).                                                                                                                                                                                                                                                                                                                           |
+| **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21) and **re-verified live 2026-12-18** through the local Worker and the browser-only static build, including BYOK and modes (`jev-1.14.0`; e.g. aggressive answered `e4` with `d5`, defensive with `Nf6`). Clef and OpenAI Decisions are **contract-fixture verified only**.                                                                                                                                                                                                                                                                                                                         |
+| **Security**       | Dependency audit clean (`node scripts/dependency-audit.ts`; patched transitive overrides for cross-spawn/semver); strict CSP, HSTS, nosniff, frame and referrer protections on both static assets and API in the Worker and in the public nginx static deployment; BYOK release guard (`pnpm check:byok`) and `--byok-only` smoke gate; visitor keys memory-only and sent to the keyless relay only in the `Authorization` header; automated axe WCAG A/AA + best-practice audits in Playwright; see [`SECURITY.md`](SECURITY.md).                                                                                                                       |
+| **Deployment**     | **Public static BYOK demo live at <https://jev-gambit.juan-luke.com>**: browser-only rules (`chess-core`) and deterministic mock plus a minimal keyless nginx relay for visitors' own Jev keys (no owner keys, no Worker, no storage/logging), served from the existing VPS without touching other sites or DNS; see [`docs/deployment/STATIC_BYOK.md`](docs/deployment/STATIC_BYOK.md). The Cloudflare Worker deployment (same-origin API, Durable Objects) is workflow-ready and dry-run verified but not deployed.                                                                                                                                    |
 
 _Deterministic counts above were re-verified on 2026-12-18 after the
 experience upgrade (Jev styles, optimistic human moves, capture animation,
-win screen, UI refresh), landing simplification and the accessibility/
-security quality sweep; the full six-project E2E matrix is still pending in
-CI and its status is recorded honestly in `.agent/STATE.md` and
-`.agent/evidence/2026-12-18-quality-sweep.md`._
+win screen, UI refresh), landing simplification, the accessibility/security
+quality sweep and the static BYOK build/deployment; the full six-project E2E
+matrix is still pending in CI and its status is recorded honestly in
+`.agent/STATE.md` and `.agent/evidence/2026-12-18-quality-sweep.md`._
+
+**Two build shapes.** The public demo is a **static BYOK build**: chess rules,
+legal-move generation, the deterministic mock and Jev response validation run
+in the browser with `chess-core`, and a single keyless nginx endpoint relays
+only `POST /api/jev` to TypeSafe with the visitor's own key (see
+[`docs/deployment/STATIC_BYOK.md`](docs/deployment/STATIC_BYOK.md)). The
+server-authoritative Cloudflare Worker build described in the rest of this
+README remains intact, guarded and tested against the full deterministic and
+Playwright suites.
 
 ### What you can do
 
@@ -66,7 +75,8 @@ CI and its status is recorded honestly in `.agent/STATE.md` and
   the interface shows no claim control.
 - **Export the game as PGN**, restart, or resign.
 - **Keep a game across reloads** with local persistence and reconnect/session
-  recovery.
+  recovery in the Worker build; the static BYOK build intentionally keeps no
+  game or key across reloads.
 - **Play with a keyboard or screen reader**; the board is responsive across
   phone, tablet and desktop and honours reduced-motion preferences.
 - **Trust the attribution**: the interface names the provider that actually
@@ -86,6 +96,13 @@ pnpm dev            # web on :5173, worker on :8788
 `pnpm dev` runs the Vite dev server and `wrangler dev` together. The dev
 server proxies `/api` to the worker, so the browser only ever talks to one
 origin.
+
+The browser-only static BYOK build (no Worker) is:
+
+```bash
+pnpm build:static     # VITE_GAMBIT_MODE=static → apps/web/dist
+pnpm dev:web:static   # local static build; Vite relays /api/jev with no browser Origin
+```
 
 `pnpm dev` works on a fresh clone in **mock mode with no credentials**. When
 `STATE_SIGNING_KEY` is not set in `.env` or the environment, the dev script
@@ -113,7 +130,8 @@ variable and the BYOK-only deployment notes.
 pnpm format:check     # prettier
 pnpm lint             # eslint
 pnpm typecheck        # tsc, strict, across every package
-pnpm build            # production build of the web app
+pnpm build            # production build of the web app (Worker build)
+pnpm build:static     # browser-only BYOK build (static files + keyless relay)
 pnpm test:unit        # chess rules, contracts, provider adapters, web modules
 pnpm test:integration # the real Worker, in the real Workers runtime
 pnpm test:security    # adversarial tests against the real Worker
@@ -224,16 +242,17 @@ budget.
 
 ## Documentation
 
-|                                                        |                                                                                               |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| [`PLAN.md`](PLAN.md)                                   | The original weekend build plan this grew from                                                |
-| [`docs/deployment/`](docs/deployment/)                 | Deployment, rollback, every environment variable and the public BYOK-only launch checklist    |
-| [`SECURITY.md`](SECURITY.md)                           | How to report a vulnerability privately, scope, and the BYOK key-handling promises            |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md)                   | Setup, checks, core invariants and pull-request expectations                                  |
-| [`.agent/DECISIONS.md`](.agent/DECISIONS.md)           | The architecture decision log (ADR-001…015), with reasons                                     |
-| [`.agent/reviews/`](.agent/reviews/)                   | The Phase 2 review packet and independent review, plus the Phase 1 packet and security review |
-| [`.agent/STATE.md`](.agent/STATE.md)                   | The current work ledger and the 2026-12-17 post-acceptance remediations/open items            |
-| [`jev_gambit_compendium.md`](jev_gambit_compendium.md) | Condensed project index and reading routes                                                    |
+|                                                                    |                                                                                                                         |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| [`PLAN.md`](PLAN.md)                                               | The original weekend build plan this grew from                                                                          |
+| [`docs/deployment/`](docs/deployment/)                             | Deployment, rollback, every environment variable, the public BYOK-only launch checklist and the static BYOK nginx relay |
+| [`docs/deployment/STATIC_BYOK.md`](docs/deployment/STATIC_BYOK.md) | Browser-only BYOK build, keyless relay constraints and public verification checklist                                    |
+| [`SECURITY.md`](SECURITY.md)                                       | How to report a vulnerability privately, scope, and the BYOK key-handling promises                                      |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md)                               | Setup, checks, core invariants and pull-request expectations                                                            |
+| [`.agent/DECISIONS.md`](.agent/DECISIONS.md)                       | The architecture decision log (ADR-001…015), with reasons                                                               |
+| [`.agent/reviews/`](.agent/reviews/)                               | The Phase 2 review packet and independent review, plus the Phase 1 packet and security review                           |
+| [`.agent/STATE.md`](.agent/STATE.md)                               | The current work ledger and the 2026-12-17 post-acceptance remediations/open items                                      |
+| [`jev_gambit_compendium.md`](jev_gambit_compendium.md)             | Condensed project index and reading routes                                                                              |
 
 ---
 

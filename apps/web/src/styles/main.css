@@ -658,6 +658,12 @@ fieldset {
   font-size: 0.95rem;
 }
 
+/* The static BYOK build has no server session token to keep. */
+.static-byok .keep,
+.static-byok .keep__note {
+  display: none;
+}
+
 .keep input {
   flex: none;
   width: 1.05rem;

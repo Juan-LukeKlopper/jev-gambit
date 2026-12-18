@@ -112,6 +112,7 @@ fi
 # ── Start the single origin ────────────────────────────────────────────────
 
 LOG_FILE="$(mktemp "${TMPDIR:-/tmp}/jevs-gambit-e2e-server.XXXXXX.log")"
+STATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/jevs-gambit-e2e-state.XXXXXX")"
 SERVER_PID=""
 
 # The trap handler is invoked by the shell, not by fall-through, which
@@ -124,12 +125,14 @@ cleanup() {
     wait "$SERVER_PID" 2> /dev/null || true
   fi
   rm -f "$LOG_FILE"
+  rm -rf "$STATE_DIR"
 }
 trap cleanup EXIT INT TERM
 
 echo "Starting the single origin on ${ORIGIN}…"
 pnpm --filter @jevs-gambit/worker exec wrangler dev \
   --config "$WRANGLER_CONFIG" --port "$PORT" --ip "$HOST" \
+  --persist-to "$STATE_DIR" \
   --var "STATE_SIGNING_KEY:${STATE_SIGNING_KEY}" \
   > "$LOG_FILE" 2>&1 &
 SERVER_PID=$!

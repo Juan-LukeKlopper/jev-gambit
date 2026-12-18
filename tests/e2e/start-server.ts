@@ -19,8 +19,9 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 /** The port the origin is served on. */
 let port = Number(process.env.E2E_PORT ?? 8788);
@@ -107,6 +108,18 @@ async function main(): Promise<void> {
     throw new Error('apps/web/dist/index.html is missing; the web app did not build.');
   }
 
+  // Keep the end-to-end suite's Durable Object state out of the developer
+  // state under worker/.wrangler. Hundreds of test games would otherwise
+  // bloat that state and make the local dev server slow to restart.
+  const stateDir = mkdtempSync(join(tmpdir(), 'jevs-gambit-e2e-state-'));
+  const cleanupState = (): void => {
+    try {
+      rmSync(stateDir, { recursive: true, force: true });
+    } catch {
+      // Temporary state is best-effort cleanup only.
+    }
+  };
+
   console.info(`Starting the single origin on ${ORIGIN}…`);
   const server = spawn(
     'pnpm',
@@ -122,17 +135,21 @@ async function main(): Promise<void> {
       String(port),
       '--ip',
       HOST,
+      '--persist-to',
+      stateDir,
       '--var',
       `STATE_SIGNING_KEY:${STATE_SIGNING_KEY}`,
     ],
     { cwd: ROOT, stdio: 'inherit' },
   );
 
+  server.once('exit', cleanupState);
   const stop = (): void => {
     server.kill('SIGTERM');
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
+  process.on('exit', cleanupState);
 
   try {
     await waitForOrigin(120_000);

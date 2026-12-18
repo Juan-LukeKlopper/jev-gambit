@@ -164,9 +164,11 @@ export class JevsGambitApp {
     this.#promotion = new PromotionDialog(options.promotionRoot, {
       onChoose: (piece) => {
         this.#choosePromotion(piece);
+        this.#focusBoardIfFocusLost();
       },
       onCancel: () => {
         this.#promotionCandidates = [];
+        this.#focusBoardIfFocusLost();
       },
     });
 
@@ -265,7 +267,7 @@ export class JevsGambitApp {
     } catch (error) {
       this.#store.setState({
         pending: false,
-        error: `This deployment could not be asked what it can serve: ${describeApiError(error)}`,
+        error: `This deployment could not be asked what it can serve: ${withFullStop(describeApiError(error))}`,
         landingNote: null,
       });
       return;
@@ -362,7 +364,7 @@ export class JevsGambitApp {
       this.#store.setState({
         pending: false,
         error: null,
-        landingNote: `Your saved game could not be reopened: ${describeApiError(error)} Nothing was created — start a new game when you are ready.`,
+        landingNote: `Your saved game could not be reopened: ${withFullStop(describeApiError(error))} Nothing was created — start a new game when you are ready.`,
       });
     }
   }
@@ -543,10 +545,10 @@ export class JevsGambitApp {
     if (isApiError(error) && error.code === 'provider-not-configured') {
       return 'This deployment cannot serve that provider. Play the free demo instead, or bring your own key for a provider that accepts one.';
     }
-    if (isApiError(error) && error.code === 'unauthorized') {
+    if (isApiError(error) && (error.code === 'unauthorized' || error.code === 'forbidden')) {
       return 'The provider refused the key. Check that it is correct and still active, or play the free demo instead.';
     }
-    return `The game could not be started: ${describeApiError(error)}`;
+    return `The game could not be started: ${withFullStop(describeApiError(error))}`;
   }
 
   /**
@@ -958,7 +960,7 @@ export class JevsGambitApp {
     promotion: PromotionPiece | undefined,
   ): string {
     const existing = this.#pendingMove;
-    if (existing !== null && existing.signature === signature) {
+    if (existing?.signature === signature) {
       return existing.key;
     }
     const pending: PendingMove = { signature, key: newIdempotencyKey(), from, to, promotion };
@@ -1076,7 +1078,7 @@ export class JevsGambitApp {
   /** The idempotency key for a branch, reusing the previous one for a retry. */
   #idempotencyKeyForBranch(signature: string, moveId: string): string {
     const existing = this.#pendingBranch;
-    if (existing !== null && existing.signature === signature) {
+    if (existing?.signature === signature) {
       return existing.key;
     }
     const pending: PendingBranch = { signature, key: newIdempotencyKey(), moveId };
@@ -1208,10 +1210,10 @@ export class JevsGambitApp {
 
   /** What to say when the resignation was refused. */
   #describeResignationFailure(error: unknown): string {
-    if (isApiError(error) && error.status === 404) {
-      return 'This server does not offer a resignation endpoint yet, so the game could not be resigned.';
+    if (isApiError(error) && error.code === 'not-found') {
+      return 'This game could not be resigned because the server no longer has it. Start a new game.';
     }
-    return `The game could not be resigned: ${describeApiError(error)}`;
+    return `The game could not be resigned: ${withFullStop(describeApiError(error))}`;
   }
 
   // ── Exporting ────────────────────────────────────────────────────────────
@@ -1315,7 +1317,14 @@ export class JevsGambitApp {
   #focusBoardForReview(): void {
     const grid = document.querySelector<HTMLElement>('.board-a11y__grid');
     if (grid !== null) {
-      grid.focus();
+      grid.focus({ preventScroll: true });
+    }
+  }
+
+  /** If closing a dialog left focus on the body, return it to the board. */
+  #focusBoardIfFocusLost(): void {
+    if (document.activeElement === null || document.activeElement === document.body) {
+      this.#focusBoardForReview();
     }
   }
 
@@ -1459,6 +1468,11 @@ function wait(milliseconds: number): Promise<void> {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, milliseconds);
   });
+}
+
+/** Add a full stop to a message that does not already end in punctuation. */
+function withFullStop(message: string): string {
+  return /[.!?]$/.test(message) ? message : `${message}.`;
 }
 
 type Settled<T> =

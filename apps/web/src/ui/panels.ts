@@ -98,6 +98,7 @@ export function collectPanels(root: Document): PanelElements {
 export class Panels {
   readonly #elements: PanelElements;
   readonly #callbacks: PanelCallbacks;
+  #resignConfirmOpen = false;
 
   constructor(elements: PanelElements, callbacks: PanelCallbacks) {
     this.#elements = elements;
@@ -123,6 +124,13 @@ export class Panels {
     this.#elements.changeOpponentButton.addEventListener('click', () => {
       this.#callbacks.onChangeOpponent();
     });
+    this.#elements.resignConfirm.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      event.preventDefault();
+      this.#callbacks.onCancelResign();
+    });
   }
 
   /** Redraw every panel from the state. */
@@ -138,7 +146,13 @@ export class Panels {
   setResignConfirmVisible(visible: boolean): void {
     this.#elements.resignConfirm.hidden = !visible;
     if (visible) {
+      this.#resignConfirmOpen = true;
       this.#elements.resignConfirmButton.focus();
+      return;
+    }
+    if (this.#resignConfirmOpen) {
+      this.#resignConfirmOpen = false;
+      this.#elements.resignButton.focus();
     }
   }
 

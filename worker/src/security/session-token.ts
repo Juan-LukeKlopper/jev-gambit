@@ -94,6 +94,27 @@ function base64UrlDecode(value: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+/**
+ * Decodes a canonical unpadded base64url value, or returns null.
+ *
+ * Base64url has unused padding bits in its final character. Two different
+ * strings can therefore decode to the same bytes — changing only those bits
+ * changes the token text without changing the signature. A signature must be
+ * accepted only when it is exactly the canonical encoding of the signed
+ * bytes, so every textual change to a token is a different, invalid token.
+ */
+function decodeCanonicalBase64Url(value: string): Uint8Array<ArrayBuffer> | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) {
+    return null;
+  }
+  try {
+    const decoded = base64UrlDecode(value);
+    return base64UrlEncode(decoded) === value ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
 async function importHmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',
@@ -202,12 +223,17 @@ export class SigningKeyring {
       throw new SessionTokenError('unknown-key', 'session token was signed by an unknown key');
     }
 
+    const signatureBytes = decodeCanonicalBase64Url(signature);
+    if (signatureBytes === null) {
+      throw new SessionTokenError('bad-signature', 'session token signature is not canonical');
+    }
+
     let valid: boolean;
     try {
       valid = await crypto.subtle.verify(
         'HMAC',
         entry.key,
-        base64UrlDecode(signature),
+        signatureBytes,
         encoder.encode(`${version}.${keyId}.${payload}`),
       );
     } catch {
@@ -217,9 +243,14 @@ export class SigningKeyring {
       throw new SessionTokenError('bad-signature', 'session token signature is invalid');
     }
 
+    const payloadBytes = decodeCanonicalBase64Url(payload);
+    if (payloadBytes === null) {
+      throw new SessionTokenError('malformed', 'session token payload is not canonical base64url');
+    }
+
     let claims: unknown;
     try {
-      claims = JSON.parse(decoder.decode(base64UrlDecode(payload)));
+      claims = JSON.parse(decoder.decode(payloadBytes));
     } catch {
       throw new SessionTokenError('malformed', 'session token payload is not valid JSON');
     }

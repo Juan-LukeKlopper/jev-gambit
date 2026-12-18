@@ -197,6 +197,43 @@ describe('signing and verifying', () => {
     await expect(captureReason(keyring.verify(forged))).resolves.toBe('bad-signature');
   });
 
+  it('refuses a token whose signature differs only in base64url padding bits', async () => {
+    const keyring = await SigningKeyring.fromEnv(envWith());
+    const token = await keyring.sign(claims());
+    const parts = token.split('.');
+    const signature = parts[3] ?? '';
+    const last = signature.slice(-1);
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const index = alphabet.indexOf(last);
+    expect(index).toBeGreaterThanOrEqual(0);
+    // Flip the lowest (unused) bit of the final character: the decoded bytes
+    // are identical, but the token text is not the canonical encoding.
+    const alternative = alphabet.charAt((index ^ 1) & 63);
+    const forged = `${parts[0]}.${parts[1]}.${parts[2]}.${signature.slice(0, -1)}${alternative}`;
+
+    await expect(captureReason(keyring.verify(forged))).resolves.toBe('bad-signature');
+  });
+
+  it('refuses a correctly signed token whose payload is non-canonical base64url', async () => {
+    const keyring = await SigningKeyring.fromEnv(envWith());
+    let text = JSON.stringify(claims());
+    // Trailing JSON whitespace is valid; ensure the byte length leaves unused
+    // base64url padding bits in the final character.
+    while (new TextEncoder().encode(text).byteLength % 3 === 0) {
+      text += ' ';
+    }
+    const payload = base64Url(text);
+    const last = payload.slice(-1);
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const index = alphabet.indexOf(last);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const alternative = alphabet.charAt((index ^ 1) & 63);
+    const nonCanonical = `${payload.slice(0, -1)}${alternative}`;
+    const forged = await signPayload(nonCanonical);
+
+    await expect(captureReason(keyring.verify(forged))).resolves.toBe('malformed');
+  });
+
   it('refuses a token that is not made of four parts', async () => {
     const keyring = await SigningKeyring.fromEnv(envWith());
 

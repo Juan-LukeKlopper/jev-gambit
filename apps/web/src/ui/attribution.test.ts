@@ -208,6 +208,14 @@ describe('describeOpponent', () => {
     expect(sentence).toContain("Jev's style: Aggressive — hunts checks, captures and attacks.");
   });
 
+  it('does not call another provider’s style Jev’s style', () => {
+    const clef = attributionFor(PROVIDERS, 'clef');
+    const sentence = describeOpponent(clef, 'byok', 'defensive');
+
+    expect(sentence).toContain('Style: Defensive — protects the king and material.');
+    expect(sentence).not.toContain("Jev's style");
+  });
+
   it('never gives the mock a style it does not follow', () => {
     const sentence = describeOpponent(MOCK, 'sponsored', 'aggressive');
 

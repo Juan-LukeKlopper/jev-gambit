@@ -435,4 +435,25 @@ describe('the resignation confirmation', () => {
 
     expect(dom.document.activeElement).toBe(fake['resign-confirm-button']);
   });
+
+  it('cancels on Escape', () => {
+    const panels = new Panels(elements, callbacks);
+    panels.setResignConfirmVisible(true);
+
+    fake['resign-confirm'].dispatchEvent(
+      new FakeEvent({ type: 'keydown', target: fake['resign-confirm'], key: 'Escape' }),
+    );
+
+    expect(callbacks.onCancelResign).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives focus back to the resign button when it closes', () => {
+    const panels = new Panels(elements, callbacks);
+    panels.setResignConfirmVisible(true);
+
+    panels.setResignConfirmVisible(false);
+
+    expect(fake['resign-confirm'].hidden).toBe(true);
+    expect(dom.document.activeElement).toBe(fake['resign-button']);
+  });
 });

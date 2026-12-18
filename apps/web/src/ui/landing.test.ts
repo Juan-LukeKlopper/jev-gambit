@@ -490,6 +490,35 @@ describe('the bring-your-own-key form', () => {
 
     expect(callbacks.onSubmitKey).not.toHaveBeenCalled();
     expect(fake['landing-byok-status'].textContent).toContain('at least');
+    expect(fake['landing-api-key'].getAttribute('aria-invalid')).toBe('true');
+    expect(dom.document.activeElement).toBe(fake['landing-api-key']);
+  });
+
+  it('clears the invalid marker once a valid key is accepted', () => {
+    const screen = new LandingScreen(elements, callbacks);
+    screen.render(model({ selectedOptionId: 'byok:jev' }));
+    fake['landing-api-key'].value = 'short';
+    fake['landing-byok'].dispatchEvent(
+      new FakeEvent({ type: 'submit', target: fake['landing-byok'] }),
+    );
+
+    fake['landing-api-key'].value = 'sk-visitor-key';
+    fake['landing-byok'].dispatchEvent(
+      new FakeEvent({ type: 'submit', target: fake['landing-byok'] }),
+    );
+
+    expect(fake['landing-api-key'].getAttribute('aria-invalid')).toBeNull();
+    expect(callbacks.onSubmitKey).toHaveBeenCalledWith('sk-visitor-key', '');
+  });
+
+  it('marks the option list busy while the deployment is being asked', () => {
+    const screen = new LandingScreen(elements, callbacks);
+
+    screen.render(model({ loading: true }));
+    expect(fake['landing-options'].getAttribute('aria-busy')).toBe('true');
+
+    screen.render(model({ loading: false }));
+    expect(fake['landing-options'].getAttribute('aria-busy')).toBe('false');
   });
 
   it('refuses a key when no option is chosen', () => {

@@ -22,11 +22,13 @@ type Listener = (event: FakeEvent) => void;
 class FakeEvent {
   readonly type: string;
   readonly key: string;
+  readonly shiftKey: boolean;
   defaultPrevented = false;
 
-  constructor(type: string, init: { readonly key?: string } = {}) {
+  constructor(type: string, init: { readonly key?: string; readonly shiftKey?: boolean } = {}) {
     this.type = type;
     this.key = init.key ?? '';
+    this.shiftKey = init.shiftKey ?? false;
   }
 
   preventDefault(): void {
@@ -578,6 +580,45 @@ describe('WinScreen behaviour', () => {
     expect(escape.defaultPrevented).toBe(true);
     expect(screen.visible).toBe(false);
     expect(calls.review).toBe(1);
+  });
+
+  it('marks the page behind the dialog inert while it is open', () => {
+    const { doc, screen } = setup({ reducedMotion: true });
+    const app = doc.createElement('div');
+    app.id = 'app';
+    doc.body.append(app);
+
+    screen.show(sampleContent());
+    expect(app.hasAttribute('inert')).toBe(true);
+    expect(rootOf(screen).hasAttribute('inert')).toBe(false);
+
+    screen.hide();
+    expect(app.hasAttribute('inert')).toBe(false);
+  });
+
+  it('keeps Tab and Shift+Tab focus cycling inside the dialog', () => {
+    const { doc, screen } = setup({ reducedMotion: true });
+    const root = rootOf(screen);
+    const again = byAction(root, 'again');
+    const review = byAction(root, 'review');
+
+    screen.show(sampleContent());
+    expect(doc.activeElement).toBe(again);
+
+    const forward = new FakeEvent('keydown', { key: 'Tab' });
+    root.dispatchEvent(forward);
+    expect(forward.defaultPrevented).toBe(false);
+    review.focus();
+
+    const wrapForward = new FakeEvent('keydown', { key: 'Tab' });
+    root.dispatchEvent(wrapForward);
+    expect(wrapForward.defaultPrevented).toBe(true);
+    expect(doc.activeElement).toBe(again);
+
+    const wrapBack = new FakeEvent('keydown', { key: 'Tab', shiftKey: true });
+    root.dispatchEvent(wrapBack);
+    expect(wrapBack.defaultPrevented).toBe(true);
+    expect(doc.activeElement).toBe(review);
   });
 
   it('hides without throwing when never shown, and can be destroyed', () => {

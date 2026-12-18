@@ -479,7 +479,7 @@ report.
   (Workers runtime) figures are not additive.
 - Hardware/environment: 13th Gen Intel Core i5-13400F, 16 logical cores at
   4100 MHz, 125.62 GiB RAM; Node 22.23.1 (V8 12.4.254.21-node.56, x64);
-  Linux 7.2.8-200.fc44.x86_64; host cosmicstation; load average at start
+  Linux 7.2.8-200.fc44.x86_64; host local-workstation; load average at start
   4.08 / 4.91 / 6.43; commit `ed1473d` on `main`, working tree dirty (14
   files changed); corpus digest `59b-7ad00f0e`; source fingerprint
   `9e1ed0d0e5b40342685b656104cdbe1aa19e089f` (108 files).

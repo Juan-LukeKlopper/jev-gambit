@@ -141,27 +141,55 @@ function boot(): void {
   });
 
   let gameVisible = false;
+  let landingVisible = true;
   let scrollOnNextGame = false;
   let previousPhase: string | null = null;
 
+  // Focus moves with the view: entering a game puts keyboard focus on the
+  // board grid (the accessible play surface), and returning to the landing
+  // screen announces its heading instead of leaving focus on an element
+  // that is now hidden.
+  const focusBoard = (): void => {
+    const grid = document.querySelector<HTMLElement>('.board-a11y__grid');
+    if (grid !== null) {
+      grid.focus({ preventScroll: true });
+    }
+  };
+
+  const focusLanding = (): void => {
+    const title = document.getElementById('landing-title');
+    if (title !== null) {
+      title.focus({ preventScroll: true });
+    }
+  };
+
   const showLanding = (): void => {
+    const cameFromGame = gameVisible || !landingVisible;
     landing.hidden = false;
     game.hidden = true;
     gameVisible = false;
+    landingVisible = true;
+    if (cameFromGame) {
+      window.scrollTo(0, 0);
+      focusLanding();
+    }
   };
 
   const showGame = (): void => {
     const firstShow = !gameVisible;
+    const newlyStarted = scrollOnNextGame;
+    scrollOnNextGame = false;
     landing.hidden = true;
     game.hidden = false;
     gameVisible = true;
+    landingVisible = false;
     // The board was measured while it was hidden and had no size at all.
     app.refreshViewport();
     // On a phone the Play button sits below the landing content; without
     // this the board can open off-screen above the retained scroll position.
-    if (firstShow || scrollOnNextGame) {
-      scrollOnNextGame = false;
+    if (firstShow || newlyStarted) {
       window.scrollTo(0, 0);
+      focusBoard();
     }
   };
 

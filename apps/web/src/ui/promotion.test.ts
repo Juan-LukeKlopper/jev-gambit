@@ -140,6 +140,35 @@ describe('the dialog', () => {
     expect(dialog.isOpen).toBe(true);
   });
 
+  it('keeps Tab focus inside the promotion choices', () => {
+    const dialog = new PromotionDialog(root as unknown as HTMLElement, handlers);
+    dialog.open('white');
+    const buttons = root.querySelectorAll('button');
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (first === undefined || last === undefined) {
+      throw new Error('no promotion buttons');
+    }
+
+    // From the last choice, Tab wraps to the first.
+    last.focus();
+    const forward = new FakeEvent({ type: 'keydown', target: last, key: 'Tab' });
+    last.dispatchEvent(forward);
+    expect(forward.defaultPrevented).toBe(true);
+    expect(dom.document.activeElement).toBe(first);
+
+    // From the first choice, Shift+Tab wraps to the last.
+    const backward = new FakeEvent({
+      type: 'keydown',
+      target: first,
+      key: 'Tab',
+      shiftKey: true,
+    });
+    first.dispatchEvent(backward);
+    expect(backward.defaultPrevented).toBe(true);
+    expect(dom.document.activeElement).toBe(last);
+  });
+
   it('empties its options when it closes', () => {
     const dialog = new PromotionDialog(root as unknown as HTMLElement, handlers);
     dialog.open('white');

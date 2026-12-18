@@ -109,7 +109,7 @@ class ChessGameImpl implements ChessGame {
   private legalMoveList(): readonly LegalMove[] {
     const hash = this.chess.hash();
     const cached = this.cache;
-    if (cached !== null && cached.hash === hash) {
+    if (cached?.hash === hash) {
       return cached.moves;
     }
     const moves = this.chess

@@ -19,19 +19,21 @@ experiment.
 
 ## Status
 
-|                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase**          | **Phase 2 complete (accepted)** — engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                                                |
-| **Tests**          | **1,457 deterministic tests**: 1,252 unit (79 files), 44 integration (10 files), 64 security (17 files), 97 oracle (1 file). The coverage gate runs 1,360 tests (unit + integration + security, 106 files) at 93.86% statements / 94.09% lines, thresholds met. Playwright: **89 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                                              |
-| **End-to-end**     | Matrix configured for all six projects. Chromium project after the 2026-12-18 experience upgrade: **88 passed, 0 failed, 1 skipped** (the skip is the intentional fivefold-repetition deterministic-mock limitation); Firefox accessibility spec passed previously. The historic full-matrix log was 20 failed / 4 skipped / 328 passed (1.9h); a full six-project rerun is still pending, and WebKit could not launch on this host (missing host library). See `.agent/reviews/PHASE-2-REVIEW-PACKET.md` §5. |
-| **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21) and **re-verified live 2026-12-18** through the local Worker, including BYOK and modes (`jev-1.14.0`; e.g. aggressive answered `e4` with `d5`, defensive with `Nf6`). Clef and OpenAI Decisions are **contract-fixture verified only**                                                                                                                                                                                                                 |
-| **Deployment**     | Cloudflare Workers, same-origin, Durable Objects. **No public deployment exists yet**; the release workflow is fixed and dry-run verified but has not been run on GitHub Actions. BYOK-only deployment requires only `STATE_SIGNING_KEY`.                                                                                                                                                                                                                                                                     |
+|                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase**          | **Phase 2 complete (accepted)** — engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Tests**          | **1,471 deterministic tests**: 1,265 unit (79 files), 44 integration (10 files), 65 security (17 files), 97 oracle (1 file). The coverage gate runs 1,374 tests (unit + integration + security, 106 files) at 93.8% statements / 94.03% lines, thresholds met. Playwright: **96 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                                                                                                                                                                                          |
+| **End-to-end**     | Matrix configured for all six projects. Chromium project after the 2026-12-18 quality sweep: **95 passed, 0 failed, 1 skipped** of 96 tests (the skip is the intentional fivefold-repetition deterministic-mock limitation); Firefox accessibility spec 11/11; accessibility + responsive specs across mobile, mobile-small and tablet projects 57/57. The historic full-matrix log was 20 failed / 4 skipped / 328 passed (1.9h); a full six-project rerun is still pending in CI, and WebKit could not launch on this host (missing host library). See `.agent/evidence/2026-12-18-quality-sweep.md` and `.agent/reviews/PHASE-2-REVIEW-PACKET.md` §5. |
+| **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21) and **re-verified live 2026-12-18** through the local Worker, including BYOK and modes (`jev-1.14.0`; e.g. aggressive answered `e4` with `d5`, defensive with `Nf6`). Clef and OpenAI Decisions are **contract-fixture verified only**.                                                                                                                                                                                                                                                                                                                                                           |
+| **Security**       | Dependency audit clean (`node scripts/dependency-audit.ts`; patched transitive overrides for cross-spawn/semver); strict CSP, HSTS, nosniff, frame and referrer protections on both static assets and API; BYOK release guard (`pnpm check:byok`) and `--byok-only` smoke gate; automated axe WCAG A/AA + best-practice audits in Playwright; see [`SECURITY.md`](SECURITY.md).                                                                                                                                                                                                                                                                          |
+| **Deployment**     | Cloudflare Workers, same-origin, Durable Objects. **No public deployment exists yet**; the release workflow is fixed and dry-run verified but has not been run on GitHub Actions. BYOK-only deployment requires only `STATE_SIGNING_KEY`; see the public BYOK-only launch checklist in [`docs/deployment/`](docs/deployment/).                                                                                                                                                                                                                                                                                                                           |
 
 _Deterministic counts above were re-verified on 2026-12-18 after the
 experience upgrade (Jev styles, optimistic human moves, capture animation,
-win screen, UI refresh); the full six-project E2E matrix is still pending and
-its status is recorded honestly in the review packet and
-`.agent/evidence/2026-12-18-experience-upgrade.md`._
+win screen, UI refresh), landing simplification and the accessibility/
+security quality sweep; the full six-project E2E matrix is still pending in
+CI and its status is recorded honestly in `.agent/STATE.md` and
+`.agent/evidence/2026-12-18-quality-sweep.md`._
 
 ### What you can do
 
@@ -73,6 +75,8 @@ its status is recorded honestly in the review packet and
 ---
 
 ## Quick start
+
+Requires Node 22.18 or newer and pnpm 12.14 (`corepack enable`).
 
 ```bash
 pnpm install --frozen-lockfile
@@ -119,6 +123,8 @@ pnpm test:e2e         # Playwright matrix, against the built app and real API
 pnpm bench            # reproducible benchmark baseline (mock provider, local)
 pnpm test:live        # real provider calls — needs credentials, and a budget
 pnpm test:perft       # the deep perft reference run (slow, on demand)
+pnpm audit            # dependency advisory policy
+pnpm check:byok       # BYOK-only release configuration guard
 pnpm check            # format, lint, typecheck, build, deterministic tests, e2e
 ```
 
@@ -198,9 +204,9 @@ offered, the turn fails closed — there is no fallback move, and the server
 never reports a decision the model did not make.
 
 **The browser cannot cheat either.** It does not submit a legal-move list, a
-position, a provider or an upstream URL. Every request is validated against a
-strict schema, and the server rebuilds the game from its own record. The
-session token travels in an `Authorization` header, never in a URL.
+position or an upstream URL. Every request is validated against a strict
+schema, and the server rebuilds the game from its own record. The session
+token travels in an `Authorization` header, never in a URL.
 
 **One move, one provider call.** Every request carries an idempotency key. The
 Durable Object is the single serialisation point, so two identical requests
@@ -221,7 +227,9 @@ budget.
 |                                                        |                                                                                               |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | [`PLAN.md`](PLAN.md)                                   | The original weekend build plan this grew from                                                |
-| [`docs/deployment/`](docs/deployment/)                 | Deployment, rollback, and every environment variable (including BYOK-only deployment)         |
+| [`docs/deployment/`](docs/deployment/)                 | Deployment, rollback, every environment variable and the public BYOK-only launch checklist    |
+| [`SECURITY.md`](SECURITY.md)                           | How to report a vulnerability privately, scope, and the BYOK key-handling promises            |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md)                   | Setup, checks, core invariants and pull-request expectations                                  |
 | [`.agent/DECISIONS.md`](.agent/DECISIONS.md)           | The architecture decision log (ADR-001…015), with reasons                                     |
 | [`.agent/reviews/`](.agent/reviews/)                   | The Phase 2 review packet and independent review, plus the Phase 1 packet and security review |
 | [`.agent/STATE.md`](.agent/STATE.md)                   | The current work ledger and the 2026-12-17 post-acceptance remediations/open items            |
@@ -231,4 +239,4 @@ budget.
 
 ## Licence
 
-MIT.
+MIT — see [`LICENSE`](LICENSE).

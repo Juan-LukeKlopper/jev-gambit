@@ -268,8 +268,10 @@ export class WinScreen {
   readonly #reason: HTMLElement;
   readonly #attribution: HTMLElement;
   readonly #primary: HTMLButtonElement;
+  readonly #review: HTMLButtonElement;
   readonly #particles: WinParticles;
   #returnFocus: HTMLElement | null = null;
+  #inertSiblings: Element[] = [];
   #visible = false;
   #resizeListening = false;
 
@@ -343,6 +345,7 @@ export class WinScreen {
     this.#reason = reason;
     this.#attribution = attribution;
     this.#primary = primary;
+    this.#review = review;
 
     const context = canvas.getContext('2d');
     this.#particles = new WinParticles({
@@ -364,13 +367,62 @@ export class WinScreen {
       this.#callbacks.onReview?.();
     });
     root.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.hide();
+        this.#callbacks.onReview?.();
         return;
       }
-      event.preventDefault();
-      this.hide();
-      this.#callbacks.onReview?.();
+      if (event.key === 'Tab') {
+        this.#trapTab(event);
+      }
     });
+  }
+
+  /**
+   * Keep keyboard focus inside the modal while it is open.
+   *
+   * The dialog is the only interactive surface on screen; the rest of the
+   * page is marked `inert` while it is shown. Cycling between the two
+   * actions here means a keyboard or assistive-technology user cannot fall
+   * out of the dialog into the game behind it.
+   */
+  #trapTab(event: KeyboardEvent): void {
+    const active = this.#document.activeElement;
+    const inside = active === this.#primary || active === this.#review;
+    const target = event.shiftKey ? this.#primary : this.#review;
+    if (!inside) {
+      event.preventDefault();
+      (event.shiftKey ? this.#review : this.#primary).focus();
+      return;
+    }
+    if (event.shiftKey && active === this.#primary) {
+      event.preventDefault();
+      this.#review.focus();
+      return;
+    }
+    if (!event.shiftKey && active === target) {
+      event.preventDefault();
+      this.#primary.focus();
+    }
+  }
+
+  /** Make the rest of the page inert while the modal is open. */
+  #setBackgroundInert(inert: boolean): void {
+    if (inert) {
+      const siblings = Array.from(this.#document.body.children).filter(
+        (element) => element !== this.#root,
+      );
+      for (const sibling of siblings) {
+        sibling.setAttribute('inert', '');
+      }
+      this.#inertSiblings = siblings;
+      return;
+    }
+    for (const sibling of this.#inertSiblings) {
+      sibling.removeAttribute('inert');
+    }
+    this.#inertSiblings = [];
   }
 
   /** The root dialog element. */
@@ -416,6 +468,7 @@ export class WinScreen {
     }
 
     this.#root.hidden = false;
+    this.#setBackgroundInert(true);
     this.#listenForResize(true);
     const dimensions = this.#resizeCanvas();
     if (this.#prefersReducedMotion()) {
@@ -438,6 +491,7 @@ export class WinScreen {
     }
     this.#visible = false;
     this.#root.hidden = true;
+    this.#setBackgroundInert(false);
     this.#listenForResize(false);
     this.#particles.stop();
 

@@ -7,7 +7,7 @@
   "license": "MIT",
   "packageManager": "pnpm@12.14.0",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "format": "prettier --write .",
@@ -30,7 +30,8 @@
     "dev:worker": "pnpm --filter @jevs-gambit/worker dev",
     "build:web": "pnpm --filter @jevs-gambit/web build",
     "preview": "pnpm --filter @jevs-gambit/worker preview",
-    "audit": "pnpm audit --audit-level=high",
+    "audit": "node scripts/dependency-audit.ts",
+    "check:byok": "node scripts/check-byok-release.ts",
     "clean": "rm -rf node_modules **/node_modules **/dist **/.wrangler coverage test-results playwright-report",
     "test:perft": "vitest run --config vitest.perft.config.ts",
     "bench": "node --experimental-strip-types scripts/bench/run.mts",
@@ -41,12 +42,13 @@
     "@playwright/test": "1.64.1",
     "@types/node": "22.19.4",
     "@vitest/coverage-v8": "4.1.12",
-    "eslint": "10.13.0",
+    "eslint": "10.17.0",
     "globals": "16.5.0",
     "prettier": "3.9.10",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.72.0",
+    "typescript-eslint": "8.76.0",
     "vitest": "4.1.12",
-    "@cloudflare/vitest-plugin": "1.4.6"
+    "@axe-core/playwright": "4.14.1",
+    "@cloudflare/vitest-plugin": "1.12.1"
   }
 }

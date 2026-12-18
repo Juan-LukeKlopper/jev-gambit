@@ -131,6 +131,25 @@ describe('branch-limit', () => {
   });
 });
 
+describe('forbidden', () => {
+  it('tells a BYOK player to check their key', async () => {
+    const error = await failureFor('forbidden', 'This request was refused.', 403);
+    const shown = describeApiError(error);
+
+    expect(shown).toContain('check that it is correct');
+    expect(shown).toContain('free demo');
+    expect(shown).toContain('This request was refused.');
+  });
+
+  it('keeps an origin refusal in the server’s own words', async () => {
+    const error = await failureFor('forbidden', 'This request origin is not allowed.', 403);
+    const shown = describeApiError(error);
+
+    expect(shown).toContain('This request origin is not allowed.');
+    expect(shown).not.toContain('brought your own key');
+  });
+});
+
 describe('the three refusals', () => {
   it('map to three different messages', async () => {
     const ambiguous = describeApiError(

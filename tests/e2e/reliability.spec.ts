@@ -348,9 +348,14 @@ test.describe('a token', () => {
     const gameId = session.gameId();
     const token = session.tokenFor('main') ?? '';
 
-    // A token whose signature no longer verifies: the last character is
-    // changed, so the token is well formed and worthless.
-    const tampered = `${token.slice(0, -1)}${token.endsWith('a') ? 'b' : 'a'}`;
+    // A token whose signature no longer verifies: a character in the middle
+    // is changed, so the token is well formed and worthless. (The last
+    // base64url character has unused padding bits, which the server also
+    // rejects as non-canonical; flipping a middle character exercises the
+    // signature check itself.)
+    const at = Math.floor(token.length / 2);
+    const replacement = token.charAt(at) === 'A' ? 'B' : 'A';
+    const tampered = `${token.slice(0, at)}${replacement}${token.slice(at + 1)}`;
 
     const refused = await pageFetch<{ error?: { code?: string } }>(
       page,

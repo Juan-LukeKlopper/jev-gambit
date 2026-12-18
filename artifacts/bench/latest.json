@@ -6,7 +6,7 @@
   "environment": {
     "capturedAt": "2026-10-24T00:36:30.397Z",
     "runId": "2026-10-24T00-28-36-113Z",
-    "hostname": "cosmicstation",
+    "hostname": "local-workstation",
     "os": {
       "platform": "linux",
       "release": "7.2.8-200.fc44.x86_64",

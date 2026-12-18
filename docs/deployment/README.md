@@ -26,6 +26,7 @@ There is no second service, no origin to configure, and no CORS.
 - [The release workflow](#the-release-workflow)
 - [GitHub environments: what to configure, and where](#github-environments-what-to-configure-and-where)
 - [Local versus production](#local-versus-production)
+- [Public BYOK-only launch checklist](#public-byok-only-launch-checklist)
 - [Rollback](#rollback)
 - [Troubleshooting](#troubleshooting)
 
@@ -33,7 +34,7 @@ There is no second service, no origin to configure, and no CORS.
 
 | Tool                   | Version                                           | Why                                                                                 |
 | ---------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Node                   | 22.12 or newer (`engines.node` in `package.json`) | The build and the test suites                                                       |
+| Node                   | 22.18 or newer (`engines.node` in `package.json`) | The build, tooling and test suites (native TypeScript execution)                    |
 | pnpm                   | 12.14.0 (read from the `packageManager` field)    | The workspace package manager                                                       |
 | Cloudflare account     | Any plan                                          | Workers, Durable Objects, and static assets. The free plan is enough for this game. |
 | A Cloudflare API token | —                                                 | Only for CI. It needs `Account → Workers Scripts → Edit`.                           |
@@ -221,6 +222,17 @@ Check the deployment before you trust it:
 bash scripts/smoke-test.sh https://<worker-name>.<subdomain>.workers.dev
 ```
 
+### Security headers
+
+The built static assets ship `apps/web/public/_headers` (copied to
+`apps/web/dist/_headers`), which Cloudflare's static-asset layer applies to
+the page and its assets. The Worker applies the same set — CSP, HSTS,
+`X-Content-Type-Options`, frame and referrer protections, COOP/CORP and
+Permissions-Policy — to every `/api/…` response. Cloudflare does not apply
+`_headers` rules to responses built by Worker code, so keep both lists in
+sync; `tests/e2e/security.spec.ts` asserts the page, assets and API carry the
+headers and that the CSP values match.
+
 ### With the release workflow
 
 Pushing a `v*` tag runs [`.github/workflows/release.yml`](../../.github/workflows/release.yml),
@@ -310,6 +322,113 @@ answers.
 The end-to-end suite runs against the single-origin column, because that is
 the shape that ships.
 
+## Public BYOK-only launch checklist
+
+The public site is intended to be **BYOK-only**: it serves the deterministic
+mock demo and the "Use my own … key" options, and holds no provider
+credential of its own. Follow this checklist before exposing it on a public
+domain.
+
+### 1. Prepare the domain on Cloudflare
+
+A Worker **Custom Domain** (for example `jev-gambit.example.com`) must belong
+to a DNS zone hosted on Cloudflare. If the domain's DNS is still at another
+registrar, add the zone to Cloudflare and switch the registrar's nameservers
+first — and migrate any existing `A`/`AAAA`/`CNAME`/`MX`/`TXT` records so the
+rest of the domain keeps working. Moving the whole zone affects every
+subdomain; if that is not acceptable, use the `workers.dev` URL instead until
+a zone plan is clear.
+
+Once the zone is active:
+
+1. Open **Workers & Pages → jevs-gambit → Settings → Domains & Routes**.
+2. Choose **Add → Custom Domain**, enter the hostname, and let Cloudflare
+   create the DNS record and certificate.
+3. Choose the URL you will use as `PRODUCTION_BASE_URL` (the custom domain or
+   `https://<worker-name>.<subdomain>.workers.dev`).
+
+The Worker already serves both the static client and `/api/…` on that origin;
+nothing else needs routing.
+
+### 2. Configure the deployment secrets
+
+The BYOK-only deployment needs **only** `STATE_SIGNING_KEY` in the Worker:
+
+- Keep `TYPESAFE_API_KEY`, `OPENAI_API_KEY`, `JEV_API_KEY`,
+  `CLOUDFLARE_API_TOKEN` (as a Worker provider secret), `CLOUDFLARE_ACCOUNT_ID`
+  (as a Worker provider secret) and `TYPESAFE_MODEL`/`OPENAI_MODEL` **unset**.
+  The deployment must advertise no configured billable provider.
+- Keep `SPONSORED_INFERENCE_ENABLED` unset or `false`. Never set it to `true`
+  on the public Worker.
+- Never copy a local `.env` to the Worker or into GitHub. The
+  `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` GitHub environment secrets
+  are deployment credentials read by `wrangler`; they are not passed to the
+  Worker as secrets.
+- Generate a fresh `STATE_SIGNING_KEY` for each environment (staging and
+  production must not reuse one) with:
+
+  ```sh
+  node -e "console.log(crypto.randomUUID() + crypto.randomUUID())"
+  ```
+
+- If the Worker previously had provider secrets, **delete them** as well.
+  `wrangler deploy --secrets-file` sets the secrets named in its file; it does
+  not remove any other secret already on the Worker. Use
+  `wrangler secret delete TYPESAFE_API_KEY` (and likewise for the other
+  provider names) until `/api/providers` reports every billable provider as
+  `configured: false`. The release smoke test refuses to pass otherwise.
+
+### 3. Configure GitHub environments
+
+Create `staging` and `production` under **Settings → Environments** with the
+values from [GitHub environments](#github-environments-what-to-configure-and-where):
+
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `STATE_SIGNING_KEY`
+  (separate values for staging and production).
+- Variables: `STAGING_BASE_URL`, `STAGING_WORKER_NAME`,
+  `PRODUCTION_BASE_URL`, `PRODUCTION_WORKER_NAME`.
+- Add at least one **required reviewer** to `production`.
+
+### 4. Release and verify
+
+Push a `v*` tag (or run the release workflow with the tag input). Each deploy
+job runs `scripts/smoke-test.sh` with `SMOKE_REQUIRE_BYOK_ONLY=1`, which
+fails the release unless:
+
+- `/api/providers` reports `demoMode: true` and every billable provider has
+  `configured: false`;
+- the mock provider is configured and non-billable, and Jev is offered as a
+  BYOK option;
+- an owner-paid `POST /api/game` for Jev is refused with
+  `provider-not-configured`;
+- a mock game can be created (proving `STATE_SIGNING_KEY` and the Durable
+  Object bindings work).
+
+Verify the live URL manually as well:
+
+```sh
+bash scripts/smoke-test.sh --byok-only https://jev-gambit.example.com
+curl -fsS https://jev-gambit.example.com/api/providers
+```
+
+On the landing screen you should see the free deterministic mock plus the
+BYOK options, and **not** an operator-paid real provider. In a browser test
+with a dummy key, confirm the key field clears on submit and does not appear
+in local/session storage, the URL, or the console. Do not use a real provider
+key for this check.
+
+### 5. Local development stays local
+
+The laptop/phone test instance may use an operator key in a git-ignored `.env`
+for convenience. That file is **never** deployed, copied into a GitHub secret
+or used by the release workflow. If you need to test BYOK-only locally, start
+the Worker with no provider env vars and set `SPONSORED_INFERENCE_ENABLED` off
+(or unset), then run the `--byok-only` smoke test against it.
+
+The repository's own guards for this contract are
+`node scripts/check-byok-release.ts` (CI and release build) and the
+`--byok-only` smoke gate.
+
 ## Rollback
 
 See [ROLLBACK.md](ROLLBACK.md). The short version: Cloudflare keeps the
@@ -318,11 +437,13 @@ previous version of the Worker, so a rollback is `wrangler rollback` — or the
 
 ## Troubleshooting
 
-| Symptom                                                                    | Likely cause                                                             | What to do                                                                                          |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `The directory specified by the "assets.directory" field … does not exist` | `pnpm build` was not run                                                 | Run `pnpm build` before deploying.                                                                  |
-| `wrangler deploy` asks for a login                                         | No credential on this machine                                            | `wrangler login`, or export `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.                     |
-| The deployment succeeds but the page is a 404                              | The Worker is not forwarding non-`/api` requests to the `ASSETS` binding | Check the Worker's fetch handler: everything that is not `/api/…` must be served from `env.ASSETS`. |
-| The API answers `404`                                                      | The API routes are not implemented yet, or the path is wrong             | `bash scripts/smoke-test.sh <url>` reports which path it probed.                                    |
-| `STATE_SIGNING_KEY` errors                                                 | The secret was never set, or is shorter than 32 characters               | `wrangler secret put STATE_SIGNING_KEY`.                                                            |
-| The game behaves as if the provider were absent                            | No provider credential is set, so the mock provider is answering         | That is the designed demo mode. Set `TYPESAFE_API_KEY` to use a real model.                         |
+| Symptom                                                                          | Likely cause                                                             | What to do                                                                                                          |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `The directory specified by the "assets.directory" field … does not exist`       | `pnpm build` was not run                                                 | Run `pnpm build` before deploying.                                                                                  |
+| `wrangler deploy` asks for a login                                               | No credential on this machine                                            | `wrangler login`, or export `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.                                     |
+| The deployment succeeds but the page is a 404                                    | The Worker is not forwarding non-`/api` requests to the `ASSETS` binding | Check the Worker's fetch handler: everything that is not `/api/…` must be served from `env.ASSETS`.                 |
+| The API answers `404`                                                            | The API routes are not implemented yet, or the path is wrong             | `bash scripts/smoke-test.sh <url>` reports which path it probed.                                                    |
+| `STATE_SIGNING_KEY` errors                                                       | The secret was never set, or is shorter than 32 characters               | `wrangler secret put STATE_SIGNING_KEY`.                                                                            |
+| The game behaves as if the provider were absent                                  | No provider credential is set, so the mock provider is answering         | That is the designed demo mode. Set `TYPESAFE_API_KEY` for a local sponsored test, or leave it unset for BYOK-only. |
+| The release failed with `not advertising the expected BYOK + mock configuration` | A provider credential or sponsored-inference flag reached the deployment | Remove provider secrets from the Worker and unset `SPONSORED_INFERENCE_ENABLED`; redeploy.                          |
+| The custom domain fails to attach                                                | The domain's DNS zone is not hosted on Cloudflare                        | Add the zone to Cloudflare and update nameservers, or use the `workers.dev` URL.                                    |

@@ -5,14 +5,14 @@
 
 ## Current state
 
-| Field                  | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Current phase**      | **Phase 2 — Engineering Stabilization, Complete Product Experience, Performance and Adversarial Verification** — **ACCEPTED**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Next phase**         | **Phase 3 — Model Arena, Security Hardening and Public Release** — **PLANNED** (no Phase 3 tasks started)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Git HEAD**           | `git rev-parse HEAD` — the 2026-12-18 experience-upgrade commit on top of `8e8f5eb` (post-acceptance remediation) and `6fae6fd`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Branch**             | `main`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Integration status** | Phase 1 ACCEPTED at `34f17a7`. Phase 2 ACCEPTED: commits `78c96c0` (2A), `b29e6f0` (2B), `ed1473d` (reviewer remediation), `4344c80` (2C), `8a6d869`/`7a93993` (packet/lint), `6fae6fd` (packet end SHA). Independent review (Agent J) APPROVED at tree `b29e6f0` with 2 MEDIUM + 3 LOW findings; P2R-001…004 remediated in `ed1473d`, P2R-005 accepted trade-off. Review packet finalized at `7a93993` / docs HEAD `6fae6fd`. See `.agent/reviews/PHASE-2-REVIEW-PACKET.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Known blockers**     | No deployment exists and `wrangler` is unauthenticated on this host; release workflow is fixed and dry-run verified but has not run on GitHub Actions. Live `pnpm test:live` was verified in Phase 1 (2026-10-21, six-call budget); one live BYOK decision through a local Worker with no operator key was verified 2026-12-18 (`jev-1.14.0`, e4→e5, 1.5 s), full live suite not rerun; Clef and OpenAI remain contract-fixture verified only. Full six-project Playwright matrix is **not rerun** (historic log: 20 failed / 4 skipped / 328 passed in 1.9h); chromium project is green after 2026-12-18 experience upgrade (88 passed / 0 failed / 1 skipped of 89 tests); WebKit could not launch on this host (missing `gstreamer1.0-libav`). Local phone test instance runs as user systemd `jev-gambit.service` behind Tailscale Serve `https://cosmicstation.taild936d8.ts.net:10000/` using the owner's key locally (never deployed). |
+| Field                  | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Current phase**      | **Phase 2 — Engineering Stabilization, Complete Product Experience, Performance and Adversarial Verification** — **ACCEPTED**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Next phase**         | **Phase 3 — Model Arena, Security Hardening and Public Release** — **PLANNED** (no Phase 3 tasks started)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Git HEAD**           | `git rev-parse HEAD` — 2026-12-18 quality-sweep commit on top of `7237dea` (experience upgrade `a87f914`, landing fix `225dfc0`, E2E state isolation `7237dea`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Branch**             | `main`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Integration status** | Phase 1 ACCEPTED at `34f17a7`. Phase 2 ACCEPTED: commits `78c96c0` (2A), `b29e6f0` (2B), `ed1473d` (reviewer remediation), `4344c80` (2C), `8a6d869`/`7a93993` (packet/lint), `6fae6fd` (packet end SHA). Independent review (Agent J) APPROVED at tree `b29e6f0` with 2 MEDIUM + 3 LOW findings; P2R-001…004 remediated in `ed1473d`, P2R-005 accepted trade-off. Review packet finalized at `7a93993` / docs HEAD `6fae6fd`. See `.agent/reviews/PHASE-2-REVIEW-PACKET.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Known blockers**     | No public deployment exists and `wrangler` is unauthenticated on this host; the release workflow is guarded by `scripts/check-byok-release.ts` and dry-run verified, but has not run on GitHub Actions. GitHub environments/remotes are not configured. Chromium E2E project is green after the 2026-12-18 quality sweep (**95 passed, 0 failed, 1 skipped** of 96 tests; skip intentional fivefold mock limitation), Firefox accessibility spec 11/11 and mobile/mobile-small/tablet accessibility + responsive 57/57; the full six-project Playwright matrix is still pending in CI, and WebKit could not launch on this host (missing `gstreamer1.0-libav`). Deterministic gates: unit 1,265, integration 44, security 65, oracle 97, coverage 1,374 tests at 93.8%/94.03%; dependency audit clean; BYOK release guard and `--byok-only` smoke gate pass. Live `pnpm test:live` full suite not rerun (Phase 1 five-test suite + one live BYOK decision verified 2026-12-18; Clef/OpenAI fixture-only). Local phone test instance runs as user systemd `jev-gambit.service` behind Tailscale Serve on the tailnet (`https://<tailnet-host>:10000/` → `127.0.0.1:8788`) using the owner's key in gitignored `.env` locally only (never deployed). |
 
 ## 2026-12-17 update — post-acceptance review and remediation
 
@@ -187,7 +187,7 @@ Full record: `.agent/evidence/2026-12-18-experience-upgrade.md`.
   limit); env parity + secret scan pass; `impeccable detect` [].
 - **Live Jev verified:** defensive `e4`→`Nf6`; aggressive `e4`→`d5`
   (`jev-1.14.0`). Phone Tailscale URL
-  `https://cosmicstation.taild936d8.ts.net:10000/` tested at 390×844 with live
+  `https://<tailnet-host>:10000/` tested at 390×844 with live
   Jev: aggressive mode, human `e4` → Jev `d5`, history `1.e4d5`, zero console
   errors.
 - **Local hosting:** user systemd `jev-gambit.service` (enabled/active; runs
@@ -202,6 +202,61 @@ Full record: `.agent/evidence/2026-12-18-experience-upgrade.md`.
   no Cloudflare public deployment (`wrangler` unauthenticated); compendium
   inventory JSON stale; local pre-style DO records have no migration (no
   deployment exists).
+
+## 2026-12-18 quality sweep — accessibility, security, open source, BYOK release prep
+
+Full record: `.agent/evidence/2026-12-18-quality-sweep.md`.
+
+- **Dependencies:** upgraded `@cloudflare/vitest-plugin` 1.12.1, `wrangler`
+  4.175.0, `vite` 7.3.8, `eslint` 10.17.0, `typescript-eslint` 8.76.0; added
+  pnpm overrides `cross-spawn` 7.1.2 and `semver` 7.8.6 (both patched same-major
+  releases); added `@axe-core/playwright` 4.14.1. `pnpm audit
+--audit-level=moderate` reports **0 vulnerabilities**; `pnpm audit` now runs
+  the policy script.
+- **Static security headers fixed:** added `apps/web/public/_headers` matching
+  `worker/src/security/headers.ts` so `/`, assets and API all carry CSP/HSTS/
+  nosniff/frame/referrer/COOP/CORP/Permissions-Policy. E2E asserts headers and
+  CSP equality; the app loads and plays under the CSP with zero console errors.
+- **Session tokens hardened:** `SigningKeyring.verify` rejects non-canonical
+  base64url encodings for signature and payload (a last-character padding-bit
+  change had been able to decode to the same signature bytes); unit + security
+  tests added; E2E reliability tamper test now flips a middle character.
+- **Accessibility/UX:** landing `<main>` landmark, visually hidden game `<h1>`,
+  favicon/meta, view-change focus (board grid on game entry; landing heading on
+  return), win dialog `inert` background + Tab trap + focus restore, promotion
+  Tab trap, resign `alertdialog` with Escape + focus restore, BYOK `aria-invalid`
+  focus/clear and `aria-describedby`, option `aria-busy`, live landing note,
+  attribution/error copy polish. Added axe WCAG A/AA + best-practice audits for
+  landing (incl. BYOK form), game + timeline, and end-of-game dialog: **0
+  violations** in Chromium and Firefox; accessibility spec 11 tests.
+- **BYOK release guard:** `scripts/check-byok-release.ts` (`pnpm check:byok`)
+  wired into CI and release build; asserts release workflow reads only
+  deployment secrets, never passes provider/sponsored config, writes only
+  `STATE_SIGNING_KEY` via `--secrets-file`, arms `--byok-only` smoke checks for
+  staging/production, and that wrangler config / `.env.example` / browser source
+  stay BYOK-only. Local `smoke-test.sh --byok-only` passes.
+- **Open-source/docs:** added `LICENSE` (MIT), `SECURITY.md`,
+  `CONTRIBUTING.md`; README links + Node 22.18 requirement + commands;
+  removed stale `artifacts/cov/coverage-summary.json` (ignored `artifacts/cov/`);
+  sanitized personal host/path references in tracked docs/artifacts; added the
+  **Public BYOK-only launch checklist** (Cloudflare zone/custom-domain
+  prerequisites, only `STATE_SIGNING_KEY`, stale-secret deletion, GitHub
+  environments, smoke verification, local `.env` never deployed) and security
+  header sync notes to `docs/deployment/README.md`; refreshed compendium counts
+  and regenerated `jev_gambit_compendium-inventory.json` from the tracked tree.
+- **Verified 2026-12-18:** format/lint/typecheck/build pass (web 1,614.91 kB /
+  440.00 kB gzip); unit **1,265** (79 files), integration **44** (10 files),
+  security **65** (17 files), oracle **97**; coverage **1,374 passed** (106
+  files) at **93.8% statements / 94.03% lines**; env parity, secret scan,
+  dependency audit, BYOK guard, env smoke pass; Chromium E2E **95 passed, 0
+  failed, 1 skipped** (96 tests; skip intentional fivefold mock limitation);
+  Firefox accessibility 11/11; mobile/mobile-small/tablet accessibility +
+  responsive 57/57; `wrangler deploy --dry-run` bundles cleanly; phone
+  Tailscale URL 200.
+- **Still open:** full six-project Playwright matrix in CI; WebKit host
+  `gstreamer1.0-libav`; public deployment (wrangler unauthenticated, no git
+  remote/GitHub environments, target DNS zone still on Spaceship — move zone to
+  Cloudflare or use `workers.dev`); optional bounded live suite.
 
 ## Phase state machine
 
@@ -257,7 +312,7 @@ pre-installed by the orchestrator; new dependencies are requested.
 | Command                                                     | Result                                                                                                |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `pnpm install`                                              | OK — 217 packages, workerd + esbuild build scripts allowed via `allowBuilds` in `pnpm-workspace.yaml` |
-| `pnpm --filter @jevs-gambit/worker exec wrangler --version` | `4.151.3`                                                                                             |
+| `pnpm --filter @jevs-gambit/worker exec wrangler --version` | `4.175.0` (upgraded 2026-12-18; Vitest plugin 1.12.1, Vite 7.3.8)                                     |
 | `wrangler dev --port 8788 --local` + `curl`                 | OK — `HTTP 200`, workerd runtime functional                                                           |
 
 Current gate results, E2E results, coverage and performance numbers are
@@ -309,19 +364,23 @@ re-validated against that set. The API would never have caught it.
 ## Immediate next actions
 
 1. **Rerun the full Playwright matrix** (`pnpm test:e2e` across all six
-   projects) and record the result in evidence; the chromium project is green
-   after the 2026-12-18 fixes, the historic six-project log is not green, and
-   WebKit needs its host library setup (or CI) before it can run here.
-2. **Deploy/operator steps:** authenticate `wrangler` (or configure GitHub
-   environments); set `STATE_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`,
+   projects) in CI and record the result in evidence; the Chromium project is
+   green after the 2026-12-18 quality sweep, Firefox accessibility spec is
+   11/11, the historic six-project log is not green, and WebKit needs its host
+   library setup (or CI) before it can run here.
+2. **Deploy/operator steps:** authenticate `wrangler` and put the target DNS
+   zone on Cloudflare if the operator's custom domain is wanted (migrate
+   existing DNS records, or use the `workers.dev` URL first); set `STATE_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`,
    `CLOUDFLARE_ACCOUNT_ID`, `STAGING_BASE_URL` / `PRODUCTION_BASE_URL` and
    worker names; add production required reviewers; add `Oracle` to required
-   status checks. Keep all provider credentials unset and
-   `SPONSORED_INFERENCE_ENABLED` off for the BYOK-only public site. Optionally
-   run `pnpm test:live` (up to six calls) to renew the full live suite.
-3. **Housekeeping:** regenerate `jev_gambit_compendium-inventory.json` from a
-   clean tree and commit the remediation; `pnpm dev` is currently verified and
-   running locally on `:5173`/`:8788` for user testing (not a deployment).
+   status checks. Keep all provider credentials unset/delete stale Worker
+   secrets and `SPONSORED_INFERENCE_ENABLED` off for the BYOK-only public
+   site; run `scripts/smoke-test.sh --byok-only` after deploy. Optionally run
+   `pnpm test:live` (up to six calls) to renew the full live suite.
+3. **Housekeeping:** the compendium inventory is regenerated from the tracked
+   tree (2026-12-18); local phone service `jev-gambit.service` remains active
+   on `:5173`/`:8788` with the owner key only for local testing (never a
+   deployment).
 4. **Phase 3** remains PLANNED: model-vs-model arena, draw-claim endpoint,
-   more adapters, public-release hardening. No features were added in the
-   Phase 2 remediation.
+   more adapters, public-release hardening. The 2026-12-18 quality sweep
+   covered open-source readiness and BYOK-only release preparation.

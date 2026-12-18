@@ -7,6 +7,9 @@
  * visible, and that the turn is announced.
  */
 
+import type { Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
 import { expect, test } from './support/fixtures.js';
 import {
   clickSquare,
@@ -123,5 +126,115 @@ test.describe('the status region', () => {
 
     await expect.poll(async () => liveRegionText(page)).toContain('White');
     await expect.poll(async () => liveRegionText(page)).toContain('move');
+  });
+});
+
+test.describe('automated accessibility audit (WCAG A/AA and best practice)', () => {
+  async function expectNoViolations(page: Page): Promise<void> {
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    const summary = results.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      targets: violation.nodes.map((node) => node.target.join(' ')),
+    }));
+    expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
+  }
+
+  test('the landing screen (including the BYOK form when offered)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#landing-options input[type="radio"]').first()).toBeVisible();
+
+    const byok = page.locator('#landing-options input[value="byok:jev"]');
+    if ((await byok.count()) === 1) {
+      await byok.check();
+      await expect(page.locator('#landing-byok')).toBeVisible();
+    }
+
+    await expectNoViolations(page);
+    await expect(page.locator('main#landing')).toBeVisible();
+  });
+
+  test('the game view', async ({ page }) => {
+    await startGame(page);
+    await expect(page.locator('#board-a11y [role="grid"]')).toBeFocused();
+    await expectNoViolations(page);
+
+    // After a move the timeline renders the model's considered alternatives
+    // and branch controls; audit those too.
+    await clickSquare(page, 'e2');
+    await clickSquare(page, 'e4');
+    await expect(page.locator('#history-list')).toContainText('a5');
+    await expect(page.locator('.jev-timeline')).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('the end-of-game dialog', async ({ page }) => {
+    // Audit the steady dialog state, not a frame of its entrance animation.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await startGame(page);
+
+    await page.locator('#resign-button').click();
+    await page.locator('#resign-confirm-button').click();
+    const dialog = page.locator('#win-screen');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#app')).toHaveAttribute('inert', '');
+
+    await expectNoViolations(page);
+  });
+});
+
+test.describe('focus moves with the view and stays inside dialogs', () => {
+  test('entering a game focuses the board; changing opponent returns focus to the heading', async ({
+    page,
+  }) => {
+    await startGame(page);
+    await expect(page.locator('#board-a11y [role="grid"]')).toBeFocused();
+
+    await page.locator('#change-opponent-button').click();
+    await expect(page.locator('#landing')).toBeVisible();
+    await expect(page.locator('#landing-title')).toBeFocused();
+  });
+
+  test('the resignation confirmation cancels with Escape and restores focus', async ({ page }) => {
+    await startGame(page);
+
+    await page.locator('#resign-button').click();
+    await expect(page.locator('#resign-confirm')).toBeVisible();
+    await expect(page.locator('#resign-confirm-button')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#resign-confirm')).toBeHidden();
+    await expect(page.locator('#resign-button')).toBeFocused();
+  });
+
+  test('the win dialog traps Tab, marks the page inert and returns focus on review', async ({
+    page,
+  }) => {
+    await startGame(page);
+
+    await page.locator('#resign-button').click();
+    await page.locator('#resign-confirm-button').click();
+    const dialog = page.locator('#win-screen');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#app')).toHaveAttribute('inert', '');
+
+    const again = page.locator('#win-screen [data-win-action="again"]');
+    const review = page.locator('#win-screen [data-win-action="review"]');
+    await expect(again).toBeFocused();
+
+    await page.keyboard.press('Tab');
+    await expect(review).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(again).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(review).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#app')).not.toHaveAttribute('inert', '');
+    await expect(page.locator('#board-a11y [role="grid"]')).toBeFocused();
   });
 });

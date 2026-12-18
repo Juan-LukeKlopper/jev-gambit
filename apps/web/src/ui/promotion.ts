@@ -52,8 +52,32 @@ export class PromotionDialog {
         event.preventDefault();
         this.close();
         this.#handlers.onCancel();
+        return;
+      }
+      if (event.key === 'Tab') {
+        this.#trapTab(event);
       }
     });
+  }
+
+  /** Keep keyboard focus on the four promotion choices. */
+  #trapTab(event: KeyboardEvent): void {
+    const buttons = Array.from(this.#options.querySelectorAll<HTMLButtonElement>('button'));
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (first === undefined || last === undefined) {
+      return;
+    }
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !buttons.includes(active as HTMLButtonElement))) {
+      event.preventDefault();
+      last.focus();
+      return;
+    }
+    if (!event.shiftKey && (active === last || !buttons.includes(active as HTMLButtonElement))) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   /** Whether the dialog is on screen. */

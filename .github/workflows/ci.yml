@@ -281,6 +281,14 @@ jobs:
       - name: Environment documentation parity
         run: node scripts/check-env-parity.ts
 
+      # ── 13b. BYOK-only release guard ──────────────────────────────────────
+      # The public Workers deployment is BYOK-only: no provider credential is
+      # deployed and sponsored inference stays off. This asserts that the
+      # release workflow, Wrangler config, `.env.example` and browser source
+      # still uphold those properties instead of trusting a comment.
+      - name: BYOK-only release guard
+        run: node scripts/check-byok-release.ts
+
       # ── 14. No billable suite in CI ───────────────────────────────────────
       # The live Jev suite makes REAL, BILLABLE provider calls. It must never
       # be wired into a CI gate: a pull request from a fork would spend the

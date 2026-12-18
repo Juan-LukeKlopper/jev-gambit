@@ -45,7 +45,7 @@ file of raw samples.
 | Git branch                | main                                                     |
 | Working tree              | **dirty** — 14 file(s) changed against the commit        |
 | Date (ISO 8601)           | 2026-10-24T00:36:30.397Z                                 |
-| Host                      | cosmicstation                                            |
+| Host                      | local-workstation                                        |
 | Load average at the start | 4.08, 4.91, 6.43                                         |
 | Source fingerprint        | `9e1ed0d0e5b40342685b656104cdbe1aa19e089f` (108 file(s)) |
 

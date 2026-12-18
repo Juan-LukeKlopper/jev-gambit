@@ -126,7 +126,9 @@ export function describeOpponent(
         ? 'The free demo is deterministic: it makes no network call and costs nothing.'
         : 'This deployment is paying for each decision.';
   const kind = isMock ? 'a deterministic mock model, not a real one' : 'a real decision model';
-  // The mock does not follow Jev's style, so it never claims one.
-  const styleLine = !isMock && style !== undefined ? `Jev's style: ${describeStyle(style)} ` : '';
+  // The mock and every real provider follow the chosen style; the label
+  // names Jev only when Jev is the opponent.
+  const styleLead = attribution.providerId === 'jev' ? "Jev's style" : 'Style';
+  const styleLine = !isMock && style !== undefined ? `${styleLead}: ${describeStyle(style)} ` : '';
   return `Opponent: ${attribution.label} — ${kind}. ${styleLine}${payer}`;
 }

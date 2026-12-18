@@ -68,6 +68,20 @@ describe('a forged session token', () => {
     expectErrorBody(move, 'unauthorized', 401);
   });
 
+  it('is refused when the signature differs only in base64url padding bits', async () => {
+    const created = await createGame({ provider: 'mock' });
+    const session = sessionOf(created);
+    const { signature } = parseToken(created.sessionToken);
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const index = alphabet.indexOf(signature.slice(-1));
+    const alternative = alphabet.charAt((index ^ 1) & 63);
+    const nonCanonical = `${created.sessionToken.slice(0, -1)}${alternative}`;
+    expect(nonCanonical).not.toBe(created.sessionToken);
+
+    const state = await readGameState({ ...session, sessionToken: nonCanonical });
+    expectErrorBody(state, 'unauthorized', 401);
+  });
+
   it('is refused when the claims have been altered', async () => {
     const created = await createGame({ provider: 'mock' });
     const session = sessionOf(created);

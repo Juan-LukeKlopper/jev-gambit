@@ -181,6 +181,33 @@ test.describe("a visitor's own key", () => {
 });
 
 test.describe('the deployment', () => {
+  test('serves the security headers on the page and on API responses', async ({ page }) => {
+    const root = await page.request.get('/');
+    expect(root.status()).toBe(200);
+    const rootHeaders = root.headers();
+    expect(rootHeaders['content-security-policy']).toContain("default-src 'none'");
+    expect(rootHeaders['content-security-policy']).toContain("script-src 'self'");
+    expect(rootHeaders['x-content-type-options']).toBe('nosniff');
+    expect(rootHeaders['x-frame-options']).toBe('DENY');
+    expect(rootHeaders['referrer-policy']).toBe('no-referrer');
+
+    // A fingerprinted asset is served by the static-assets layer too.
+    const assetPath = await root.text().then((html) => {
+      const match = /(?:src|href)="(\/assets\/[^"]+)"/.exec(html);
+      return match?.[1] ?? null;
+    });
+    expect(assetPath, 'the page did not reference a built asset').not.toBeNull();
+    const asset = await page.request.get(assetPath ?? '/favicon.svg');
+    expect(asset.headers()['content-security-policy']).toContain("default-src 'none'");
+    expect(asset.headers()['x-content-type-options']).toBe('nosniff');
+    expect(asset.headers()['x-frame-options']).toBe('DENY');
+
+    const api = await page.request.get('/api/providers');
+    expect(api.headers()['content-security-policy']).toContain("default-src 'none'");
+    expect(api.headers()['x-content-type-options']).toBe('nosniff');
+    expect(rootHeaders['content-security-policy']).toBe(api.headers()['content-security-policy']);
+  });
+
   test('refuses a request from another origin', async ({ page }) => {
     await page.goto('/');
 

@@ -108,6 +108,8 @@ const CODE_GUIDANCE: Readonly<Partial<Record<ErrorCode, string>>> = {
     'The provider is unavailable right now. Try again in a moment, or play the free demo.',
   'rate-limited':
     'This deployment has used up its allowance for model calls, or it is busy at the moment. Try again later.',
+  forbidden:
+    'The request was refused. If you brought your own key, check that it is correct and still active; otherwise try again or play the free demo.',
   unauthorized:
     'Your session is no longer valid: the token has expired, or the game was closed. Start a new game to carry on.',
 };
@@ -134,6 +136,11 @@ const RETRYABLE_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
 function describeErrorCode(code: ErrorCode, serverMessage: string): string {
   const guidance = CODE_GUIDANCE[code];
   if (guidance === undefined) {
+    return serverMessage;
+  }
+  // A refused origin is a transport-level refusal, not a model-key problem;
+  // the server's own sentence is the whole story.
+  if (code === 'forbidden' && /origin/i.test(serverMessage)) {
     return serverMessage;
   }
   return `${guidance} (${serverMessage})`;

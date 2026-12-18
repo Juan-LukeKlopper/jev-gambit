@@ -26,6 +26,7 @@ export interface FakeEventInit {
   readonly target?: FakeElement | null;
   readonly relatedTarget?: FakeElement | null;
   readonly key?: string;
+  readonly shiftKey?: boolean;
   readonly bubbles?: boolean;
 }
 
@@ -36,6 +37,7 @@ export class FakeEvent {
   target: FakeElement | null;
   relatedTarget: FakeElement | null;
   key: string;
+  shiftKey: boolean;
   defaultPrevented = false;
   propagationStopped = false;
 
@@ -45,6 +47,7 @@ export class FakeEvent {
     this.target = init.target ?? null;
     this.relatedTarget = init.relatedTarget ?? null;
     this.key = init.key ?? '';
+    this.shiftKey = init.shiftKey ?? false;
   }
 
   preventDefault(): void {

@@ -158,6 +158,11 @@ describe('sponsored inference without a valid quota', () => {
 
     expect(attempt.value.text).not.toContain('not-a-real-key-at-all');
     expect(attempt.telemetry.providerCalls).toBe(0);
+    for (const line of attempt.telemetry.lines) {
+      expect(line, 'the credential was written to a server log line').not.toContain(
+        'not-a-real-key-at-all',
+      );
+    }
   });
 });
 

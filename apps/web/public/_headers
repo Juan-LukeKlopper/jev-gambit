@@ -1,0 +1,16 @@
+# Security headers for static asset responses.
+#
+# Cloudflare Workers Static Assets applies these rules to files served from
+# `apps/web/dist` (including `/` and `/assets/*`). The Worker applies the same
+# policy to `/api/*` responses in `worker/src/security/headers.ts`. Keep the
+# two lists in sync.
+
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains

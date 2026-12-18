@@ -18,6 +18,10 @@
  * `connect-src 'self'` is what stops the page from being used as a proxy to
  * an arbitrary upstream, and `form-action 'none'` stops it from posting
  * credentials anywhere.
+ *
+ * Keep this policy in sync with `apps/web/public/_headers`, which applies
+ * the same headers to static-asset responses (the page, scripts and styles).
+ * The E2E security spec asserts both surfaces carry matching headers.
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",

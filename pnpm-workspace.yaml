@@ -25,3 +25,12 @@ allowBuilds:
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20261021.1'
+
+# Force patched transitive releases that published parent packages still pin
+# to a vulnerable range. cross-spawn 7.0.6 is pulled in by ESLint; 7.1.2 is the
+# same major with the injection fixes. semver 7.8.5 is pulled in by
+# typescript-eslint and the coverage reporter; 7.8.6 fixes the range-parsing
+# ReDoS. Remove an override when its parent resolves the patched release.
+overrides:
+  cross-spawn: 7.1.2
+  semver: 7.8.6

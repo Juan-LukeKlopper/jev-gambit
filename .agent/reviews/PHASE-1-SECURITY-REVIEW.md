@@ -30,7 +30,7 @@ tests written for this review were removed afterwards (`git status` shows only a
 concurrent changes to `tests/integration/**`).
 
 ```
-cd /home/jl/jev_gambit
+cd ~/jev_gambit
 pnpm exec vitest run --project unit          # 29 files, 279 tests — PASS
 pnpm exec vitest run --project integration   #  7 files,  23 tests — PASS
 pnpm exec vitest run --project security      #  8 files,  39 tests — PASS
@@ -47,7 +47,7 @@ repository, because the Cloudflare Workers Vitest plugin is ESM-only and is exte
 the config is outside the project):
 
 ```bash
-cd /home/jl/jev_gambit
+cd ~/jev_gambit
 cp -R /tmp/opencode/jev-review-scratch .review-scratch
 pnpm exec vitest run --config .review-scratch/vitest.review-node.config.ts   # 10 tests
 pnpm exec vitest run --config .review-scratch/vitest.review-http.config.ts   #  8 tests
@@ -553,7 +553,7 @@ unchanged, and that the next move is not refused with `rate-limited`.
 **Reproduction procedure**
 
 ```
-$ cd /home/jl/jev_gambit
+$ cd ~/jev_gambit
 $ rg -n "GLOBAL_MAX_INFLIGHT_PROVIDER_CALLS" --glob '!node_modules' .
 worker/src/env.ts:35:  GLOBAL_MAX_INFLIGHT_PROVIDER_CALLS?: string;
 .env.example:43:GLOBAL_MAX_INFLIGHT_PROVIDER_CALLS="4"
@@ -805,7 +805,7 @@ asserts a non-zero exit code.
 **Reproduction procedure**
 
 ```
-$ cd /home/jl/jev_gambit && pnpm exec vitest run
+$ cd ~/jev_gambit && pnpm exec vitest run
 # runs unit, integration, security, live (real provider calls) and perft (~30 min)
 ```
 

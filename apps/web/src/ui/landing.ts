@@ -179,8 +179,7 @@ export class LandingScreen {
       this.#callbacks.onKeepSignedInChange(this.#elements.keepSignedIn.checked);
     });
     this.#elements.clearKey.addEventListener('click', () => {
-      this.#elements.apiKey.value = '';
-      this.#elements.accountId.value = '';
+      this.clearKeyField();
       this.#callbacks.onClearKey();
     });
     this.#elements.byok.addEventListener('submit', (event) => {
@@ -191,6 +190,7 @@ export class LandingScreen {
 
   /** Redraw the landing screen from the model. */
   render(model: LandingModel): void {
+    this.#elements.options.setAttribute('aria-busy', model.loading ? 'true' : 'false');
     this.#renderOptions(model);
     this.#renderUnavailable(model);
     this.#renderColor(model);
@@ -209,6 +209,8 @@ export class LandingScreen {
   clearKeyField(): void {
     this.#elements.apiKey.value = '';
     this.#elements.accountId.value = '';
+    this.#elements.apiKey.removeAttribute('aria-invalid');
+    this.#elements.accountId.removeAttribute('aria-invalid');
   }
 
   // ── Rendering ────────────────────────────────────────────────────────────
@@ -384,11 +386,27 @@ export class LandingScreen {
       option.requiresAccountId,
     );
     if (problem !== null) {
+      this.#markInvalid(problem.field);
+      const field = problem.field === 'apiKey' ? this.#elements.apiKey : this.#elements.accountId;
+      field.focus();
       this.#elements.byokStatus.textContent = problem.message;
       return;
     }
+    this.#elements.apiKey.removeAttribute('aria-invalid');
+    this.#elements.accountId.removeAttribute('aria-invalid');
     this.#elements.byokStatus.textContent = '';
     this.#callbacks.onSubmitKey(apiKey, accountId);
+  }
+
+  /** Marks the field with the validation problem, for assistive technology. */
+  #markInvalid(field: 'apiKey' | 'accountId'): void {
+    this.#elements.apiKey.removeAttribute('aria-invalid');
+    this.#elements.accountId.removeAttribute('aria-invalid');
+    if (field === 'apiKey') {
+      this.#elements.apiKey.setAttribute('aria-invalid', 'true');
+    } else {
+      this.#elements.accountId.setAttribute('aria-invalid', 'true');
+    }
   }
 
   /** The option the player has chosen. */

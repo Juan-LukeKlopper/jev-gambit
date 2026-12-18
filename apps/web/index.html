@@ -3,16 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e8ede2" />
     <title>Jev's Gambit</title>
     <meta
       name="description"
       content="Play chess against a decision model that can choose any legal move — but cannot cheat."
     />
+    <meta property="og:title" content="Jev's Gambit" />
+    <meta
+      property="og:description"
+      content="Play chess against a decision model that can choose any legal move — but cannot cheat."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
   <body>
     <div id="app" class="app">
-      <section id="landing" class="landing" aria-labelledby="landing-title">
+      <main id="landing" class="landing" aria-labelledby="landing-title">
         <div class="landing__inner">
           <header class="landing__masthead">
             <p class="landing__eyebrow">
@@ -46,7 +54,7 @@
           </header>
 
           <div class="landing__intro">
-            <h1 id="landing-title" class="landing__title">
+            <h1 id="landing-title" class="landing__title" tabindex="-1">
               Play chess against a <em>decision model</em>.
             </h1>
             <p class="landing__premise">
@@ -131,6 +139,7 @@
                 autocapitalize="off"
                 autocorrect="off"
                 spellcheck="false"
+                aria-describedby="landing-api-key-privacy"
                 maxlength="512"
               />
               <div id="landing-account-id-field" class="byok__field" hidden>
@@ -141,11 +150,13 @@
                   type="text"
                   name="account-id"
                   autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
                   spellcheck="false"
                   maxlength="64"
                 />
               </div>
-              <p class="byok__privacy">
+              <p id="landing-api-key-privacy" class="byok__privacy">
                 Your key is held in this page's memory for as long as it is open. It is sent to the
                 server with each request that needs it, it is never written to storage by the
                 browser, and it is never placed in a URL. Reload the page and it is gone.
@@ -173,16 +184,17 @@
               <button id="play-button" type="button" class="button button--primary" disabled>
                 Play
               </button>
-              <p id="landing-note" class="landing__note"></p>
+              <p id="landing-note" class="landing__note" aria-live="polite" aria-atomic="true"></p>
             </div>
           </div>
         </div>
-      </section>
+      </main>
 
-      <main id="game" class="game" hidden>
+      <main id="game" class="game" aria-labelledby="game-title" hidden>
+        <h1 id="game-title" class="visually-hidden">Jev's Gambit game</h1>
         <div class="game__board">
           <div class="board-frame">
-            <div id="board-canvas" class="board-canvas"></div>
+            <div id="board-canvas" class="board-canvas" aria-hidden="true"></div>
             <div id="board-a11y" class="board-a11y-host"></div>
             <p id="check-badge" class="board-frame__check" hidden>Check</p>
             <div
@@ -230,9 +242,18 @@
             <p id="game-over-text" class="panel__result"></p>
           </section>
 
-          <section id="resign-confirm" class="panel panel--confirm" hidden>
-            <h2 class="panel__heading">Resign this game?</h2>
-            <p class="panel__detail">Your opponent wins. This cannot be undone.</p>
+          <section
+            id="resign-confirm"
+            class="panel panel--confirm"
+            role="alertdialog"
+            aria-labelledby="resign-heading"
+            aria-describedby="resign-detail"
+            hidden
+          >
+            <h2 id="resign-heading" class="panel__heading">Resign this game?</h2>
+            <p id="resign-detail" class="panel__detail">
+              Your opponent wins. This cannot be undone.
+            </p>
             <div class="panel__actions">
               <button id="resign-confirm-button" type="button" class="button button--danger">
                 Resign

@@ -15,6 +15,7 @@ import {
   attributionFor,
   describeDecision,
   describeOpponent,
+  describeStyle,
   providerShortName,
   type Attribution,
 } from './attribution.js';
@@ -184,6 +185,14 @@ describe('describeDecision', () => {
   });
 });
 
+describe('describeStyle', () => {
+  it('names the style and says what it means', () => {
+    expect(describeStyle('balanced')).toBe('Balanced — flexible, sensible play.');
+    expect(describeStyle('defensive')).toBe('Defensive — protects the king and material.');
+    expect(describeStyle('aggressive')).toBe('Aggressive — hunts checks, captures and attacks.');
+  });
+});
+
 describe('describeOpponent', () => {
   it('names the provider and says who pays for a sponsored game', () => {
     const sentence = describeOpponent(JEV, 'sponsored');
@@ -191,6 +200,20 @@ describe('describeOpponent', () => {
     expect(sentence).toContain('Jev (TypeSafe)');
     expect(sentence).toContain('a real decision model');
     expect(sentence).toContain('This deployment is paying');
+  });
+
+  it('names the style Jev is playing when it has one', () => {
+    const sentence = describeOpponent(JEV, 'sponsored', 'aggressive');
+
+    expect(sentence).toContain("Jev's style: Aggressive — hunts checks, captures and attacks.");
+  });
+
+  it('never gives the mock a style it does not follow', () => {
+    const sentence = describeOpponent(MOCK, 'sponsored', 'aggressive');
+
+    expect(sentence).toContain('Mock (deterministic)');
+    expect(sentence).not.toContain('style');
+    expect(sentence).not.toContain('Aggressive');
   });
 
   it('says that the visitor pays for their own game', () => {

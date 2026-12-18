@@ -20,6 +20,7 @@ import type {
   CreateGameResponse,
   ErrorCode,
   GameStateResponse,
+  JevStyle,
   MoveRequest,
   MoveResponse,
   ProviderId,
@@ -46,6 +47,8 @@ import { ApiError } from './errors.js';
 export interface CreateGameInput {
   readonly provider: ProviderId;
   readonly humanColor?: Color;
+  /** How Jev should play; the server defaults to `balanced`. */
+  readonly style?: JevStyle;
   readonly credential?: VisitorCredential;
 }
 

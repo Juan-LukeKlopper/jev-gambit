@@ -12,9 +12,21 @@
  * The demo mode is named as the demo mode, in every place it appears.
  */
 
-import type { Alternative, DecisionSummary, ProviderId } from '@jevs-gambit/contracts';
+import type { Alternative, DecisionSummary, JevStyle, ProviderId } from '@jevs-gambit/contracts';
 
 import { providerLabelFor } from '../state/providers.js';
+
+/** How Jev plays, in a sentence, for the choice on the landing screen and the game panel. */
+export function describeStyle(style: JevStyle): string {
+  switch (style) {
+    case 'balanced':
+      return 'Balanced — flexible, sensible play.';
+    case 'defensive':
+      return 'Defensive — protects the king and material.';
+    case 'aggressive':
+      return 'Aggressive — hunts checks, captures and attacks.';
+  }
+}
 
 /**
  * The short name of a provider, for use in a sentence.
@@ -101,16 +113,20 @@ export function describeDecision(
  * It names the provider and says who is paying, because "sponsored" and
  * "self-funded" are different promises.
  */
-export function describeOpponent(attribution: Attribution, mode: 'sponsored' | 'byok'): string {
+export function describeOpponent(
+  attribution: Attribution,
+  mode: 'sponsored' | 'byok',
+  style?: JevStyle,
+): string {
+  const isMock = attribution.providerId === 'mock';
   const payer =
     mode === 'byok'
       ? 'You are paying for each decision with your own key.'
-      : attribution.providerId === 'mock'
+      : isMock
         ? 'The free demo is deterministic: it makes no network call and costs nothing.'
         : 'This deployment is paying for each decision.';
-  const kind =
-    attribution.providerId === 'mock'
-      ? 'a deterministic mock model, not a real one'
-      : 'a real decision model';
-  return `Opponent: ${attribution.label} — ${kind}. ${payer}`;
+  const kind = isMock ? 'a deterministic mock model, not a real one' : 'a real decision model';
+  // The mock does not follow Jev's style, so it never claims one.
+  const styleLine = !isMock && style !== undefined ? `Jev's style: ${describeStyle(style)} ` : '';
+  return `Opponent: ${attribution.label} — ${kind}. ${styleLine}${payer}`;
 }

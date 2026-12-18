@@ -168,7 +168,7 @@ export function createClefAdapter(options: ClefAdapterOptions): DecisionAdapter 
             questions: {
               [CHOICE_QUESTION_ID]: {
                 type: 'choice',
-                instructions: buildInstructions(input.position),
+                instructions: buildInstructions(input.position, input.style ?? 'balanced'),
                 criteria,
               },
             },

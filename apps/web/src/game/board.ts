@@ -20,7 +20,7 @@ import type { Color, Square } from '@jevs-gambit/contracts';
 
 import { ArrowState, drawArrows } from './arrows.js';
 import type { ArrowSpec } from './arrows.js';
-import { CAPTURE_DURATION, MOVE_DURATION, fadeOutAndDestroy, moveTo } from './animations.js';
+import { CAPTURE_DURATION, MOVE_DURATION, moveTo, toppleAndDestroy } from './animations.js';
 import type { Movement } from './animations.js';
 import { performMove } from './animator.js';
 import type { AnimationBoard, MoveHint } from './animator.js';
@@ -75,6 +75,7 @@ const DEPTH_SQUARES = 0;
 const DEPTH_OVERLAY = 5;
 const DEPTH_LABELS = 6;
 const DEPTH_PIECES = 10;
+const DEPTH_CAPTURE_EFFECTS = 12;
 const DEPTH_ARROWS = 20;
 const DEPTH_RINGS = 30;
 const DEPTH_DRAGGED = 40;
@@ -140,7 +141,7 @@ export class BoardScene extends Phaser.Scene {
         return;
       }
       this.#pieces.delete(square);
-      await this.#fadeOut(view.text);
+      await this.#toppleOut(view.text, square);
     },
     movePiece: async (from, to) => {
       const view = this.#pieces.get(from);
@@ -462,16 +463,87 @@ export class BoardScene extends Phaser.Scene {
     this.#movements.delete(movement);
   }
 
-  /** Take a captured piece off the board. */
-  async #fadeOut(text: Phaser.GameObjects.Text): Promise<void> {
-    const movement = fadeOutAndDestroy(
+  /**
+   * Knock a captured piece off the board.
+   *
+   * The piece falls outward from the board's centre, with a small dust puff
+   * at the square it left. With reduced motion there is no tween and no
+   * dust: the object is destroyed at once.
+   */
+  async #toppleOut(text: Phaser.GameObjects.Text, square: Square): Promise<void> {
+    const file = fileOf(square);
+    const direction: 1 | -1 = file <= 3 ? -1 : 1;
+    if (!this.#reducedMotion) {
+      const centre = cellCentre(squareToScreen(square, this.#orientation), SQUARE_PIXELS);
+      this.#spawnDust(centre.x, centre.y);
+    }
+    const movement = toppleAndDestroy(
       this,
       text,
       motionDuration(CAPTURE_DURATION, this.#reducedMotion),
+      direction,
     );
     this.#movements.add(movement);
     await movement.done;
     this.#movements.delete(movement);
+  }
+
+  /** A small puff of dust and a couple of sparks where a piece was taken. */
+  #spawnDust(x: number, y: number): void {
+    const puffs = [
+      { dx: -26, dy: 10, radius: 5, alpha: 0.42, duration: 210 },
+      { dx: 22, dy: 14, radius: 6, alpha: 0.38, duration: 250 },
+      { dx: -6, dy: 22, radius: 4, alpha: 0.32, duration: 190 },
+      { dx: 8, dy: 4, radius: 4, alpha: 0.28, duration: 230 },
+    ];
+    for (const puff of puffs) {
+      const speck = this.add.circle(
+        x + puff.dx * 0.35,
+        y + puff.dy * 0.35,
+        puff.radius,
+        0xe7dcc4,
+        puff.alpha,
+      );
+      speck.setDepth(DEPTH_CAPTURE_EFFECTS);
+      this.tweens.add({
+        targets: speck,
+        x: x + puff.dx,
+        y: y + puff.dy + 8,
+        scale: 1.8,
+        alpha: 0,
+        duration: puff.duration,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          speck.destroy();
+        },
+        onStop: () => {
+          speck.destroy();
+        },
+      });
+    }
+    const sparks = [
+      { dx: -20, dy: -12 },
+      { dx: 18, dy: -16 },
+    ];
+    for (const spark of sparks) {
+      const glint = this.add.circle(x, y, 2.4, 0xffd76a, 0.9);
+      glint.setDepth(DEPTH_CAPTURE_EFFECTS);
+      this.tweens.add({
+        targets: glint,
+        x: x + spark.dx,
+        y: y + spark.dy,
+        scale: 0.4,
+        alpha: 0,
+        duration: 170,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          glint.destroy();
+        },
+        onStop: () => {
+          glint.destroy();
+        },
+      });
+    }
   }
 
   // ── Motion preference ────────────────────────────────────────────────────
@@ -636,6 +708,7 @@ export class BoardScene extends Phaser.Scene {
     view.text.setVisible(false);
     view.text.setAlpha(1);
     view.text.setScale(1);
+    view.text.setRotation(0);
     view.text.setDepth(DEPTH_PIECES);
     this.#pool.push(view);
   }
@@ -658,6 +731,7 @@ export class BoardScene extends Phaser.Scene {
     pooled.text.setVisible(true);
     pooled.text.setAlpha(1);
     pooled.text.setScale(1);
+    pooled.text.setRotation(0);
     pooled.text.setDepth(DEPTH_PIECES);
     this.#applyGlyph(pooled);
     return pooled;

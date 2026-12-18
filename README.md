@@ -19,18 +19,19 @@ experiment.
 
 ## Status
 
-|                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase**          | **Phase 2 complete (accepted)** — engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                           |
-| **Tests**          | **1,373 deterministic tests**: 1,177 unit (75 files), 35 integration (9 files), 64 security (17 files), 97 oracle (1 file). The coverage gate runs 1,276 tests (unit + integration + security, 101 files) at 93.46% statements / 93.7% lines, thresholds met. Playwright: **88 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                           |
-| **End-to-end**     | Matrix configured for all six projects. Chromium project after the 2026-12-18 fixes: **87 passed, 0 failed, 1 skipped** (the skip is the intentional fivefold-repetition deterministic-mock limitation); Firefox accessibility spec: 5 passed. The historic full-matrix log was 20 failed / 4 skipped / 328 passed (1.9h); a full six-project rerun is still pending, and WebKit could not launch on this host (missing host library). See `.agent/reviews/PHASE-2-REVIEW-PACKET.md` §5. |
-| **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21, six-call budget) and **live BYOK round-trip re-verified 2026-12-18** through a local Worker with no operator key (`jev-1.14.0` answered `e4` with `e5` in 1.5 s). Clef and OpenAI Decisions are **contract-fixture verified only**                                                                                                                                                                                                |
-| **Deployment**     | Cloudflare Workers, same-origin, Durable Objects. **No public deployment exists yet**; the release workflow is fixed and dry-run verified but has not been run on GitHub Actions. BYOK-only deployment requires only `STATE_SIGNING_KEY`.                                                                                                                                                                                                                                                |
+|                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase**          | **Phase 2 complete (accepted)** — engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                                                |
+| **Tests**          | **1,457 deterministic tests**: 1,252 unit (79 files), 44 integration (10 files), 64 security (17 files), 97 oracle (1 file). The coverage gate runs 1,360 tests (unit + integration + security, 106 files) at 93.86% statements / 94.09% lines, thresholds met. Playwright: **89 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                                              |
+| **End-to-end**     | Matrix configured for all six projects. Chromium project after the 2026-12-18 experience upgrade: **88 passed, 0 failed, 1 skipped** (the skip is the intentional fivefold-repetition deterministic-mock limitation); Firefox accessibility spec passed previously. The historic full-matrix log was 20 failed / 4 skipped / 328 passed (1.9h); a full six-project rerun is still pending, and WebKit could not launch on this host (missing host library). See `.agent/reviews/PHASE-2-REVIEW-PACKET.md` §5. |
+| **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21) and **re-verified live 2026-12-18** through the local Worker, including BYOK and modes (`jev-1.14.0`; e.g. aggressive answered `e4` with `d5`, defensive with `Nf6`). Clef and OpenAI Decisions are **contract-fixture verified only**                                                                                                                                                                                                                 |
+| **Deployment**     | Cloudflare Workers, same-origin, Durable Objects. **No public deployment exists yet**; the release workflow is fixed and dry-run verified but has not been run on GitHub Actions. BYOK-only deployment requires only `STATE_SIGNING_KEY`.                                                                                                                                                                                                                                                                     |
 
-_Deterministic counts above were re-verified on 2026-12-18 on the
-post-acceptance remediation tree; the full E2E matrix is still pending and its
-status is recorded honestly in the review packet and
-`.agent/evidence/2026-12-18-remediation-verification.md`._
+_Deterministic counts above were re-verified on 2026-12-18 after the
+experience upgrade (Jev styles, optimistic human moves, capture animation,
+win screen, UI refresh); the full six-project E2E matrix is still pending and
+its status is recorded honestly in the review packet and
+`.agent/evidence/2026-12-18-experience-upgrade.md`._
 
 ### What you can do
 
@@ -39,6 +40,19 @@ status is recorded honestly in the review packet and
   real provider when the deployment has one, or **BYOK** — "Use my own … key"
   for TypeSafe Jev (and the other supported providers). A deployment with
   **no owner key** still offers BYOK plus the mock demo.
+- **Choose Jev's style**: **Balanced**, **Defensive**, or **Aggressive**,
+  saved with the game and sent as a concise style-specific judgment (the
+  server still owns the rules and accepts only a server-generated move id).
+  Jev receives structured state and per-move facts (captures, checks, castling,
+  promotion, en passant, material, check status), not a long LLM prompt.
+- **Move immediately**: your piece starts moving as soon as you make a legal
+  move, while Jev is thinking; a rejected move rolls the board back cleanly.
+  Captured pieces topple off the board with dust and sparks; checkmate and
+  other endings open a result dialog with particle celebration for a win
+  (honouring `prefers-reduced-motion`).
+- **A crafted club-scoresheet interface** — a purpose-built tournament ledger
+  look rather than default dark SaaS cards, with a mode selector, accessible
+  responsive layout and full keyboard/screen-reader support.
 - **Enter your own TypeSafe Jev key** on the landing screen. It stays in memory
   only: never persisted to browser storage, never logged, never placed in a
   URL, and cleared on reload. The deployment spends nothing when

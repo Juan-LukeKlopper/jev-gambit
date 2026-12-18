@@ -19,6 +19,7 @@ import {
   terminationSchema,
 } from './chess.js';
 import { providerIdSchema, visitorCredentialSchema } from './decision.js';
+import { jevStyleSchema } from './style.js';
 
 export { CONTRACT_VERSION };
 
@@ -88,6 +89,8 @@ export const createGameRequestSchema = z
   .object({
     provider: providerIdSchema,
     humanColor: colorSchema.default('white'),
+    /** Optional play style; the server defaults to `balanced`. */
+    style: jevStyleSchema.optional(),
     /** Optional visitor credential for a BYOK session. */
     credential: visitorCredentialSchema.optional(),
   })
@@ -246,6 +249,7 @@ export const createGameResponseSchema = z
     sessionToken: sessionTokenSchema,
     provider: providerIdSchema,
     humanColor: colorSchema,
+    style: jevStyleSchema,
     fen: z.string().min(1).max(120),
     turn: colorSchema,
     legalMoves: z.array(legalMoveSchema).max(255),
@@ -261,6 +265,7 @@ export const moveResponseSchema = z
     branchId: z.string().min(1).max(64),
     /** Session token, rotated on every state change. */
     sessionToken: sessionTokenSchema,
+    style: jevStyleSchema,
     ply: z.number().int().min(0).max(MAX_GAME_PLIES),
     fen: z.string().min(1).max(120),
     turn: colorSchema,
@@ -291,6 +296,7 @@ export const gameStateResponseSchema = z
     gameId: z.string().min(1).max(64),
     branchId: z.string().min(1).max(64),
     sessionToken: sessionTokenSchema,
+    style: jevStyleSchema,
     ply: z.number().int().min(0).max(MAX_GAME_PLIES),
     fen: z.string().min(1).max(120),
     turn: colorSchema,

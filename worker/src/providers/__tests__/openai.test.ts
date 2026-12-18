@@ -77,6 +77,21 @@ describe('OpenAI Decisions adapter', () => {
     expect(values).toEqual([...CANDIDATE_IDS]);
   });
 
+  it('uses the shared style-aware instructions with string choice descriptions', async () => {
+    const stub = createJsonStub(200, OPENAI_VALID_RESPONSE);
+    const adapter = adapterWith(stub);
+
+    await adapter.decideMove({ ...TEST_INPUT, style: 'aggressive' }, makeContext('gpt-6-luna'));
+
+    const questions = asArray(capturedBody(firstCall(stub)).questions);
+    const record = asRecord(questions[0]);
+    expect(record.instructions).toBe(
+      'Which legal chess move is the strongest attacking move for Black?',
+    );
+    const choices = asArray(record.choices);
+    expect(asRecord(choices[0]).description).toBe('c5 — pawn from c7 to c5');
+  });
+
   it('parses a valid response, normalising the probability array into a record', async () => {
     const stub = createJsonStub(200, OPENAI_VALID_RESPONSE);
     const adapter = adapterWith(stub);
@@ -277,8 +292,12 @@ describe('OpenAI Decisions adapter', () => {
 
     const input = String(capturedBody(firstCall(stub)).input);
     expect(input).toContain('Game: standard chess.');
-    expect(input).toContain('Board (rank 8 first, uppercase = White):');
+    expect(input).toContain(
+      'Board (rank 8 first, uppercase = White, lowercase = Black, . = empty):',
+    );
     expect(input).toContain(TEST_POSITION.board[0]);
-    expect(input).toContain(TEST_POSITION.fen);
+    expect(input).toContain('Side to move in check: no.');
+    expect(input).toContain('Material: White 8 pawns, 2 knights, 2 bishops, 2 rooks, 1 queen');
+    expect(input).not.toContain('FEN');
   });
 });

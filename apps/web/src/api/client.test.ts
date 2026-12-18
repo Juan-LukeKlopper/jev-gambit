@@ -18,6 +18,7 @@ const CREATE_RESPONSE = {
   branchId: 'main',
   sessionToken: 'a-session-token-that-is-long-enough',
   provider: 'jev',
+  style: 'balanced',
   humanColor: 'white',
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   turn: 'white',
@@ -80,6 +81,19 @@ describe('ApiClient.createGame', () => {
     expect(call.url).toBe('/api/game');
     expect(call.init?.method).toBe('POST');
     expect(bodyOf(call.init)).toEqual({ provider: 'jev', humanColor: 'white' });
+  });
+
+  it('sends the requested play style', async () => {
+    const mock = vi.fn<FetchLike>(() => Promise.resolve(jsonResponse(CREATE_RESPONSE)));
+    const client = new ApiClient({ fetchImpl: mock });
+
+    await client.createGame({ provider: 'jev', humanColor: 'black', style: 'aggressive' });
+
+    expect(bodyOf(firstCall(mock).init)).toEqual({
+      provider: 'jev',
+      humanColor: 'black',
+      style: 'aggressive',
+    });
   });
 
   it('refuses a response that does not match the contract', async () => {
@@ -166,6 +180,7 @@ describe('ApiClient.submitMove', () => {
     gameId: 'game-1',
     branchId: 'main',
     sessionToken: 'a-session-token-that-is-long-enough',
+    style: 'balanced',
     ply: 1,
     fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
     turn: 'black',
@@ -224,6 +239,7 @@ describe('ApiClient.gameState', () => {
       gameId: 'game-1',
       branchId: 'main',
       sessionToken: TOKEN,
+      style: 'balanced',
       ply: 0,
       fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
       turn: 'white',

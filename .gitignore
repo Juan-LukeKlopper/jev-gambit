@@ -37,6 +37,9 @@ blob-report/
 # Agent log — host-global, never committed
 AGENTLOG.md
 
+# Project-level agent harness configuration/skills (local tooling, not app code)
+.opencode/
+
 # Transient run logs from the agent scratchpads.
 .agent/scratchpads/*.log
 

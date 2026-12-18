@@ -159,6 +159,21 @@ export async function startGame(page: Page): Promise<void> {
   await expect(page.locator('#board-canvas canvas')).toBeVisible();
 }
 
+/**
+ * Dismiss the end-of-game dialog so the board and panels can be used again.
+ *
+ * The dialog is an overlay; a test that wants to interact with the page
+ * beneath it (export, layout, board lock check) has to review the board first.
+ */
+export async function dismissWinScreen(page: Page): Promise<void> {
+  const dialog = page.locator('#win-screen');
+  if (!(await dialog.isVisible())) {
+    return;
+  }
+  await page.locator('#win-screen [data-win-action="review"]').click();
+  await expect(dialog).toBeHidden();
+}
+
 /** The board's canvas. */
 function boardCanvas(page: Page) {
   return page.locator('#board-canvas canvas');

@@ -32,6 +32,10 @@ const ELEMENT_IDS = [
   'landing-unavailable',
   'landing-color-white',
   'landing-color-black',
+  'landing-style-balanced',
+  'landing-style-defensive',
+  'landing-style-aggressive',
+  'landing-style-note',
   'landing-byok',
   'landing-api-key',
   'landing-account-id',
@@ -98,6 +102,9 @@ function buildMarkup(): void {
     const tag =
       id === 'landing-color-white' ||
       id === 'landing-color-black' ||
+      id === 'landing-style-balanced' ||
+      id === 'landing-style-defensive' ||
+      id === 'landing-style-aggressive' ||
       id === 'landing-api-key' ||
       id === 'landing-account-id' ||
       id === 'landing-keep-signed-in'
@@ -119,6 +126,7 @@ function model(overrides: Partial<LandingModel> = {}): LandingModel {
     catalogue: CATALOGUE,
     selectedOptionId: null,
     humanColor: 'white',
+    style: 'balanced',
     loading: false,
     busy: false,
     error: null,
@@ -136,6 +144,7 @@ beforeEach(() => {
   callbacks = {
     onSelectOption: vi.fn(),
     onSelectColor: vi.fn(),
+    onSelectStyle: vi.fn(),
     onSubmitKey: vi.fn(),
     onClearKey: vi.fn(),
     onKeepSignedInChange: vi.fn(),
@@ -502,6 +511,57 @@ describe('the “keep me signed in on this tab” choice', () => {
     );
 
     expect(callbacks.onKeepSignedInChange).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('Jev’s style', () => {
+  it('is balanced by default, with a note that explains it', () => {
+    const screen = new LandingScreen(elements, callbacks);
+
+    screen.render(model());
+
+    expect(fake['landing-style-balanced'].checked).toBe(true);
+    expect(fake['landing-style-defensive'].checked).toBe(false);
+    expect(fake['landing-style-aggressive'].checked).toBe(false);
+    expect(fake['landing-style-note'].textContent).toBe('Balanced — flexible, sensible play.');
+  });
+
+  it('checks the style the model carries and updates the note', () => {
+    const screen = new LandingScreen(elements, callbacks);
+
+    screen.render(model({ style: 'defensive' }));
+
+    expect(fake['landing-style-defensive'].checked).toBe(true);
+    expect(fake['landing-style-balanced'].checked).toBe(false);
+    expect(fake['landing-style-note'].textContent).toBe(
+      'Defensive — protects the king and material.',
+    );
+  });
+
+  it('explains the aggressive style', () => {
+    const screen = new LandingScreen(elements, callbacks);
+
+    screen.render(model({ style: 'aggressive' }));
+
+    expect(fake['landing-style-aggressive'].checked).toBe(true);
+    expect(fake['landing-style-note'].textContent).toBe(
+      'Aggressive — hunts checks, captures and attacks.',
+    );
+  });
+
+  it('tells the application when the player picks each style', () => {
+    const screen = new LandingScreen(elements, callbacks);
+    screen.render(model());
+
+    for (const [id, style] of [
+      ['landing-style-balanced', 'balanced'],
+      ['landing-style-defensive', 'defensive'],
+      ['landing-style-aggressive', 'aggressive'],
+    ] as const) {
+      fake[id].checked = true;
+      fake[id].dispatchEvent(new FakeEvent({ type: 'change', target: fake[id] }));
+      expect(callbacks.onSelectStyle).toHaveBeenLastCalledWith(style);
+    }
   });
 });
 

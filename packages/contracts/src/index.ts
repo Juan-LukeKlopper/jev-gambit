@@ -7,6 +7,7 @@
  * provider wire formats.
  */
 
+export * from './style.js';
 export * from './chess.js';
 export * from './decision.js';
 export * from './api.js';

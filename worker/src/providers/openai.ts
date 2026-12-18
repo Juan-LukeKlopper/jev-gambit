@@ -153,7 +153,7 @@ export function createOpenAiAdapter(options: OpenAiAdapterOptions): DecisionAdap
               {
                 type: 'choice',
                 name: OPENAI_QUESTION_NAME,
-                instructions: buildInstructions(input.position),
+                instructions: buildInstructions(input.position, input.style ?? 'balanced'),
                 choices: buildChoices(input.legalMoves),
               },
             ],

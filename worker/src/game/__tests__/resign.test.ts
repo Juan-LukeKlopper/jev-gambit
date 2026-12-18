@@ -160,8 +160,9 @@ describe('resigning', () => {
     expect(response.status).toBe(200);
     const body = await readJson<GameStateResponse>(response);
 
-    // The answer is the ordinary game-state shape.
+    // The answer is the ordinary game-state shape, with the game's style.
     expect(gameStateResponseSchema.safeParse(body).success).toBe(true);
+    expect(body.style).toBe('balanced');
 
     expect(body.status.over).toBe(true);
     // The human played white, so the model wins.

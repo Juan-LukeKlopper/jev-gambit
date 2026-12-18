@@ -17,6 +17,7 @@
  */
 
 import { z } from 'zod';
+import { jevStyleSchema } from './style.js';
 
 export const CONTRACT_VERSION = 1;
 
@@ -80,6 +81,13 @@ export const decisionStateSchema = z
     fullmoveNumber: z.number().int().min(1).max(10_000),
     /** A short tail of recent moves for lightweight context. */
     recentSan: z.array(z.string().min(1).max(32)).max(16),
+    /**
+     * Whether the side to move is currently in check.
+     *
+     * Optional for compatibility with hand-built fixtures; the rules layer
+     * always populates it from the authoritative position.
+     */
+    inCheck: z.boolean().optional(),
   })
   .strict();
 export type DecisionState = z.infer<typeof decisionStateSchema>;
@@ -88,6 +96,8 @@ export const decisionInputSchema = z
   .object({
     position: decisionStateSchema,
     legalMoves: z.array(legalMoveSchema).min(1).max(255),
+    /** Optional stylistic goal for the model's judgment. */
+    style: jevStyleSchema.optional(),
   })
   .strict();
 export type DecisionInput = z.infer<typeof decisionInputSchema>;

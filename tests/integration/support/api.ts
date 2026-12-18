@@ -29,6 +29,7 @@ import type {
   ErrorCode,
   ErrorResponse,
   GameStateResponse,
+  JevStyle,
   MoveRequest,
   MoveResponse,
   ProviderId,
@@ -173,7 +174,11 @@ export function sessionOf(created: CreateGameResponse): GameSession {
 
 /** Create a game and return the validated response. */
 export async function createGame(
-  options: { readonly provider?: ProviderId; readonly humanColor?: Color } = {},
+  options: {
+    readonly provider?: ProviderId;
+    readonly humanColor?: Color;
+    readonly style?: JevStyle;
+  } = {},
 ): Promise<CreateGameResponse> {
   // Each created game uses a fresh visitor id so that the per-visitor active
   // game cap does not accumulate across the integration suite's many games.
@@ -185,6 +190,7 @@ export async function createGame(
       {
         provider: options.provider ?? 'mock',
         humanColor: options.humanColor ?? 'white',
+        ...(options.style === undefined ? {} : { style: options.style }),
       },
       { Cookie: `__jg_visitor=${visitorId}` },
     ),

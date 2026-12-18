@@ -78,6 +78,20 @@ describe('Cloudflare Clef adapter', () => {
     expect(payload.board).toEqual([...TEST_POSITION.board]);
   });
 
+  it('uses the shared style-aware instructions with its string criteria', async () => {
+    const stub = createJsonStub(200, CLEF_VALID_RESPONSE);
+    const adapter = adapterWith(stub);
+
+    await adapter.decideMove({ ...TEST_INPUT, style: 'defensive' }, makeContext('clef-flash'));
+
+    const question = asRecord(asRecord(capturedBody(firstCall(stub)).questions).move);
+    expect(question.instructions).toBe(
+      'Which legal chess move is the safest and most defensive for Black?',
+    );
+    const criteriaMap = asRecord(question.criteria);
+    expect(criteriaMap.c7c5).toBe('c5 — pawn from c7 to c5');
+  });
+
   it('unwraps the REST envelope', async () => {
     const stub = createJsonStub(200, CLEF_VALID_RESPONSE);
     const adapter = adapterWith(stub);

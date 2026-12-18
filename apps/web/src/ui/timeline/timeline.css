@@ -7,6 +7,9 @@
  * width of the panel, and every row wraps rather than overflows, so the
  * panel stays usable on a narrow screen.
  *
+ * Styled as a ruled scoreslip that matches the game panels: cream paper,
+ * hairline rules, deep club-green selection, monospace move notation.
+ *
  * Motion lives inside a "no-preference" query. A player who asked their
  * system for less movement gets none of it.
  */
@@ -14,53 +17,82 @@
 .jev-timeline {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
   min-width: 0;
+  padding: 0.85rem 0.95rem 0.95rem;
+  background: var(--paper-raised, #f7f7f0);
+  border: 1px solid var(--line, #c2cbbd);
+  border-radius: 0;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 10px 22px -22px rgba(45, 38, 24, 0.55);
+  color: var(--ink, #1c241d);
 }
 
 .jev-timeline__heading {
   margin: 0;
-  font-size: 1.05rem;
-  letter-spacing: 0.02em;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--line, #c2cbbd);
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 0.82rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  text-transform: none;
+  color: var(--ink-muted, #545b50);
 }
 
 .jev-timeline__live {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--ink-muted, #a29c8d);
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--ink-muted, #545b50);
 }
 
 .jev-timeline__section {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--line, #2e2e38);
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line, #c2cbbd);
 }
 
 .jev-timeline__subheading {
   margin: 0;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted, #a29c8d);
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 0.86rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-muted, #545b50);
 }
 
 .jev-timeline__played {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .jev-timeline__meta,
 .jev-timeline__note,
 .jev-timeline__branch-meta {
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--ink-muted, #a29c8d);
+  font-size: 0.78rem;
+  color: var(--ink-muted, #545b50);
+}
+
+.jev-timeline__meta,
+.jev-timeline__branch-meta {
+  font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+  font-variant-numeric: tabular-nums;
 }
 
 .jev-timeline__note {
   max-width: 46ch;
+  font-style: italic;
+  line-height: 1.45;
 }
 
 .jev-timeline__alternatives,
@@ -70,7 +102,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.3rem;
 }
 
 .jev-timeline__alternatives {
@@ -82,25 +114,39 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.45rem;
   padding: 0.25rem 0.35rem;
   border: 1px solid transparent;
-  border-radius: var(--radius, 10px);
+  border-radius: var(--radius, 3px);
 }
 
 .jev-timeline__alternative.is-previewed,
 .jev-timeline__branch.is-active {
-  border-color: var(--brass, #d9b24a);
-  background: var(--ground-raised, #1e1e25);
+  border-color: var(--accent, #2c5a3d);
+  background: var(--paper-green, #dfe9db);
 }
 
 .jev-timeline__branch--mainline {
-  border-left: 3px solid var(--brass, #d9b24a);
-  padding-left: 0.5rem;
+  border-color: var(--line, #c2cbbd);
+  background: var(--paper-sunken, #dde5d9);
 }
 
 .jev-timeline__branch--mainline .jev-timeline__branch-button {
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.jev-timeline__preference {
+  font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 0.76rem;
+  color: var(--ink-muted, #545b50);
+  font-variant-numeric: tabular-nums;
+}
+
+.jev-timeline__empty {
+  margin: 0;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--ink-muted, #545b50);
 }
 
 .jev-timeline__preview,
@@ -108,15 +154,18 @@
 .jev-timeline__return {
   appearance: none;
   font: inherit;
-  color: inherit;
-  background: var(--ground-sunken, #101015);
-  border: 1px solid var(--line, #2e2e38);
-  border-radius: var(--radius, 10px);
-  padding: 0.15rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--ink, #1c241d);
+  background: var(--paper-raised, #f7f7f0);
+  border: 1px solid var(--line-strong, #7d8476);
+  border-radius: var(--radius, 2px);
+  min-height: 2rem;
+  padding: 0.25rem 0.55rem;
   cursor: pointer;
 }
 
 .jev-timeline__preview {
+  font-family: var(--font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
   font-weight: 600;
   min-width: 3.5rem;
   text-align: center;
@@ -124,7 +173,14 @@
 
 .jev-timeline__branch-button,
 .jev-timeline__return {
-  font-size: 0.8rem;
+  font-family: var(--font-serif, Georgia, serif);
+}
+
+.jev-timeline__preview:hover:not(:disabled),
+.jev-timeline__branch-button:hover:not(:disabled),
+.jev-timeline__return:hover:not(:disabled) {
+  border-color: var(--accent, #2c5a3d);
+  background: var(--paper-sunken, #dde5d9);
 }
 
 .jev-timeline__preview:disabled,
@@ -138,16 +194,17 @@
 .jev-timeline__preview:focus-visible,
 .jev-timeline__branch-button:focus-visible,
 .jev-timeline__return:focus-visible {
-  outline: 2px solid var(--focus, #86b4ff);
+  outline: 3px solid var(--focus, #165e7a);
   outline-offset: 2px;
 }
 
 .jev-timeline__error {
   margin: 0;
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--danger, #e0674f);
-  border-radius: var(--radius, 10px);
-  color: var(--danger, #e0674f);
+  border: 1px solid var(--danger, #8f3125);
+  border-radius: var(--radius, 3px);
+  background: var(--danger-soft, #f3e2da);
+  color: var(--danger, #8f3125);
   font-size: 0.85rem;
 }
 
@@ -156,7 +213,7 @@
   .jev-timeline__branch-button,
   .jev-timeline__return {
     transition:
-      background-color 120ms ease,
-      border-color 120ms ease;
+      background-color 140ms ease,
+      border-color 140ms ease;
   }
 }

@@ -11,6 +11,7 @@ import type {
   Color,
   DecisionSummary,
   GameStatus,
+  JevStyle,
   LegalMove,
   PlayedMove,
   ProviderDescriptor,
@@ -39,6 +40,8 @@ export interface AppState {
   readonly provider: ProviderId;
   /** Whether the deployment or the player pays for the decisions. */
   readonly playMode: PlayMode;
+  /** How Jev has been asked to play this game. */
+  readonly style: JevStyle;
   readonly humanColor: Color;
   readonly gameId: string | null;
   readonly branchId: string | null;
@@ -101,6 +104,7 @@ export function initialState(): AppState {
     phase: 'landing',
     provider: 'jev',
     playMode: 'sponsored',
+    style: 'balanced',
     humanColor: 'white',
     gameId: null,
     branchId: null,

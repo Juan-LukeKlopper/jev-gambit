@@ -20,7 +20,9 @@ import { createGame } from '@jevs-gambit/chess-core';
 import type { ChessGame } from '@jevs-gambit/chess-core';
 import type {
   Color,
+  JevStyle,
   LegalMove,
+  MoveResponse,
   PlayedMove,
   PromotionPiece,
   ProviderId,
@@ -67,6 +69,7 @@ import { PromotionDialog } from './ui/promotion.js';
 import { providerStatusLine } from './ui/status.js';
 import { arrowSpecsForDecision, decisionView } from './ui/timeline/index.js';
 import type { TimelineDecisionView, TimelinePanel } from './ui/timeline/index.js';
+import { describeGameOver, WinScreen } from './ui/win-screen.js';
 
 /** How the application is configured. */
 export interface AppOptions {
@@ -87,6 +90,8 @@ export interface AppOptions {
   readonly localStorage?: KeyValueStorage | null;
   /** Where the session tokens are kept, behind the player's opt-in. */
   readonly sessionStorage?: KeyValueStorage | null;
+  /** The end-of-game dialog; created on document.body when omitted. */
+  readonly winScreen?: WinScreen;
 }
 
 /** A move waiting to be sent, remembered so a retry can reuse its key. */
@@ -120,12 +125,17 @@ export class JevsGambitApp {
   readonly #checkBadge: HTMLElement;
   readonly #localStorage: KeyValueStorage | null;
   readonly #sessionStorage: KeyValueStorage | null;
+  readonly #winScreen: WinScreen;
 
   #game: Phaser.Game | null = null;
   #scene: BoardScene | null = null;
   #sceneReady = false;
   #animating = false;
   #lastFen = '';
+  /** The game:branch whose win screen has already been decided. */
+  #winScreenKey: string | null = null;
+  /** Whether the win screen has been shown for the current game:branch. */
+  #winScreenShown = false;
   #localGame: ChessGame = createGame();
   #highlights: HighlightMap = new Map();
   #pendingMove: PendingMove | null = null;
@@ -159,6 +169,17 @@ export class JevsGambitApp {
         this.#promotionCandidates = [];
       },
     });
+
+    this.#winScreen =
+      options.winScreen ??
+      new WinScreen({
+        onPlayAgain: () => {
+          void this.newGame();
+        },
+        onReview: () => {
+          this.#focusBoardForReview();
+        },
+      });
 
     this.#keepSignedIn = loadKeepSignedIn(this.#sessionStorage);
 
@@ -313,6 +334,7 @@ export class JevsGambitApp {
         sessionToken: remote.sessionToken,
         branchTokens: withToken(tokens, remote.branchId, remote.sessionToken),
         provider: saved.provider,
+        style: remote.style,
         humanColor: saved.humanColor,
         fen: remote.fen,
         turn: remote.turn,
@@ -332,6 +354,8 @@ export class JevsGambitApp {
         previewedMoveId: null,
       });
       this.#rebuildLocalGame(remote.fen, remote.legalMoves);
+      // Keep the saved copy in step with the server's authoritative style.
+      this.#persist();
     } catch (error) {
       clearSavedGame(this.#localStorage);
       clearSessionTokens(this.#sessionStorage);
@@ -369,6 +393,11 @@ export class JevsGambitApp {
   /** The player chose a side. */
   selectColor(color: Color): void {
     this.#store.setState({ humanColor: color });
+  }
+
+  /** The player chose how Jev should play. */
+  selectStyle(style: JevStyle): void {
+    this.#store.setState({ style });
   }
 
   /**
@@ -456,6 +485,7 @@ export class JevsGambitApp {
       const created = await this.#api.createGame({
         provider: state.provider,
         humanColor: state.humanColor,
+        style: state.style,
         ...(credential === undefined ? {} : { credential }),
       });
 
@@ -470,6 +500,7 @@ export class JevsGambitApp {
         branchId: created.branchId,
         sessionToken: created.sessionToken,
         branchTokens: withToken({}, created.branchId, created.sessionToken),
+        style: created.style,
         humanColor: created.humanColor,
         fen: created.fen,
         turn: created.turn,
@@ -542,6 +573,7 @@ export class JevsGambitApp {
   }
 
   #applyRemoteState(remote: {
+    readonly style: JevStyle;
     readonly fen: string;
     readonly turn: Color;
     readonly legalMoves: readonly LegalMove[];
@@ -552,6 +584,7 @@ export class JevsGambitApp {
   }): void {
     const state = this.#store.getState();
     this.#store.setState({
+      style: remote.style,
       fen: remote.fen,
       turn: remote.turn,
       legalMoves: remote.legalMoves,
@@ -596,7 +629,7 @@ export class JevsGambitApp {
   /** A square was activated, by pointer or by keyboard. */
   handleSquareActivated(square: Square): void {
     const state = this.#store.getState();
-    if (state.pending || state.status.over || state.phase !== 'playing') {
+    if (state.pending || this.#animating || state.status.over || state.phase !== 'playing') {
       return;
     }
     const intent = classifyClick({
@@ -633,7 +666,7 @@ export class JevsGambitApp {
 
   #handleDrop(from: Square, to: Square): void {
     const state = this.#store.getState();
-    if (state.pending || state.status.over || state.phase !== 'playing') {
+    if (state.pending || this.#animating || state.status.over || state.phase !== 'playing') {
       return;
     }
     const candidates = this.#highlights.get(from)?.filter((move) => move.to === to) ?? [];
@@ -689,7 +722,7 @@ export class JevsGambitApp {
     promotion: PromotionPiece | undefined,
   ): Promise<void> {
     const state = this.#store.getState();
-    if (state.pending || state.status.over) {
+    if (state.pending || this.#animating || state.status.over) {
       return;
     }
     const { gameId, branchId } = state;
@@ -705,6 +738,9 @@ export class JevsGambitApp {
       return;
     }
 
+    const preFen = state.fen;
+    const preLegalMoves = state.legalMoves;
+    const humanHint = this.#hintForLocalMove(state.legalMoves, from, to, promotion);
     const signature = `${from}${to}${promotion ?? ''}`;
     const key = this.#idempotencyKeyFor(signature, from, to, promotion);
     const credential = credentialFor(this.#vault, state.provider);
@@ -719,23 +755,61 @@ export class JevsGambitApp {
     });
 
     try {
-      const response = await this.#api.submitMove({
-        gameId,
-        branchId,
-        sessionToken,
-        move: promotion === undefined ? { from, to } : { from, to, promotion },
-        idempotencyKey: key,
-        ...(credential === undefined ? {} : { credential }),
-      });
+      // The human's piece starts moving straight away: the local rules copy
+      // advances and the scene animation begins while the request is in
+      // flight. Input stays locked through `pending` until the turn settles.
+      try {
+        this.#advanceLocalMove(from, to, promotion);
+      } catch {
+        // The local copy is rebuilt from the server response below; do not
+        // let a drifted local position stop the move from being sent.
+      }
+      const humanAnimation = this.#animateHumanMove(humanHint);
+
+      let outcome: Settled<MoveResponse>;
+      try {
+        const request = this.#api.submitMove({
+          gameId,
+          branchId,
+          sessionToken,
+          move: promotion === undefined ? { from, to } : { from, to, promotion },
+          idempotencyKey: key,
+          ...(credential === undefined ? {} : { credential }),
+        });
+        outcome = await settle(request);
+      } catch (error) {
+        outcome = { ok: false, error };
+      }
+
+      // Wait for the optimistic movement to land before either continuing
+      // with the model's reply or restoring the pre-move board.
+      await humanAnimation;
+
+      if (!outcome.ok) {
+        this.#rollbackMove(preFen, preLegalMoves, outcome.error);
+        return;
+      }
+
+      const response = outcome.value;
+      try {
+        if (this.#scene !== null && this.#sceneReady) {
+          await this.#animateModelReply(response);
+        }
+      } catch {
+        // The authoritative position is reconciled below, so a failed tween
+        // cannot leave the board showing the wrong pieces.
+      }
 
       this.#pendingMove = null;
       this.#decisionPly = Math.max(0, response.ply - 1);
+      const latest = this.#store.getState();
       this.#store.setState({
         phase: response.status.over ? 'over' : 'playing',
         gameId: response.gameId,
         branchId: response.branchId,
         sessionToken: response.sessionToken,
-        branchTokens: withToken(state.branchTokens, response.branchId, response.sessionToken),
+        branchTokens: withToken(latest.branchTokens, response.branchId, response.sessionToken),
+        style: response.style,
         fen: response.fen,
         turn: response.turn,
         legalMoves: response.legalMoves,
@@ -751,25 +825,50 @@ export class JevsGambitApp {
         previewedMoveId: null,
       });
       this.#persist();
-
-      await this.#animateMoves(response);
       this.#rebuildLocalGame(response.fen, response.legalMoves);
     } catch (error) {
-      this.#store.setState({
-        pending: false,
-        thinking: false,
-        error: describeApiError(error),
-      });
+      this.#rollbackMove(preFen, preLegalMoves, error);
     } finally {
       this.#animating = false;
+      // Force the scene to reconcile with the authoritative state, even if
+      // the FEN happens to be the one it already had (a failed move).
+      this.#lastFen = '';
       this.#applyToScene();
     }
   }
 
   /**
-   * Animate the human's move and then the model's reply.
+   * Restore the pre-move position when the server did not accept the move.
+   *
+   * The local rules copy is rebuilt from the authoritative pre-move FEN and
+   * the scene is resynchronised in the caller's `finally`, so no optimistically
+   * moved or captured piece can be left behind. The pending move record is
+   * kept so a retry reuses the same idempotency key.
    */
-  async #animateMoves(response: {
+  #rollbackMove(preFen: string, preLegalMoves: readonly LegalMove[], error: unknown): void {
+    this.#rebuildLocalGame(preFen, preLegalMoves);
+    this.#lastFen = '';
+    this.#store.setState({
+      pending: false,
+      thinking: false,
+      error: describeApiError(error),
+    });
+  }
+
+  /** Begin the human's move on the board as soon as it is chosen. */
+  #animateHumanMove(hint: MoveHint): Promise<void> {
+    const scene = this.#scene;
+    if (scene === null || !this.#sceneReady) {
+      return Promise.resolve();
+    }
+    return scene.animateMove(hint).then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  /** Animate only the model's reply; the human move is already on screen. */
+  async #animateModelReply(response: {
     readonly humanMove: PlayedMove;
     readonly modelMove: PlayedMove | null;
   }): Promise<void> {
@@ -777,10 +876,6 @@ export class JevsGambitApp {
     if (scene === null || !this.#sceneReady) {
       return;
     }
-    const humanHint = this.#hintFor(response.humanMove);
-    this.#advanceLocalGame(response.humanMove);
-    await scene.animateMove(humanHint);
-
     if (response.modelMove !== null) {
       const modelHint = this.#hintFor(response.modelMove);
       this.#advanceLocalGame(response.modelMove);
@@ -792,12 +887,48 @@ export class JevsGambitApp {
   }
 
   /** Play a move in the local copy of the rules, so it stays in step. */
-  #advanceLocalGame(move: PlayedMove): void {
+  #advanceLocalMove(from: Square, to: Square, promotion: PromotionPiece | undefined): void {
     this.#localGame.move({
-      from: move.from,
-      to: move.to,
-      ...(move.promotion === undefined ? {} : { promotion: move.promotion }),
+      from,
+      to,
+      ...(promotion === undefined ? {} : { promotion }),
     });
+  }
+
+  /** Advance the local game by an already-described move. */
+  #advanceLocalGame(move: PlayedMove): void {
+    this.#advanceLocalMove(move.from, move.to, move.promotion);
+  }
+
+  /**
+   * Describe a local legal move well enough to animate it immediately.
+   *
+   * The flags come from the local copy of the rules, which says whether the
+   * move castles or takes en passant; the server's copy is only a fallback
+   * when the local move is somehow missing. The promotion comes from the
+   * player's choice, never guessed.
+   */
+  #hintForLocalMove(
+    serverMoves: readonly LegalMove[],
+    from: Square,
+    to: Square,
+    promotion: PromotionPiece | undefined,
+  ): MoveHint {
+    const id = `${from}${to}${promotion ?? ''}`;
+    const localMoves = this.#localGame.legalMoves();
+    const local =
+      localMoves.find((candidate) => candidate.id === id) ??
+      localMoves.find(
+        (candidate) =>
+          candidate.from === from && candidate.to === to && candidate.promotion === promotion,
+      );
+    const server = serverMoves.find((candidate) => candidate.id === id);
+    return {
+      from,
+      to,
+      ...(promotion === undefined ? {} : { promotion }),
+      flags: local?.flags ?? server?.flags ?? [],
+    };
   }
 
   /**
@@ -912,6 +1043,7 @@ export class JevsGambitApp {
         branchId: response.branchId,
         sessionToken: response.sessionToken,
         branchTokens: withToken(state.branchTokens, response.branchId, response.sessionToken),
+        style: response.style,
         fen: response.fen,
         turn: response.turn,
         legalMoves: response.legalMoves,
@@ -984,6 +1116,7 @@ export class JevsGambitApp {
         branchId: remote.branchId,
         sessionToken: remote.sessionToken,
         branchTokens: withToken(state.branchTokens, remote.branchId, remote.sessionToken),
+        style: remote.style,
         fen: remote.fen,
         turn: remote.turn,
         legalMoves: remote.legalMoves,
@@ -1051,6 +1184,7 @@ export class JevsGambitApp {
       });
       this.#store.setState({
         phase: 'over',
+        style: response.style,
         status: response.status,
         fen: response.fen,
         turn: response.turn,
@@ -1131,6 +1265,7 @@ export class JevsGambitApp {
       catalogue: buildCatalogue(state.providers, state.demoMode),
       selectedOptionId: this.#selectedOptionId(state),
       humanColor: state.humanColor,
+      style: state.style,
       loading: state.providers.length === 0 && state.pending,
       busy: state.phase === 'creating',
       error: state.phase === 'landing' ? state.error : null,
@@ -1138,6 +1273,50 @@ export class JevsGambitApp {
       hasKey: this.#vault.has,
       keepSignedIn: this.#keepSignedIn,
     });
+    this.#syncWinScreen(state);
+  }
+
+  /**
+   * Show the end-of-game dialog exactly once when a game finishes.
+   *
+   * Only a transition to `over` on the same game and branch the player was
+   * already playing opens the dialog: restoring an already-finished game or
+   * navigating the timeline does not spring it open, and a re-render after
+   * the player chose "Review board" never reopens it.
+   */
+  #syncWinScreen(state: AppState): void {
+    const inGame = state.phase === 'playing' || state.phase === 'over';
+    if (!inGame) {
+      if (this.#winScreen.visible) {
+        this.#winScreen.hide({ restoreFocus: false });
+      }
+      this.#winScreenKey = null;
+      this.#winScreenShown = false;
+      return;
+    }
+    const key = `${state.gameId ?? ''}:${state.branchId ?? ''}`;
+    if (key !== this.#winScreenKey) {
+      if (this.#winScreen.visible) {
+        this.#winScreen.hide({ restoreFocus: false });
+      }
+      this.#winScreenKey = key;
+      this.#winScreenShown = false;
+      return;
+    }
+    if (state.phase === 'over' && state.status.over && !this.#winScreenShown) {
+      this.#winScreenShown = true;
+      this.#winScreen.show(
+        describeGameOver(state.status, state.humanColor, this.#attributionFor(state)),
+      );
+    }
+  }
+
+  /** Put keyboard focus back on the board after the win screen closes. */
+  #focusBoardForReview(): void {
+    const grid = document.querySelector<HTMLElement>('.board-a11y__grid');
+    if (grid !== null) {
+      grid.focus();
+    }
   }
 
   /** The identifier of the option the landing screen has selected. */
@@ -1228,7 +1407,9 @@ export class JevsGambitApp {
     scene.setHighlights(this.#highlights);
     scene.setSelected(state.selected);
     scene.setCursor(state.cursor);
-    scene.setInputEnabled(!state.pending && !state.status.over && state.phase === 'playing');
+    scene.setInputEnabled(
+      !state.pending && !this.#animating && !state.status.over && state.phase === 'playing',
+    );
     scene.setArrows(
       arrowSpecsForDecision(this.#decisionView(state), state.alternatives, state.previewedMoveId),
     );
@@ -1265,6 +1446,7 @@ export class JevsGambitApp {
       branchId: state.branchId,
       provider: state.provider,
       humanColor: state.humanColor,
+      style: state.style,
       branches: this.#branchFacts,
     });
     if (this.#keepSignedIn) {
@@ -1277,4 +1459,15 @@ function wait(milliseconds: number): Promise<void> {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, milliseconds);
   });
+}
+
+type Settled<T> =
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown };
+
+/** Wrap a promise so its rejection is a value, never an unhandled error. */
+function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
+  return promise.then(
+    (value): Settled<T> => ({ ok: true, value }),
+    (error: unknown): Settled<T> => ({ ok: false, error }),
+  );
 }

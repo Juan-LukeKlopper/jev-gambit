@@ -28,6 +28,7 @@ export const TEST_POSITION: DecisionState = {
   halfmoveClock: 0,
   fullmoveNumber: 1,
   recentSan: ['e4'],
+  inCheck: false,
 };
 
 /** The candidates the server offers for {@link TEST_POSITION}. */

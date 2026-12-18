@@ -260,6 +260,15 @@ test.describe('the end of the game', () => {
     await expect(page.locator('#game-over-text')).toContainText('White wins');
     await expect(page.locator('#game-over-text')).toContainText('checkmate');
     await expect(page.locator('#status-line')).toContainText('White wins');
+
+    // A win is celebrated by the in-game dialog, which can be dismissed to
+    // review the finished board.
+    const winScreen = page.locator('#win-screen');
+    await expect(winScreen).toBeVisible();
+    await expect(winScreen).toHaveClass(/win-screen--win/);
+    await expect(page.locator('#win-title')).toContainText(/checkmate/i);
+    await page.locator('#win-screen [data-win-action="review"]').click();
+    await expect(winScreen).toBeHidden();
   });
 
   test('a stalemate is detected and the game-over panel appears', async ({ page }) => {

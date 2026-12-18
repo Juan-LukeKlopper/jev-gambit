@@ -167,7 +167,26 @@ describe('performMove', () => {
     expect(board.pieceAt('d5')).toBeUndefined();
     expect(board.pieceAt('d6')).toEqual({ color: 'white', type: 'p' });
     expect(board.pieceAt('e5')).toBeUndefined();
+    expect(board.log).toEqual(['capture d5', 'slide e5 d6']);
     expect(board.snapshot()).toEqual(pieces('4k3/8/3P4/8/8/8/8/4K3 w - - 0 1'));
+  });
+
+  it('captures a piece and promotes on the last rank', async () => {
+    const board = new TestBoard('3r3k/4P3/8/8/8/8/8/4K3 w - - 0 1');
+
+    const steps = planMove({ from: 'e7', to: 'd8', promotion: 'q', flags: ['p'] }, board);
+    expect(steps).toEqual([
+      { kind: 'capture', square: 'd8' },
+      { kind: 'slide', from: 'e7', to: 'd8' },
+      { kind: 'promote', square: 'd8', piece: 'q' },
+    ]);
+
+    await performMove(board, { from: 'e7', to: 'd8', promotion: 'q', flags: ['p'] });
+
+    expect(board.pieceAt('d8')).toEqual({ color: 'white', type: 'q' });
+    expect(board.pieceAt('e7')).toBeUndefined();
+    expect(board.log).toEqual(['capture d8', 'slide e7 d8', 'promote d8 q']);
+    expect(board.snapshot()).toEqual(pieces('3Q3k/8/8/8/8/8/8/4K3 w - - 0 1'));
   });
 
   it('leaves the chosen piece on the last rank when a pawn promotes', async () => {
@@ -190,7 +209,50 @@ describe('performMove', () => {
 
     expect(slow.snapshot()).toEqual(quick.snapshot());
   });
+
+  it('starts the attacker slide while the captured piece is still toppling', async () => {
+    const board = new DeferredBoard('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1');
+
+    const move = performMove(board, { from: 'e4', to: 'd5', flags: [] });
+
+    // Both steps have started before either animation has resolved, and the
+    // captured piece is already gone from the board.
+    expect(board.log).toEqual(['capture d5', 'slide e4 d5']);
+    expect(board.pieceAt('d5')).toEqual({ color: 'white', type: 'p' });
+
+    board.releaseCapture?.();
+    board.releaseSlide?.();
+    await move;
+
+    expect(board.snapshot()).toEqual(pieces('4k3/8/8/3P4/8/8/8/4K3 w - - 0 1'));
+  });
 });
+
+/** A board whose capture and slide animations wait until the test ends them. */
+class DeferredBoard extends TestBoard {
+  releaseCapture: (() => void) | null = null;
+  releaseSlide: (() => void) | null = null;
+
+  override removeAt(square: Square): Promise<void> {
+    this.log.push(`capture ${square}`);
+    this.pieces.delete(square);
+    return new Promise<void>((resolve) => {
+      this.releaseCapture = resolve;
+    });
+  }
+
+  override movePiece(from: Square, to: Square): Promise<void> {
+    this.log.push(`slide ${from} ${to}`);
+    const piece = this.pieces.get(from);
+    if (piece !== undefined) {
+      this.pieces.delete(from);
+      this.pieces.set(to, piece);
+    }
+    return new Promise<void>((resolve) => {
+      this.releaseSlide = resolve;
+    });
+  }
+}
 
 describe('applyStep', () => {
   it('does nothing to a square that holds no piece', async () => {

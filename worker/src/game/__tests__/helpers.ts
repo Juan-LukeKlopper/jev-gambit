@@ -241,6 +241,7 @@ export function seedState(overrides: Partial<GameState> = {}): GameState {
     gameId: 'g_testgame0001',
     provider: 'mock',
     humanColor: 'white',
+    style: 'balanced',
     startFen: DEFAULT_POSITION,
     sessionId: 'session-under-test',
     createdAt: 1_700_000_000_000,

@@ -40,7 +40,7 @@ import { isProviderError, unusableCandidateSetError } from './errors.js';
 import { postJson, type FetchLike } from './http.js';
 import { logProviderEvent } from './log.js';
 import { JEV_MODELS, resolveModel } from './models.js';
-import { buildCriteria, buildInstructions, buildStatePayload } from './state.js';
+import { buildInstructions, buildJevCriteria, buildStatePayload } from './state.js';
 
 /** The production System One endpoint. */
 export const JEV_ENDPOINT = 'https://api.typesafe.ai/v1/systemone';
@@ -81,7 +81,8 @@ export function createJevAdapter(options: JevAdapterOptions): DecisionAdapter {
           apiKeyEnvVar: 'TYPESAFE_API_KEY',
         });
 
-        const criteria = buildCriteria(input.legalMoves);
+        const style = input.style ?? 'balanced';
+        const criteria = buildJevCriteria(input.position, input.legalMoves);
         const optionCount = Object.keys(criteria).length;
         if (optionCount < 1 || optionCount > JEV_MAX_OPTIONS) {
           throw unusableCandidateSetError('jev', optionCount, JEV_MAX_OPTIONS);
@@ -100,7 +101,7 @@ export function createJevAdapter(options: JevAdapterOptions): DecisionAdapter {
             questions: {
               [CHOICE_QUESTION_ID]: {
                 type: 'choice',
-                instructions: buildInstructions(input.position),
+                instructions: buildInstructions(input.position, style),
                 criteria,
               },
             },

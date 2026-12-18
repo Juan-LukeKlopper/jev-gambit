@@ -58,6 +58,9 @@ function boot(): void {
     onSelectColor: (color) => {
       app.selectColor(color);
     },
+    onSelectStyle: (style) => {
+      app.selectStyle(style);
+    },
     onSubmitKey: (apiKey, accountId) => {
       app.submitKey(apiKey, accountId);
     },
@@ -137,16 +140,26 @@ function boot(): void {
     checkBadge: must<HTMLElement>('check-badge'),
   });
 
+  let gameVisible = false;
+
   const showLanding = (): void => {
     landing.hidden = false;
     game.hidden = true;
+    gameVisible = false;
   };
 
   const showGame = (): void => {
+    const firstShow = !gameVisible;
     landing.hidden = true;
     game.hidden = false;
+    gameVisible = true;
     // The board was measured while it was hidden and had no size at all.
     app.refreshViewport();
+    // On a phone the Play button sits below the landing content; without
+    // this the board can open off-screen above the retained scroll position.
+    if (firstShow) {
+      window.scrollTo(0, 0);
+    }
   };
 
   store.subscribe((state) => {

@@ -22,7 +22,7 @@ import {
   type ProviderId,
   type ResolvedCredential,
 } from '@jevs-gambit/contracts';
-import type { DecisionState, LegalMove, Alternative } from '@jevs-gambit/contracts';
+import type { DecisionState, JevStyle, LegalMove, Alternative } from '@jevs-gambit/contracts';
 import type { ProviderRegistry } from '../providers/index.js';
 
 import { GameError } from './errors.js';
@@ -47,6 +47,8 @@ export interface ModelTurnRequest {
   readonly position: DecisionState;
   /** The complete legal candidate set, as the server sees it. */
   readonly candidates: readonly LegalMove[];
+  /** The game's play style, passed through to the provider. */
+  readonly style: JevStyle;
 }
 
 /** What a model turn produced. */
@@ -95,6 +97,7 @@ export async function runModelTurn(request: ModelTurnRequest): Promise<ModelTurn
   const input: DecisionInput = {
     position: request.position,
     legalMoves: [...request.candidates],
+    style: request.style,
   };
 
   const context: DecisionContext = {

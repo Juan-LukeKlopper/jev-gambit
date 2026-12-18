@@ -45,5 +45,6 @@ export function buildDecisionState(
     halfmoveClock: parsed.halfmove,
     fullmoveNumber: parsed.fullmove,
     recentSan: sanHistory.slice(Math.max(sanHistory.length - limit, 0)),
+    inCheck: chess.isCheck(),
   };
 }

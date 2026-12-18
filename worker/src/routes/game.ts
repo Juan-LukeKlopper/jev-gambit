@@ -71,6 +71,7 @@ export async function createGameRoute(
     gameId,
     provider: parsed.provider,
     humanColor: parsed.humanColor,
+    ...(parsed.style === undefined ? {} : { style: parsed.style }),
     ...(parsed.credential === undefined ? {} : { credential: parsed.credential }),
   };
 

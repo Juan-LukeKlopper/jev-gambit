@@ -171,3 +171,28 @@ test.describe('choosing a provider', () => {
     await expect(page.locator('#landing-byok-status')).toContainText(/held in this tab/i);
   });
 });
+
+test.describe("choosing Jev's style", () => {
+  test('updates the note and is sent when a game is created', async ({ page }) => {
+    await openApp(page);
+
+    await expect(page.locator('#landing-style-balanced')).toBeChecked();
+    await page.locator('#landing-style-defensive').check();
+    await expect(page.locator('#landing-style-note')).toContainText(/protects the king/i);
+    await page.locator('#landing-style-aggressive').check();
+    await expect(page.locator('#landing-style-note')).toContainText(/checks, captures/i);
+
+    await selectDemoProvider(page);
+    const request = page.waitForRequest(
+      (candidate) =>
+        candidate.method() === 'POST' && new URL(candidate.url()).pathname === '/api/game',
+    );
+    await page.locator('#play-button').click();
+    const sent = await request;
+    expect(sent.postDataJSON()).toMatchObject({
+      provider: 'mock',
+      style: 'aggressive',
+    });
+    await expect(page.locator('#game')).toBeVisible();
+  });
+});

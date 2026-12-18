@@ -52,6 +52,9 @@ const ATTRIBUTION: Attribution = attributionFor(
   'mock',
 );
 
+/** The attribution of Jev. */
+const JEV: Attribution = attributionFor([{ id: 'jev', label: 'Jev (TypeSafe)' }], 'jev');
+
 const HISTORY: readonly PlayedMove[] = [
   { id: 'e2e4', san: 'e4', from: 'e2', to: 'e4' },
   { id: 'e7e5', san: 'e5', from: 'e7', to: 'e5' },
@@ -215,6 +218,27 @@ describe('the status line', () => {
 
     expect(fake['opponent-note'].textContent).toContain('Mock (deterministic)');
     expect(fake['opponent-note'].textContent).toContain('costs nothing');
+  });
+
+  it('shows the active style when Jev is playing', () => {
+    const panels = new Panels(elements, callbacks);
+
+    panels.render(state({ playMode: 'sponsored', style: 'aggressive' }), JEV);
+
+    expect(fake['opponent-note'].textContent).toContain('Jev (TypeSafe)');
+    expect(fake['opponent-note'].textContent).toContain(
+      "Jev's style: Aggressive — hunts checks, captures and attacks.",
+    );
+  });
+
+  it('does not give the mock a style', () => {
+    const panels = new Panels(elements, callbacks);
+
+    render(panels, { playMode: 'sponsored', style: 'defensive' });
+
+    expect(fake['opponent-note'].textContent).toContain('Mock (deterministic)');
+    expect(fake['opponent-note'].textContent).not.toContain('style');
+    expect(fake['opponent-note'].textContent).not.toContain('Defensive');
   });
 
   it('hides the check note when nobody is in check', () => {

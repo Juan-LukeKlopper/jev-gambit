@@ -10,6 +10,11 @@ test-results/
 # Agent working files.
 .agent/scratchpads/
 
+# Harness-installed skills (third-party content; kept as installed).
+.agents/skills/
+.opencode/
+skills-lock.json
+
 # The weekend build plan is a verbatim design document; its formatting is
 # deliberate and is not Prettier's to change.
 PLAN.md

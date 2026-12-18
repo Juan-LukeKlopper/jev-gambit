@@ -19,6 +19,7 @@
 import type {
   Alternative,
   Color,
+  JevStyle,
   LegalMove,
   ProviderId,
   SubmittedMove,
@@ -195,6 +196,8 @@ export interface GameState {
   readonly gameId: string;
   readonly provider: ProviderId;
   readonly humanColor: Color;
+  /** The play style chosen when the game was created. */
+  readonly style: JevStyle;
   /** The position the game started from. */
   readonly startFen: string;
   /** The browser session this game belongs to. */

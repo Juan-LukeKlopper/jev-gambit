@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ProviderError } from '@jevs-gambit/contracts';
+import {
+  ProviderError,
+  JEV_STYLES,
+  type DecisionInput,
+  type LegalMove,
+} from '@jevs-gambit/contracts';
 import { createJevAdapter, JEV_ENDPOINT } from '../jev.js';
 import {
   JEV_MALFORMED_JSON_BODY,
@@ -60,24 +65,157 @@ describe('TypeSafe Jev adapter', () => {
     expect(typeof question.instructions).toBe('string');
 
     const criteriaMap = asRecord(question.criteria);
-    expect(Object.keys(criteriaMap)).toEqual([...CANDIDATE_IDS]);
+    expect(Object.keys(criteriaMap).sort()).toEqual([...CANDIDATE_IDS].sort());
     expect(Object.keys(criteriaMap)).toHaveLength(TEST_CANDIDATES.length);
-    expect(criteriaMap.c7c5).toContain('pawn');
-    expect(criteriaMap.c7c5).toContain('c7');
-    expect(criteriaMap.c7c5).toContain('c5');
-    expect(criteriaMap.g8f6).toContain('knight');
+    expect(criteriaMap.c7c5).toEqual({
+      san: 'c5',
+      piece: 'pawn',
+      from: 'c7',
+      to: 'c5',
+    });
+    expect(criteriaMap.g8f6).toEqual({
+      san: 'Nf6',
+      piece: 'knight',
+      from: 'g8',
+      to: 'f6',
+    });
   });
 
-  it('sends the board as a structured state object', async () => {
+  it('sends the improved structured state object without duplicate encodings', async () => {
     const stub = createJsonStub(200, JEV_VALID_RESPONSE);
     const adapter = adapterWith(stub);
 
     await adapter.decideMove(TEST_INPUT, makeContext('jev-latest'));
 
     const payload = asRecord(capturedBody(firstCall(stub)).state);
-    expect(payload.turn).toBe('black');
-    expect(payload.board).toEqual([...TEST_POSITION.board]);
-    expect(payload.fen).toBe(TEST_POSITION.fen);
+    expect(payload).toEqual({
+      sideToMove: 'black',
+      inCheck: false,
+      board: [...TEST_POSITION.board],
+      boardLegend: 'rank 8 first, files a to h; uppercase = White, lowercase = Black, . = empty',
+      castlingRights: {
+        white: { kingside: true, queenside: true },
+        black: { kingside: true, queenside: true },
+      },
+      enPassantTarget: 'e3',
+      moveNumber: 1,
+      halfmoveClock: 0,
+      recentMoves: ['e4'],
+      material: {
+        white: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
+        black: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
+      },
+    });
+    expect('fen' in payload).toBe(false);
+  });
+
+  it('describes captures, promotion, castling, check and checkmate in structured criteria', async () => {
+    const stub = createJsonStub(200, JEV_VALID_RESPONSE);
+    const adapter = adapterWith(stub);
+    const moves: LegalMove[] = [
+      ...TEST_CANDIDATES,
+      { id: 'd8h4', san: 'Qxh4', from: 'd8', to: 'h4', piece: 'q', capture: 'p' },
+      { id: 'a7a8q', san: 'a8=Q+', from: 'a7', to: 'a8', piece: 'p', promotion: 'q', flags: ['p'] },
+      { id: 'e1g1', san: 'O-O', from: 'e1', to: 'g1', piece: 'k', flags: ['K'] },
+      { id: 'c4f7', san: 'Bxf7+', from: 'c4', to: 'f7', piece: 'b', capture: 'p' },
+      { id: 'h5f7', san: 'Qxf7#', from: 'h5', to: 'f7', piece: 'q', capture: 'p' },
+      { id: 'e5d6', san: 'exd6', from: 'e5', to: 'd6', piece: 'p', flags: ['e'] },
+    ];
+    const input: DecisionInput = { ...TEST_INPUT, legalMoves: moves };
+
+    await adapter.decideMove(input, makeContext('jev-latest'));
+
+    const question = asRecord(asRecord(capturedBody(firstCall(stub)).questions).move);
+    const criteriaMap = asRecord(question.criteria);
+    expect(Object.keys(criteriaMap).sort()).toEqual(moves.map((move) => move.id).sort());
+    expect(criteriaMap.d8h4).toEqual({
+      san: 'Qxh4',
+      piece: 'queen',
+      from: 'd8',
+      to: 'h4',
+      capture: true,
+      capturedPiece: 'pawn',
+    });
+    expect(criteriaMap.a7a8q).toEqual({
+      san: 'a8=Q+',
+      piece: 'pawn',
+      from: 'a7',
+      to: 'a8',
+      promotion: 'queen',
+      check: true,
+    });
+    expect(criteriaMap.e1g1).toEqual({
+      san: 'O-O',
+      piece: 'king',
+      from: 'e1',
+      to: 'g1',
+      castling: 'kingside',
+    });
+    expect(criteriaMap.e5d6).toEqual({
+      san: 'exd6',
+      piece: 'pawn',
+      from: 'e5',
+      to: 'd6',
+      capture: true,
+      capturedPiece: 'pawn',
+      enPassant: true,
+    });
+    expect(criteriaMap.c4f7).toMatchObject({ check: true });
+    expect(criteriaMap.h5f7).toMatchObject({ check: true, checkmate: true });
+  });
+
+  it('changes the instruction for each style and leaves state and criteria unchanged', async () => {
+    const instructions: string[] = [];
+    let referenceState: string | undefined;
+    let referenceCriteria: string | undefined;
+
+    for (const style of JEV_STYLES) {
+      const stub = createJsonStub(200, JEV_VALID_RESPONSE);
+      const adapter = adapterWith(stub);
+      await adapter.decideMove({ ...TEST_INPUT, style }, makeContext('jev-latest'));
+      const body = capturedBody(firstCall(stub));
+      const question = asRecord(asRecord(body.questions).move);
+      const instruction = question.instructions;
+      expect(typeof instruction).toBe('string');
+      instructions.push(String(instruction));
+
+      const state = JSON.stringify(body.state);
+      const criteria = JSON.stringify(question.criteria);
+      if (referenceState === undefined) {
+        referenceState = state;
+        referenceCriteria = criteria;
+      } else {
+        expect(state).toBe(referenceState);
+        expect(criteria).toBe(referenceCriteria);
+      }
+    }
+
+    expect(instructions).toEqual([
+      'Which legal chess move is strongest for Black?',
+      'Which legal chess move is the safest and most defensive for Black?',
+      'Which legal chess move is the strongest attacking move for Black?',
+    ]);
+    expect(new Set(instructions).size).toBe(JEV_STYLES.length);
+  });
+
+  it('defaults to the balanced question when the input carries no style', async () => {
+    const stub = createJsonStub(200, JEV_VALID_RESPONSE);
+    const adapter = adapterWith(stub);
+    const balancedStub = createJsonStub(200, JEV_VALID_RESPONSE);
+    const balancedAdapter = adapterWith(balancedStub);
+
+    await adapter.decideMove(TEST_INPUT, makeContext('jev-latest'));
+    await balancedAdapter.decideMove(
+      { ...TEST_INPUT, style: 'balanced' },
+      makeContext('jev-latest'),
+    );
+
+    const question = asRecord(asRecord(capturedBody(firstCall(stub)).questions).move);
+    const balancedQuestion = asRecord(
+      asRecord(capturedBody(firstCall(balancedStub)).questions).move,
+    );
+    expect(question.instructions).toBe(balancedQuestion.instructions);
+    expect(question.instructions).toBe('Which legal chess move is strongest for Black?');
   });
 
   it('parses a valid response into a normalised decision', async () => {

@@ -30,6 +30,7 @@ describe('decisionState', () => {
       halfmoveClock: 0,
       fullmoveNumber: 1,
       recentSan: [],
+      inCheck: false,
     });
     expect(decisionStateSchema.safeParse(state).success).toBe(true);
   });
@@ -132,5 +133,13 @@ describe('decisionState', () => {
     const state = game.decisionState();
     expect(state.halfmoveClock).toBe(1);
     expect(state.fullmoveNumber).toBe(2);
+  });
+
+  it('reports whether the side to move is in check', () => {
+    // Fool's mate: Black's queen on h4 checks White's king on e1.
+    const game = createGame('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3');
+
+    expect(game.isCheck).toBe(true);
+    expect(game.decisionState().inCheck).toBe(true);
   });
 });

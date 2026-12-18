@@ -21,10 +21,11 @@
  * emptied as soon as it is accepted — the browser never keeps a copy.
  */
 
-import type { Color } from '@jevs-gambit/contracts';
+import type { Color, JevStyle } from '@jevs-gambit/contracts';
 
 import { validateCredential } from '../state/credentials.js';
 import type { PlayOption, ProviderCatalogue } from '../state/providers.js';
+import { describeStyle } from './attribution.js';
 
 /** What the landing screen does when the player uses it. */
 export interface LandingCallbacks {
@@ -32,6 +33,8 @@ export interface LandingCallbacks {
   readonly onSelectOption: (optionId: string) => void;
   /** The player chose a side. */
   readonly onSelectColor: (color: Color) => void;
+  /** The player chose how Jev should play. */
+  readonly onSelectStyle: (style: JevStyle) => void;
   /** The player offered a key. It is handed over and the field is emptied. */
   readonly onSubmitKey: (apiKey: string, accountId: string) => void;
   /** The player asked for the key to be forgotten. */
@@ -50,6 +53,8 @@ export interface LandingModel {
   readonly selectedOptionId: string | null;
   /** The side the player will play. */
   readonly humanColor: Color;
+  /** How Jev should play. */
+  readonly style: JevStyle;
   /** True while the deployment's answer is still on its way. */
   readonly loading: boolean;
   /** True while a game is being created. */
@@ -74,6 +79,14 @@ export interface LandingElements {
   readonly white: HTMLInputElement;
   /** The side the player will play. */
   readonly black: HTMLInputElement;
+  /** How Jev should play. */
+  readonly styleBalanced: HTMLInputElement;
+  /** How Jev should play. */
+  readonly styleDefensive: HTMLInputElement;
+  /** How Jev should play. */
+  readonly styleAggressive: HTMLInputElement;
+  /** The sentence explaining the chosen style. */
+  readonly styleNote: HTMLElement;
   /** The form that takes the visitor's key. */
   readonly byok: HTMLElement;
   /** The key field. */
@@ -113,6 +126,10 @@ export function collectLanding(root: Document): LandingElements {
     unavailable: need<HTMLElement>('landing-unavailable'),
     white: need<HTMLInputElement>('landing-color-white'),
     black: need<HTMLInputElement>('landing-color-black'),
+    styleBalanced: need<HTMLInputElement>('landing-style-balanced'),
+    styleDefensive: need<HTMLInputElement>('landing-style-defensive'),
+    styleAggressive: need<HTMLInputElement>('landing-style-aggressive'),
+    styleNote: need<HTMLElement>('landing-style-note'),
     byok: need<HTMLElement>('landing-byok'),
     apiKey: need<HTMLInputElement>('landing-api-key'),
     accountId: need<HTMLInputElement>('landing-account-id'),
@@ -152,6 +169,9 @@ export class LandingScreen {
         this.#callbacks.onSelectColor('black');
       }
     });
+    this.#wireStyle(this.#elements.styleBalanced, 'balanced');
+    this.#wireStyle(this.#elements.styleDefensive, 'defensive');
+    this.#wireStyle(this.#elements.styleAggressive, 'aggressive');
     this.#elements.play.addEventListener('click', () => {
       this.#callbacks.onPlay();
     });
@@ -174,6 +194,7 @@ export class LandingScreen {
     this.#renderOptions(model);
     this.#renderUnavailable(model);
     this.#renderColor(model);
+    this.#renderStyle(model);
     this.#renderByok(model);
     this.#renderKeepSignedIn(model);
     this.#renderPlay(model);
@@ -279,6 +300,24 @@ export class LandingScreen {
   #renderColor(model: LandingModel): void {
     this.#elements.white.checked = model.humanColor === 'white';
     this.#elements.black.checked = model.humanColor === 'black';
+  }
+
+  /** How Jev will play, and what that means. */
+  #renderStyle(model: LandingModel): void {
+    const style: JevStyle = model.style ?? 'balanced';
+    this.#elements.styleBalanced.checked = style === 'balanced';
+    this.#elements.styleDefensive.checked = style === 'defensive';
+    this.#elements.styleAggressive.checked = style === 'aggressive';
+    this.#elements.styleNote.textContent = describeStyle(style);
+  }
+
+  /** Wires one of the style radios. */
+  #wireStyle(input: HTMLInputElement, style: JevStyle): void {
+    input.addEventListener('change', () => {
+      if (input.checked) {
+        this.#callbacks.onSelectStyle(style);
+      }
+    });
   }
 
   /** The bring-your-own-key form. */

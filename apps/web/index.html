@@ -14,81 +14,168 @@
     <div id="app" class="app">
       <section id="landing" class="landing" aria-labelledby="landing-title">
         <div class="landing__inner">
-          <p class="landing__eyebrow">Jev's Gambit</p>
-          <h1 id="landing-title" class="landing__title">Play chess against a decision model.</h1>
-          <p class="landing__premise">
-            The model may choose any legal move — but it cannot cheat, and it cannot make a move
-            that is not on the board.
-          </p>
-
-          <fieldset class="landing__colour">
-            <legend class="landing__colour-legend">Your side</legend>
-            <label class="landing__colour-option">
-              <input type="radio" name="jev-color" id="landing-color-white" value="white" checked />
-              <span>White</span>
-            </label>
-            <label class="landing__colour-option">
-              <input type="radio" name="jev-color" id="landing-color-black" value="black" />
-              <span>Black</span>
-            </label>
-            <p class="landing__colour-note">Playing Black means the model opens the game.</p>
-          </fieldset>
-
-          <div id="landing-options" class="providers"></div>
-          <ul id="landing-unavailable" class="providers__unavailable" hidden></ul>
-
-          <form id="landing-byok" class="byok" hidden>
-            <h2 class="byok__heading">Your own key</h2>
-            <label class="byok__label" for="landing-api-key">API key</label>
-            <input
-              id="landing-api-key"
-              class="byok__input"
-              type="password"
-              name="api-key"
-              autocomplete="off"
-              autocapitalize="off"
-              autocorrect="off"
-              spellcheck="false"
-              maxlength="512"
-            />
-            <div id="landing-account-id-field" class="byok__field" hidden>
-              <label class="byok__label" for="landing-account-id">Account identifier</label>
-              <input
-                id="landing-account-id"
-                class="byok__input"
-                type="text"
-                name="account-id"
-                autocomplete="off"
-                spellcheck="false"
-                maxlength="64"
-              />
-            </div>
-            <p class="byok__privacy">
-              Your key is held in this page's memory for as long as it is open. It is sent to the
-              server with each request that needs it, it is never written to storage by the browser,
-              and it is never placed in a URL. Reload the page and it is gone.
+          <header class="landing__masthead">
+            <p class="landing__eyebrow">
+              <span class="landing__mark" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+                  <rect x="0" y="0" width="8" height="8" fill="currentColor" />
+                  <rect x="8" y="8" width="8" height="8" fill="currentColor" />
+                  <rect
+                    x="8.625"
+                    y="0.625"
+                    width="6.75"
+                    height="6.75"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.25"
+                  />
+                  <rect
+                    x="0.625"
+                    y="8.625"
+                    width="6.75"
+                    height="6.75"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.25"
+                  />
+                </svg>
+              </span>
+              <span>Jev's Gambit</span>
             </p>
-            <div class="byok__actions">
-              <button type="submit" class="button">Use this key</button>
-              <button type="button" id="landing-clear-key" class="button" hidden>Clear key</button>
+            <span class="landing__masthead-rule" aria-hidden="true"></span>
+          </header>
+
+          <div class="landing__intro">
+            <h1 id="landing-title" class="landing__title">
+              Play chess against a <em>decision model</em>.
+            </h1>
+            <p class="landing__premise">
+              The model may choose any legal move — but it cannot cheat, and it cannot make a move
+              that is not on the board.
+            </p>
+          </div>
+
+          <div class="landing__conditions">
+            <fieldset class="landing__colour">
+              <legend class="landing__colour-legend">Your side</legend>
+              <div class="landing__colour-options">
+                <label class="landing__colour-option">
+                  <input
+                    type="radio"
+                    name="jev-color"
+                    id="landing-color-white"
+                    value="white"
+                    checked
+                  />
+                  <span>White</span>
+                </label>
+                <label class="landing__colour-option">
+                  <input type="radio" name="jev-color" id="landing-color-black" value="black" />
+                  <span>Black</span>
+                </label>
+              </div>
+              <p class="landing__colour-note">Playing Black means the model opens the game.</p>
+            </fieldset>
+
+            <fieldset class="landing__style" aria-describedby="landing-style-note">
+              <legend class="landing__style-legend">Jev's style</legend>
+              <div class="landing__style-options">
+                <label class="landing__style-option">
+                  <input
+                    type="radio"
+                    name="jev-style"
+                    id="landing-style-balanced"
+                    value="balanced"
+                    checked
+                  />
+                  <span>Balanced</span>
+                </label>
+                <label class="landing__style-option">
+                  <input
+                    type="radio"
+                    name="jev-style"
+                    id="landing-style-defensive"
+                    value="defensive"
+                  />
+                  <span>Defensive</span>
+                </label>
+                <label class="landing__style-option">
+                  <input
+                    type="radio"
+                    name="jev-style"
+                    id="landing-style-aggressive"
+                    value="aggressive"
+                  />
+                  <span>Aggressive</span>
+                </label>
+              </div>
+              <p id="landing-style-note" class="landing__style-note">
+                Balanced — flexible, sensible play.
+              </p>
+            </fieldset>
+          </div>
+
+          <div class="landing__sheet">
+            <div id="landing-options" class="providers"></div>
+            <ul id="landing-unavailable" class="providers__unavailable" hidden></ul>
+
+            <form id="landing-byok" class="byok" hidden>
+              <h2 class="byok__heading">Your own key</h2>
+              <label class="byok__label" for="landing-api-key">API key</label>
+              <input
+                id="landing-api-key"
+                class="byok__input"
+                type="password"
+                name="api-key"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                maxlength="512"
+              />
+              <div id="landing-account-id-field" class="byok__field" hidden>
+                <label class="byok__label" for="landing-account-id">Account identifier</label>
+                <input
+                  id="landing-account-id"
+                  class="byok__input"
+                  type="text"
+                  name="account-id"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="64"
+                />
+              </div>
+              <p class="byok__privacy">
+                Your key is held in this page's memory for as long as it is open. It is sent to the
+                server with each request that needs it, it is never written to storage by the
+                browser, and it is never placed in a URL. Reload the page and it is gone.
+              </p>
+              <div class="byok__actions">
+                <button type="submit" class="button">Use this key</button>
+                <button type="button" id="landing-clear-key" class="button" hidden>
+                  Clear key
+                </button>
+              </div>
+              <p id="landing-byok-status" class="byok__status" role="status"></p>
+            </form>
+
+            <label class="keep">
+              <input type="checkbox" id="landing-keep-signed-in" />
+              <span>Keep me signed in on this tab</span>
+            </label>
+            <p class="keep__note">
+              Your session token is then kept in this tab's session storage, so a reload can reopen
+              the game. It is cleared when the tab is closed, and it is never written to long-term
+              storage.
+            </p>
+
+            <div class="landing__start">
+              <button id="play-button" type="button" class="button button--primary" disabled>
+                Play
+              </button>
+              <p id="landing-note" class="landing__note"></p>
             </div>
-            <p id="landing-byok-status" class="byok__status" role="status"></p>
-          </form>
-
-          <label class="keep">
-            <input type="checkbox" id="landing-keep-signed-in" />
-            <span>Keep me signed in on this tab</span>
-          </label>
-          <p class="keep__note">
-            Your session token is then kept in this tab's session storage, so a reload can reopen
-            the game. It is cleared when the tab is closed, and it is never written to long-term
-            storage.
-          </p>
-
-          <button id="play-button" type="button" class="button button--primary" disabled>
-            Play
-          </button>
-          <p id="landing-note" class="landing__note"></p>
+          </div>
         </div>
       </section>
 
@@ -116,7 +203,7 @@
         </div>
 
         <aside class="game__panels" aria-label="Game information">
-          <section class="panel" aria-labelledby="status-heading">
+          <section class="panel panel--status" aria-labelledby="status-heading">
             <h2 id="status-heading" class="panel__heading">Status</h2>
             <p id="status-line" class="panel__status">Starting…</p>
             <p id="status-detail" class="panel__detail"></p>
@@ -125,7 +212,7 @@
             <p id="claimable-note" class="panel__claimable" hidden></p>
           </section>
 
-          <section class="panel" aria-labelledby="history-heading">
+          <section class="panel panel--history" aria-labelledby="history-heading">
             <h2 id="history-heading" class="panel__heading">Moves</h2>
             <ol id="history-list" class="history"></ol>
           </section>

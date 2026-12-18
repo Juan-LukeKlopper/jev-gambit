@@ -44,6 +44,7 @@ import {
   type CreateGameResponse,
   type DecisionState,
   type GameStateResponse,
+  type JevStyle,
   type LegalMove,
   type MoveResponse,
   type PlayedMove,
@@ -212,6 +213,7 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
             gameId: payload.gameId,
             provider: payload.provider,
             humanColor: payload.humanColor,
+            style: payload.style,
             startFen: DEFAULT_POSITION,
             sessionId,
             createdAt: now,
@@ -375,6 +377,7 @@ async function playOpeningMove(
     signal,
     credential: toResolvedCredential(payload.credential),
     sessionId: prepared.state.sessionId,
+    style: prepared.state.style,
     reservation,
   });
 
@@ -449,6 +452,7 @@ async function buildCreateResponse(
     sessionToken,
     provider: state.provider,
     humanColor: state.humanColor,
+    style: state.style,
     fen: game.fen,
     turn: game.turn,
     legalMoves: game.legalMoves(),
@@ -484,6 +488,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
             readonly plan: ModelTurnPlan;
             readonly provider: ProviderId;
             readonly sessionId: string;
+            readonly style: JevStyle;
             readonly recovery: boolean;
           }
         | { readonly kind: 'replay'; readonly body: string | null; readonly sessionId: string }
@@ -606,6 +611,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
               kind: 'reserved',
               provider: current.provider,
               sessionId: current.sessionId,
+              style: current.style,
               plan,
               recovery: true,
             },
@@ -739,6 +745,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
             kind: 'reserved',
             provider: current.provider,
             sessionId: current.sessionId,
+            style: current.style,
             plan: {
               game,
               candidates: game.legalMoves(),
@@ -853,6 +860,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
             signal: request.signal,
             credential: toResolvedCredential(payload.credential),
             sessionId,
+            style: reservation.style,
             reservation: g,
           });
           turn = performed.turn;
@@ -937,6 +945,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
         gameId: payload.gameId,
         branchId: payload.branchId,
         sessionToken,
+        style: reservation.style,
         ply: history.length,
         fen: plan.game.fen,
         turn: plan.game.turn,
@@ -1368,6 +1377,7 @@ async function handleBranch(context: GameSessionContext, request: Request): Prom
         gameId: payload.gameId,
         branchId,
         sessionToken,
+        style: outcome.state.style,
         ply: history.length,
         fen: game.fen,
         turn: game.turn,
@@ -1465,6 +1475,7 @@ async function handleState(context: GameSessionContext, request: Request): Promi
       gameId: state.gameId,
       branchId: branch.branchId,
       sessionToken,
+      style: state.style,
       ply: history.length,
       fen: game.fen,
       turn: game.turn,
@@ -1586,6 +1597,7 @@ async function handleResign(context: GameSessionContext, request: Request): Prom
       gameId: state.gameId,
       branchId: branch.branchId,
       sessionToken,
+      style: state.style,
       ply: history.length,
       fen: game.fen,
       turn: game.turn,
@@ -1705,6 +1717,8 @@ async function performModelTurn(
     readonly credential: ResolvedCredential | undefined;
     /** The game session this turn belongs to. */
     readonly sessionId: string;
+    /** The game's play style, passed through to the provider. */
+    readonly style: JevStyle;
     /**
      * A reservation the caller already took. When present, this function
      * neither reserves nor releases: the caller owns it.
@@ -1741,6 +1755,7 @@ async function performModelTurn(
       credential: options.credential,
       position: options.plan.position,
       candidates: options.plan.candidates,
+      style: options.style,
     });
 
     const outcome = options.plan.game.moveById(turn.selected.id);

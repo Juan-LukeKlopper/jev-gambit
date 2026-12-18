@@ -2,23 +2,38 @@
  * The tween helpers.
  *
  * The helpers do not need a browser to be checked: what matters is that a
- * movement puts the piece where it was going, that it can be finished
- * early, and that a movement with no time to run does not start a tween at
- * all — which is what less motion means.
+ * movement puts the piece where it was going, that a capture topples and
+ * falls under a gravity-style ease before it is destroyed, that a movement
+ * can be finished early, and that a movement with no time to run does not
+ * start a tween at all — which is what less motion means.
  */
 
 import type Phaser from 'phaser';
 import { describe, expect, it } from 'vitest';
 
-import { CAPTURE_DURATION, MOVE_DURATION, fadeOutAndDestroy, moveTo } from './animations.js';
-import type { Fadeable, Movable } from './animations.js';
+import {
+  CAPTURE_DRIFT,
+  CAPTURE_DURATION,
+  CAPTURE_FALL_DISTANCE,
+  CAPTURE_SCALE,
+  CAPTURE_SPIN,
+  MOVE_DURATION,
+  fadeOutAndDestroy,
+  moveTo,
+  toppleAndDestroy,
+} from './animations.js';
+import type { Fadeable, Movable, Toppleable } from './animations.js';
 
 /** The shape of the configuration the helpers hand to the tween manager. */
 interface TweenConfig {
   readonly targets: { setPosition(x: number, y: number): unknown };
-  readonly x: number;
-  readonly y: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly rotation?: number;
+  readonly scale?: number;
+  readonly alpha?: number;
   readonly duration: number;
+  readonly ease?: string;
   readonly onComplete?: () => void;
   readonly onStop?: () => void;
 }
@@ -47,7 +62,21 @@ class FakeTween {
       return;
     }
     this.completed = true;
-    this.config.targets.setPosition(this.config.x, this.config.y);
+    const target = this.config.targets;
+    if (typeof this.config.x === 'number' && typeof this.config.y === 'number') {
+      target.setPosition(this.config.x, this.config.y);
+    }
+    if (target instanceof FakeTarget) {
+      if (typeof this.config.rotation === 'number') {
+        target.rotation = this.config.rotation;
+      }
+      if (typeof this.config.scale === 'number') {
+        target.scale = this.config.scale;
+      }
+      if (typeof this.config.alpha === 'number') {
+        target.alpha = this.config.alpha;
+      }
+    }
     this.config.onComplete?.();
   }
 }
@@ -71,6 +100,7 @@ class FakeTarget {
   destroyed = false;
   x = 0;
   y = 0;
+  rotation = 0;
   alpha = 1;
   scale = 1;
 
@@ -106,6 +136,10 @@ function asMovable(target: FakeTarget): Movable {
 
 function asFadeable(target: FakeTarget): Fadeable {
   return target as unknown as Fadeable;
+}
+
+function asToppleable(target: FakeTarget): Toppleable {
+  return target as unknown as Toppleable;
 }
 
 describe('moveTo', () => {
@@ -166,6 +200,93 @@ describe('moveTo', () => {
 
     expect(target.x).toBe(0);
     expect(target.y).toBe(0);
+  });
+});
+
+describe('toppleAndDestroy', () => {
+  it('tilts, falls under gravity and destroys the captured piece', async () => {
+    const scene = new FakeScene();
+    const target = new FakeTarget();
+    target.x = 100;
+    target.y = 200;
+    target.rotation = 0.2;
+
+    const movement = toppleAndDestroy(asScene(scene), asToppleable(target), CAPTURE_DURATION, 1);
+    expect(target.destroyed).toBe(false);
+    expect(scene.added).toHaveLength(1);
+
+    const config = scene.added[0]?.config;
+    expect(config?.duration).toBe(CAPTURE_DURATION);
+    expect(config?.x).toBe(100 + CAPTURE_DRIFT);
+    expect(config?.y).toBe(200 + CAPTURE_FALL_DISTANCE);
+    expect(config?.rotation).toBeCloseTo(0.2 + CAPTURE_SPIN);
+    expect(config?.scale).toBe(CAPTURE_SCALE);
+    expect(config?.alpha).toBe(0);
+    expect(config?.ease).toContain('easeIn');
+
+    scene.added[0]?.complete();
+    await movement.done;
+
+    expect(target.destroyed).toBe(true);
+    expect(target.y).toBe(200 + CAPTURE_FALL_DISTANCE);
+    expect(target.rotation).toBeCloseTo(0.2 + CAPTURE_SPIN);
+    expect(target.scale).toBe(CAPTURE_SCALE);
+    expect(target.alpha).toBe(0);
+  });
+
+  it('topples the other way when the direction is negative', () => {
+    const scene = new FakeScene();
+    const target = new FakeTarget();
+    target.x = 300;
+    target.y = 400;
+    target.rotation = -0.1;
+
+    toppleAndDestroy(asScene(scene), asToppleable(target), CAPTURE_DURATION, -1);
+    const config = scene.added[0]?.config;
+
+    expect(config?.x).toBe(300 - CAPTURE_DRIFT);
+    expect(config?.y).toBe(400 + CAPTURE_FALL_DISTANCE);
+    expect(config?.rotation).toBeCloseTo(-0.1 - CAPTURE_SPIN);
+  });
+
+  it('destroys the piece at once when finishing or cancelling early', async () => {
+    for (const stop of ['finish', 'cancel'] as const) {
+      const scene = new FakeScene();
+      const target = new FakeTarget();
+
+      const movement = toppleAndDestroy(asScene(scene), asToppleable(target), CAPTURE_DURATION);
+      if (stop === 'finish') {
+        movement.finish();
+      } else {
+        movement.cancel();
+      }
+      await movement.done;
+
+      expect(target.destroyed).toBe(true);
+      expect(scene.added[0]?.stopped).toBe(true);
+    }
+  });
+
+  it('destroys the piece at once when there is no time to animate', async () => {
+    const scene = new FakeScene();
+    const target = new FakeTarget();
+
+    const movement = toppleAndDestroy(asScene(scene), asToppleable(target), 0);
+    await movement.done;
+
+    expect(scene.added).toHaveLength(0);
+    expect(target.destroyed).toBe(true);
+  });
+
+  it('does nothing to a piece that is already destroyed', async () => {
+    const scene = new FakeScene();
+    const target = new FakeTarget();
+    target.destroy();
+
+    const movement = toppleAndDestroy(asScene(scene), asToppleable(target), CAPTURE_DURATION);
+    await movement.done;
+
+    expect(scene.added).toHaveLength(0);
   });
 });
 

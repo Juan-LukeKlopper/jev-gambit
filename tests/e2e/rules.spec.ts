@@ -16,6 +16,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from './support/fixtures.js';
 import {
   clickSquare,
+  dismissWinScreen,
   historyRows,
   playMoves,
   readMirror,
@@ -178,6 +179,7 @@ test.describe('the export', () => {
     }
 
     await expect(page.locator('#game-over')).toBeVisible();
+    await dismissWinScreen(page);
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),

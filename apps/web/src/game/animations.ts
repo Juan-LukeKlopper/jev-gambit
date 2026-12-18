@@ -15,14 +15,25 @@ import type Phaser from 'phaser';
 
 /** How long a piece takes to travel between two squares, in milliseconds. */
 export const MOVE_DURATION = 190;
-/** How long a captured piece takes to fade out, in milliseconds. */
-export const CAPTURE_DURATION = 140;
+/** How long a captured piece takes topple off the board, in milliseconds. */
+export const CAPTURE_DURATION = 320;
+/** How far down a toppling piece falls, in board-space pixels. */
+export const CAPTURE_FALL_DISTANCE = 96;
+/** How far sideways a toppling piece drifts, in board-space pixels. */
+export const CAPTURE_DRIFT = 36;
+/** How far a toppling piece rotates, in radians. */
+export const CAPTURE_SPIN = 1.15;
+/** The final scale of a toppling piece as it disappears. */
+export const CAPTURE_SCALE = 0.72;
 
 /** A game object that can be moved about. */
 export type Movable = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform;
 
 /** A game object that can be faded away and destroyed. */
 export type Fadeable = Movable & Phaser.GameObjects.Components.AlphaSingle;
+
+/** A game object that can be toppled off the board. */
+export type Toppleable = Fadeable;
 
 /**
  * A movement in progress.
@@ -111,6 +122,81 @@ export function moveTo(
         return;
       }
       tween.stop();
+    },
+  };
+}
+
+/**
+ * Topple a captured piece off the board and destroy it.
+ *
+ * The piece tilts over, drifts away from the square it was standing on,
+ * accelerates downward under a gravity-style ease, shrinks slightly and
+ * fades. Finishing or stopping the movement destroys the object at once, so
+ * a reduced-motion player or a scene teardown never leaves a ghost piece
+ * behind.
+ */
+export function toppleAndDestroy(
+  scene: Phaser.Scene,
+  target: Toppleable,
+  duration: number = CAPTURE_DURATION,
+  direction: 1 | -1 = 1,
+): Movement {
+  if (target.isDestroyed) {
+    return settled();
+  }
+  if (duration <= 0) {
+    target.destroy();
+    return settled();
+  }
+
+  const { promise, resolve } = deferred();
+  let finished = false;
+  const complete = (): void => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    if (!target.isDestroyed) {
+      target.destroy();
+    }
+    resolve();
+  };
+  const startY = target.y;
+  const startX = target.x;
+  const startRotation = target.rotation;
+  const tween = scene.tweens.add({
+    targets: target,
+    x: startX + direction * CAPTURE_DRIFT,
+    y: startY + CAPTURE_FALL_DISTANCE,
+    rotation: startRotation + direction * CAPTURE_SPIN,
+    scale: CAPTURE_SCALE,
+    alpha: 0,
+    duration,
+    // Gravity accelerates downward: the piece starts slow and falls faster.
+    ease: 'Quad.easeIn',
+    onComplete: complete,
+    onStop: complete,
+  });
+
+  return {
+    done: promise,
+    finish: () => {
+      if (finished) {
+        return;
+      }
+      if (!tween.isDestroyed()) {
+        tween.stop();
+      }
+      complete();
+    },
+    cancel: () => {
+      if (finished) {
+        return;
+      }
+      if (!tween.isDestroyed()) {
+        tween.stop();
+      }
+      complete();
     },
   };
 }

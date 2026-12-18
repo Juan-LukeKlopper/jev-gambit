@@ -15,6 +15,7 @@ describe('the initial state', () => {
     const state = initialState();
 
     expect(state.phase).toBe('landing');
+    expect(state.style).toBe('balanced');
     expect(state.gameId).toBeNull();
     expect(state.branchId).toBeNull();
     expect(state.sessionToken).toBeNull();
@@ -44,11 +45,12 @@ describe('the store', () => {
   it('merges a patch into the state', () => {
     const store = new Store();
 
-    store.setState({ phase: 'playing', gameId: 'game-1' });
+    store.setState({ phase: 'playing', gameId: 'game-1', style: 'aggressive' });
 
     const state = store.getState();
     expect(state.phase).toBe('playing');
     expect(state.gameId).toBe('game-1');
+    expect(state.style).toBe('aggressive');
     // The rest of the state survives.
     expect(state.turn).toBe('white');
   });

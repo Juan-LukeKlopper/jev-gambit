@@ -175,9 +175,30 @@ export async function applyStep(board: AnimationBoard, step: AnimationStep): Pro
   }
 }
 
-/** Play a move on a board, one step at a time. */
+/**
+ * Play a move on a board.
+ *
+ * The captured piece starts toppling at the same time as the capturing
+ * piece slides toward its square, so a capture reads as one gesture rather
+ * than a pause followed by a slide. The capture is still removed from the
+ * board first: the slide always sees the captured square as empty. Every
+ * other step (castling, promotion) waits in order.
+ */
 export async function performMove(board: AnimationBoard, hint: MoveHint): Promise<void> {
-  for (const step of planMove(hint, board)) {
+  const steps = planMove(hint, board);
+  let index = 0;
+  while (index < steps.length) {
+    const step = steps[index];
+    if (step === undefined) {
+      break;
+    }
+    const next = steps[index + 1];
+    if (step.kind === 'capture' && next?.kind === 'slide') {
+      await Promise.all([applyStep(board, step), applyStep(board, next)]);
+      index += 2;
+      continue;
+    }
     await applyStep(board, step);
+    index += 1;
   }
 }

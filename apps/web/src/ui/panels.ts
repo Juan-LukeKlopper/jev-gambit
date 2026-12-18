@@ -157,7 +157,11 @@ export class Panels {
       state.alternatives,
       attribution,
     );
-    this.#elements.opponentNote.textContent = describeOpponent(attribution, state.playMode);
+    this.#elements.opponentNote.textContent = describeOpponent(
+      attribution,
+      state.playMode,
+      state.style,
+    );
 
     const check = describeCheck(state.inCheck, state.turn);
     this.#elements.checkNote.textContent = check;

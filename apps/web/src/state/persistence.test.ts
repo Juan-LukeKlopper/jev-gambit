@@ -75,6 +75,7 @@ const SAVED: SavedGame = {
   branchId: 'main',
   provider: 'jev',
   humanColor: 'white',
+  style: 'defensive',
   branches: [
     { branchId: 'main', parentBranchId: null, ply: 0, san: null },
     { branchId: 'branch-1', parentBranchId: 'main', ply: 4, san: 'e5' },
@@ -176,7 +177,36 @@ describe('the saved game', () => {
     const loaded = loadSavedGame(storage);
     expect(loaded?.provider).toBe('mock');
     expect(loaded?.humanColor).toBe('white');
+    expect(loaded?.style).toBe('balanced');
     expect(loaded?.branches).toEqual([]);
+  });
+
+  it('defaults an older save with no style to balanced', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      SAVED_GAME_KEY,
+      JSON.stringify({ gameId: 'game-1', branchId: 'main', provider: 'jev', humanColor: 'black' }),
+    );
+
+    expect(loadSavedGame(storage)?.style).toBe('balanced');
+  });
+
+  it('preserves a saved style and rejects an unknown one', () => {
+    const storage = memoryStorage();
+    saveSavedGame(storage, SAVED);
+    expect(loadSavedGame(storage)?.style).toBe('defensive');
+
+    storage.setItem(
+      SAVED_GAME_KEY,
+      JSON.stringify({
+        gameId: 'game-1',
+        branchId: 'main',
+        provider: 'jev',
+        humanColor: 'white',
+        style: 'reckless',
+      }),
+    );
+    expect(loadSavedGame(storage)?.style).toBe('balanced');
   });
 
   it('drops the branches it cannot understand', () => {
@@ -231,14 +261,17 @@ describe('the saved game', () => {
     // No token, no key, no position.
     expect(written).not.toContain('token');
     expect(written).not.toContain('apiKey');
-    expect(written).not.toContain('fen');
-    expect(Object.keys(JSON.parse(written) as Record<string, unknown>).sort()).toEqual([
+    const parsed = JSON.parse(written) as Record<string, unknown>;
+    expect(parsed).not.toHaveProperty('fen');
+    expect(Object.keys(parsed).sort()).toEqual([
       'branchId',
       'branches',
       'gameId',
       'humanColor',
       'provider',
+      'style',
     ]);
+    expect(written).toContain('defensive');
   });
 
   it('is not written when there is no storage', () => {

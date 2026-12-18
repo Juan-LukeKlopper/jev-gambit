@@ -38,11 +38,14 @@ import {
   buildChoices,
   buildCriteria,
   buildInstructions,
+  buildJevCriteria,
   buildStatePayload,
+  countMaterial,
   describeMove,
+  moveCriteria,
   renderStateText,
 } from '../state.js';
-import { TEST_CANDIDATES, TEST_POSITION } from '../fixtures/common.js';
+import { CANDIDATE_IDS, TEST_CANDIDATES, TEST_POSITION } from '../fixtures/common.js';
 
 /** A promotion move. */
 const PROMOTION: LegalMove = {
@@ -95,40 +98,120 @@ const QUEENSIDE_CASTLING: LegalMove = {
   flags: ['Q'],
 };
 
+/** A checking capture. */
+const CHECK: LegalMove = {
+  id: 'c4f7',
+  san: 'Bxf7+',
+  from: 'c4',
+  to: 'f7',
+  piece: 'b',
+  capture: 'p',
+};
+
+/** A mating capture. */
+const CHECKMATE: LegalMove = {
+  id: 'h5f7',
+  san: 'Qxf7#',
+  from: 'h5',
+  to: 'f7',
+  piece: 'q',
+  capture: 'p',
+};
+
 describe('the structured state payload', () => {
-  it('carries the board, the FEN and the counters', () => {
+  it('carries the named position facts without a duplicate FEN encoding', () => {
     const payload = buildStatePayload(TEST_POSITION);
 
-    expect(payload.game).toBe('chess');
-    expect(payload.turn).toBe('black');
-    expect(payload.board).toEqual(TEST_POSITION.board);
-    expect(payload.castling).toBe('KQkq');
-    expect(payload.enPassant).toBe('e3');
-    expect(payload.fen).toBe(TEST_POSITION.fen);
-    expect(payload.lastMoves).toEqual(['e4']);
-    expect(payload.moveNumber).toBe(1);
+    expect(payload).toEqual({
+      sideToMove: 'black',
+      inCheck: false,
+      board: TEST_POSITION.board,
+      boardLegend: 'rank 8 first, files a to h; uppercase = White, lowercase = Black, . = empty',
+      castlingRights: {
+        white: { kingside: true, queenside: true },
+        black: { kingside: true, queenside: true },
+      },
+      enPassantTarget: 'e3',
+      moveNumber: 1,
+      halfmoveClock: 0,
+      recentMoves: ['e4'],
+      material: {
+        white: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
+        black: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
+      },
+    });
+    expect('fen' in payload).toBe(false);
+  });
+
+  it('maps missing castling and en passant to explicit empty values', () => {
+    const payload = buildStatePayload({
+      ...TEST_POSITION,
+      castling: 'Kq',
+      enPassant: '-',
+      inCheck: true,
+    });
+
+    expect(payload.castlingRights).toEqual({
+      white: { kingside: true, queenside: false },
+      black: { kingside: false, queenside: true },
+    });
+    expect(payload.enPassantTarget).toBeNull();
+    expect(payload.inCheck).toBe(true);
+  });
+
+  it('defaults check status to false when the state does not carry it', () => {
+    const { inCheck: _inCheck, ...withoutCheck } = TEST_POSITION;
+
+    expect(buildStatePayload(withoutCheck).inCheck).toBe(false);
+  });
+
+  it('counts both sides’ material from the board without counting kings', () => {
+    expect(countMaterial(TEST_POSITION.board)).toEqual({
+      white: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
+      black: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
+    });
+
+    expect(countMaterial(Array.from({ length: 8 }, () => '........'))).toEqual({
+      white: { pawns: 0, knights: 0, bishops: 0, rooks: 0, queens: 0 },
+      black: { pawns: 0, knights: 0, bishops: 0, rooks: 0, queens: 0 },
+    });
   });
 });
 
 describe('the text rendering of the position', () => {
-  it('names the game, the side to move and the board', () => {
+  it('names the game, the side to move, the board and the computed facts', () => {
     const text = renderStateText(TEST_POSITION);
 
     expect(text).toContain('Game: standard chess.');
     expect(text).toContain('Side to move: black.');
-    expect(text).toContain('Board (rank 8 first, uppercase = White):');
+    expect(text).toContain('Side to move in check: no.');
+    expect(text).toContain(
+      'Board (rank 8 first, uppercase = White, lowercase = Black, . = empty):',
+    );
     expect(text).toContain('rnbqkbnr');
-    expect(text).toContain(`FEN: ${TEST_POSITION.fen}`);
-    expect(text).toContain('Castling rights: KQkq');
+    expect(text).not.toContain('FEN');
+    expect(text).toContain(
+      'Castling rights: White kingside, White queenside, Black kingside, Black queenside',
+    );
     expect(text).toContain('En passant target: e3');
+    expect(text).toContain('Move number: 1');
     expect(text).toContain('Halfmove clock: 0');
-    expect(text).toContain('Fullmove number: 1');
+    expect(text).toContain('White 8 pawns, 2 knights, 2 bishops, 2 rooks, 1 queen');
+    expect(text).toContain('Black 8 pawns, 2 knights, 2 bishops, 2 rooks, 1 queen');
   });
 
-  it('says that there are no castling rights when there are none', () => {
-    const text = renderStateText({ ...TEST_POSITION, castling: '' });
+  it('says that there are no castling rights, en passant or check when there are none', () => {
+    const text = renderStateText({ ...TEST_POSITION, castling: '', enPassant: '-' });
 
     expect(text).toContain('Castling rights: none');
+    expect(text).toContain('En passant target: none');
+    expect(text).toContain('Side to move in check: no.');
+  });
+
+  it('reports check when the side to move is in check', () => {
+    expect(renderStateText({ ...TEST_POSITION, inCheck: true })).toContain(
+      'Side to move in check: yes.',
+    );
   });
 
   it('lists the recent moves when there are any', () => {
@@ -144,24 +227,44 @@ describe('the text rendering of the position', () => {
 
 describe('the instructions', () => {
   it('asks White for its move', () => {
-    expect(buildInstructions({ ...TEST_POSITION, turn: 'white' })).toContain(
-      'Which legal chess move should White play next?',
+    expect(buildInstructions({ ...TEST_POSITION, turn: 'white' })).toBe(
+      'Which legal chess move is strongest for White?',
     );
   });
 
   it('asks Black for its move', () => {
-    expect(buildInstructions({ ...TEST_POSITION, turn: 'black' })).toContain(
-      'Which legal chess move should Black play next?',
+    expect(buildInstructions({ ...TEST_POSITION, turn: 'black' })).toBe(
+      'Which legal chess move is strongest for Black?',
     );
   });
 
-  it('says that the options are all the legal moves', () => {
-    const instructions = buildInstructions(TEST_POSITION);
-
-    expect(instructions).toContain('Choose exactly one of the listed options.');
-    expect(instructions).toContain(
-      'The options are all and only the legal moves in this position.',
+  it('changes the single judgment for each style', () => {
+    expect(buildInstructions(TEST_POSITION, 'balanced')).toBe(
+      'Which legal chess move is strongest for Black?',
     );
+    expect(buildInstructions(TEST_POSITION, 'defensive')).toBe(
+      'Which legal chess move is the safest and most defensive for Black?',
+    );
+    expect(buildInstructions(TEST_POSITION, 'aggressive')).toBe(
+      'Which legal chess move is the strongest attacking move for Black?',
+    );
+    expect(
+      new Set(
+        (['balanced', 'defensive', 'aggressive'] as const).map((style) =>
+          buildInstructions(TEST_POSITION, style),
+        ),
+      ).size,
+    ).toBe(3);
+  });
+
+  it('stays a direct question without prompt preamble or output-format instructions', () => {
+    for (const style of ['balanced', 'defensive', 'aggressive'] as const) {
+      const instructions = buildInstructions(TEST_POSITION, style);
+      expect(instructions.endsWith('?')).toBe(true);
+      expect(instructions).not.toContain('Choose exactly one');
+      expect(instructions).not.toContain('Consider');
+      expect(instructions).not.toContain('options are');
+    }
   });
 });
 
@@ -181,16 +284,18 @@ describe('describeMove', () => {
     expect(describeMove(CAPTURE)).toBe('Qxh4 — queen from d8 to h4, capturing pawn');
   });
 
-  it('calls an en passant capture by its name', () => {
-    expect(describeMove(EN_PASSANT)).toBe('exd6 — pawn from e5 to d6, en passant capture');
+  it('calls an en passant capture by its name and captured piece', () => {
+    expect(describeMove(EN_PASSANT)).toBe('exd6 — pawn from e5 to d6, capturing pawn en passant');
   });
 
-  it('calls a kingside castle by its name', () => {
-    expect(describeMove(CASTLING)).toBe('O-O — king from e1 to g1, castling');
+  it('names the side when castling', () => {
+    expect(describeMove(CASTLING)).toBe('O-O — king from e1 to g1, castling kingside');
+    expect(describeMove(QUEENSIDE_CASTLING)).toBe('O-O-O — king from e1 to c1, castling queenside');
   });
 
-  it('calls a queenside castle by its name', () => {
-    expect(describeMove(QUEENSIDE_CASTLING)).toBe('O-O-O — king from e1 to c1, castling');
+  it('names a check and a checkmate', () => {
+    expect(describeMove(CHECK)).toBe('Bxf7+ — bishop from c4 to f7, capturing pawn, check');
+    expect(describeMove(CHECKMATE)).toBe('Qxf7# — queen from h5 to f7, capturing pawn, checkmate');
   });
 
   it('says nothing extra for a quiet move', () => {
@@ -201,8 +306,96 @@ describe('describeMove', () => {
   });
 });
 
+describe('the structured move criteria', () => {
+  it('describes every fact of a quiet move', () => {
+    expect(moveCriteria(TEST_CANDIDATES[0] ?? PROMOTION)).toEqual({
+      san: 'c5',
+      piece: 'pawn',
+      from: 'c7',
+      to: 'c5',
+    });
+  });
+
+  it('describes promotion, capture, en passant, castling, check and checkmate', () => {
+    expect(moveCriteria(PROMOTION)).toEqual({
+      san: 'a8=Q',
+      piece: 'pawn',
+      from: 'a7',
+      to: 'a8',
+      promotion: 'queen',
+    });
+    expect(moveCriteria(CAPTURE)).toEqual({
+      san: 'Qxh4',
+      piece: 'queen',
+      from: 'd8',
+      to: 'h4',
+      capture: true,
+      capturedPiece: 'pawn',
+    });
+    expect(moveCriteria(EN_PASSANT)).toEqual({
+      san: 'exd6',
+      piece: 'pawn',
+      from: 'e5',
+      to: 'd6',
+      capture: true,
+      capturedPiece: 'pawn',
+      enPassant: true,
+    });
+    expect(moveCriteria(CASTLING)).toEqual({
+      san: 'O-O',
+      piece: 'king',
+      from: 'e1',
+      to: 'g1',
+      castling: 'kingside',
+    });
+    expect(moveCriteria(QUEENSIDE_CASTLING)).toEqual({
+      san: 'O-O-O',
+      piece: 'king',
+      from: 'e1',
+      to: 'c1',
+      castling: 'queenside',
+    });
+    expect(moveCriteria(CHECK)).toEqual({
+      san: 'Bxf7+',
+      piece: 'bishop',
+      from: 'c4',
+      to: 'f7',
+      capture: true,
+      capturedPiece: 'pawn',
+      check: true,
+    });
+    expect(moveCriteria(CHECKMATE)).toEqual({
+      san: 'Qxf7#',
+      piece: 'queen',
+      from: 'h5',
+      to: 'f7',
+      capture: true,
+      capturedPiece: 'pawn',
+      check: true,
+      checkmate: true,
+    });
+  });
+
+  it('builds structured criteria keyed by the move identifier', () => {
+    const criteria = buildJevCriteria(TEST_POSITION, TEST_CANDIDATES);
+
+    expect(Object.keys(criteria).sort()).toEqual([...CANDIDATE_IDS].sort());
+    for (const move of TEST_CANDIDATES) {
+      expect(criteria[move.id]).toEqual(moveCriteria(move));
+    }
+  });
+
+  it('orders options deterministically for the position, independent of input order', () => {
+    const forward = Object.keys(buildJevCriteria(TEST_POSITION, TEST_CANDIDATES));
+    const backward = Object.keys(buildJevCriteria(TEST_POSITION, [...TEST_CANDIDATES].reverse()));
+
+    expect(backward).toEqual(forward);
+    expect(Object.keys(buildJevCriteria(TEST_POSITION, TEST_CANDIDATES))).toEqual(forward);
+  });
+});
+
 describe('the criteria map and the choices array', () => {
-  it('keys the criteria by the move identifier', () => {
+  it('keys the string criteria by the move identifier', () => {
     const criteria = buildCriteria(TEST_CANDIDATES);
 
     expect(Object.keys(criteria)).toEqual(TEST_CANDIDATES.map((move) => move.id));

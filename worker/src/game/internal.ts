@@ -15,6 +15,7 @@
 import { z } from 'zod';
 import {
   colorSchema,
+  jevStyleSchema,
   moveIdSchema,
   providerIdSchema,
   submittedMoveSchema,
@@ -32,6 +33,7 @@ export const createGamePayloadSchema = z
     gameId: identifierSchema,
     provider: providerIdSchema,
     humanColor: colorSchema,
+    style: jevStyleSchema.default('balanced'),
     credential: visitorCredentialSchema.optional(),
   })
   .strict();

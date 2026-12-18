@@ -18,7 +18,8 @@
  * at all: the vault keeps it in memory and this module never sees it.
  */
 
-import type { Color, ProviderId } from '@jevs-gambit/contracts';
+import { JEV_STYLES } from '@jevs-gambit/contracts';
+import type { Color, JevStyle, ProviderId } from '@jevs-gambit/contracts';
 
 /** The provider identifiers the contract accepts. */
 const PROVIDER_IDS: readonly ProviderId[] = ['jev', 'clef', 'openai', 'mock'];
@@ -26,6 +27,11 @@ const PROVIDER_IDS: readonly ProviderId[] = ['jev', 'clef', 'openai', 'mock'];
 /** Whether `value` is a provider the contract accepts. */
 function isProviderId(value: string): value is ProviderId {
   return (PROVIDER_IDS as readonly string[]).includes(value);
+}
+
+/** Whether `value` is a play style the contract accepts. */
+export function isJevStyle(value: unknown): value is JevStyle {
+  return typeof value === 'string' && (JEV_STYLES as readonly string[]).includes(value);
 }
 
 import type { BranchFacts } from './timeline.js';
@@ -71,6 +77,8 @@ export interface SavedGame {
    * side the player may move.
    */
   readonly humanColor: Color;
+  /** The play style the game was created with. */
+  readonly style: JevStyle;
   /** Every branch the player has opened, so the timeline survives a reload. */
   readonly branches: readonly BranchFacts[];
 }
@@ -145,6 +153,9 @@ export function loadSavedGame(storage: KeyValueStorage | null): SavedGame | null
     branchId,
     provider,
     humanColor: humanColor === 'black' ? 'black' : 'white',
+    // Old saves predate styles, and an unknown style falls back to the
+    // balanced default rather than discarding the whole record.
+    style: isJevStyle(record.style) ? record.style : 'balanced',
     branches,
   };
 }
@@ -192,6 +203,7 @@ export function saveSavedGame(storage: KeyValueStorage | null, saved: SavedGame)
     branchId: saved.branchId,
     provider: saved.provider,
     humanColor: saved.humanColor,
+    style: saved.style,
     branches: saved.branches.map((branch) => ({
       branchId: branch.branchId,
       parentBranchId: branch.parentBranchId,

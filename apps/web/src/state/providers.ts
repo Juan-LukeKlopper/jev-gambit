@@ -96,10 +96,12 @@ export function findProvider(
 /**
  * Builds the catalogue of play options.
  *
- * The order is the order the server gave: the real providers first, then
- * the mock. Within a provider, the sponsored option comes before the
- * bring-your-own-key option, because a player should be offered the free
- * way first when it exists.
+ * The order is the order the server gave. A deployment that already pays
+ * for a real provider offers that one way to play it — the free sponsored
+ * option — rather than repeating the same opponent as a second
+ * bring-your-own-key card. A BYOK-only deployment (no billable provider
+ * configured) shows the bring-your-own-key ways instead, because that is
+ * how its visitors play. The deterministic mock is always offered.
  */
 export function buildCatalogue(
   providers: readonly ProviderDescriptor[],
@@ -107,17 +109,19 @@ export function buildCatalogue(
 ): ProviderCatalogue {
   const options: PlayOption[] = [];
   const unavailable: UnavailableProvider[] = [];
+  const hasSponsored = providers.some((descriptor) => descriptor.configured && descriptor.billable);
 
   for (const descriptor of providers) {
     if (descriptor.configured) {
       options.push(sponsoredOption(descriptor));
-      if (descriptor.supportsByok) {
-        options.push(byokOption(descriptor));
-      }
       continue;
     }
     if (descriptor.supportsByok) {
-      options.push(byokOption(descriptor));
+      // When the deployment pays for a real opponent there is no need to
+      // ask the visitor for a second key just to see the same provider.
+      if (!hasSponsored) {
+        options.push(byokOption(descriptor));
+      }
       continue;
     }
     unavailable.push({

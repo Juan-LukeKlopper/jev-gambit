@@ -72,8 +72,11 @@ describe('buildCatalogue', () => {
     expect(sponsored?.providerLabel).toBe('Jev (TypeSafe)');
   });
 
-  it('offers the bring-your-own-key way to play a provider that accepts one', () => {
-    const catalogue = buildCatalogue(DESCRIPTORS, false);
+  it('offers the bring-your-own-key way when the deployment cannot sponsor the provider', () => {
+    const catalogue = buildCatalogue(
+      [descriptor({ id: 'jev', label: 'Jev (TypeSafe)', configured: false })],
+      true,
+    );
 
     const byok = catalogue.options.find((option) => option.id === 'byok:jev');
     expect(byok).toBeDefined();
@@ -82,13 +85,27 @@ describe('buildCatalogue', () => {
     expect(byok?.requiresAccountId).toBe(false);
   });
 
-  it('offers the sponsored way before the bring-your-own-key way', () => {
+  it('does not offer a duplicate bring-your-own-key option for a sponsored provider', () => {
     const catalogue = buildCatalogue(DESCRIPTORS, false);
 
-    const jevOptions = catalogue.options
-      .filter((option) => option.provider === 'jev')
-      .map((option) => option.mode);
-    expect(jevOptions).toEqual(['sponsored', 'byok']);
+    expect(catalogue.options.map((option) => option.id)).toEqual([
+      'sponsored:jev',
+      'sponsored:mock',
+    ]);
+  });
+
+  it('answers the same whether the configured provider accepts keys or not', () => {
+    const notByok = descriptor({
+      id: 'jev',
+      label: 'Jev (TypeSafe)',
+      supportsByok: false,
+    });
+    const catalogue = buildCatalogue([notByok, ...DESCRIPTORS.slice(1)], false);
+
+    expect(catalogue.options.map((option) => option.id)).toEqual([
+      'sponsored:jev',
+      'sponsored:mock',
+    ]);
   });
 
   it('does not offer a bring-your-own-key way for a provider that refuses one', () => {
@@ -162,7 +179,7 @@ describe('buildCatalogue', () => {
   it('keeps the order the server gave', () => {
     const catalogue = buildCatalogue(DESCRIPTORS, false);
 
-    expect(catalogue.options.map((option) => option.provider)).toEqual(['jev', 'jev', 'mock']);
+    expect(catalogue.options.map((option) => option.provider)).toEqual(['jev', 'mock']);
   });
 
   it('lists the models the provider may answer under', () => {

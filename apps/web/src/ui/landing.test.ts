@@ -64,14 +64,51 @@ function descriptor(overrides: Partial<ProviderDescriptor> & { id: ProviderDescr
   };
 }
 
-/** The catalogue of a deployment that can sponsor Jev and offers the free mock. */
-const CATALOGUE: ProviderCatalogue = buildCatalogue(
-  [
-    descriptor({ id: 'jev', label: 'Jev (TypeSafe)' }),
-    descriptor({ id: 'mock', label: 'Mock (deterministic)', billable: false, supportsByok: false }),
+/**
+ * A fixture catalogue carrying both a sponsored and a bring-your-own-key
+ * option, so the landing screen's handling of each mode stays covered even
+ * though the production catalogue does not repeat a sponsored provider.
+ */
+const CATALOGUE: ProviderCatalogue = {
+  options: [
+    {
+      id: 'sponsored:jev',
+      provider: 'jev',
+      mode: 'sponsored',
+      providerLabel: 'Jev (TypeSafe)',
+      title: 'Play Jev (TypeSafe)',
+      description: 'This deployment pays for each decision. You do not need a key of your own.',
+      requiresApiKey: false,
+      requiresAccountId: false,
+      models: ['model-1'],
+    },
+    {
+      id: 'byok:jev',
+      provider: 'jev',
+      mode: 'byok',
+      providerLabel: 'Jev (TypeSafe)',
+      title: 'Use my own Jev (TypeSafe) key',
+      description: 'This provider needs your key. The deployment pays nothing.',
+      requiresApiKey: true,
+      requiresAccountId: false,
+      models: ['model-1'],
+    },
+    {
+      id: 'sponsored:mock',
+      provider: 'mock',
+      mode: 'sponsored',
+      providerLabel: 'Mock (deterministic)',
+      title: 'Play the free demo — Mock (deterministic)',
+      description:
+        'A deterministic mock model: it answers by a fixed rule, makes no network call and costs nothing. It is not a real model, and the interface says so wherever it appears.',
+      requiresApiKey: false,
+      requiresAccountId: false,
+      models: ['model-1'],
+    },
   ],
-  false,
-);
+  unavailable: [],
+  demoMode: false,
+};
 
 /** The catalogue of a deployment that can only offer the free mock. */
 const MOCK_ONLY: ProviderCatalogue = buildCatalogue(

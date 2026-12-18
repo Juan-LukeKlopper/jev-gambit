@@ -141,6 +141,8 @@ function boot(): void {
   });
 
   let gameVisible = false;
+  let scrollOnNextGame = false;
+  let previousPhase: string | null = null;
 
   const showLanding = (): void => {
     landing.hidden = false;
@@ -157,13 +159,27 @@ function boot(): void {
     app.refreshViewport();
     // On a phone the Play button sits below the landing content; without
     // this the board can open off-screen above the retained scroll position.
-    if (firstShow) {
+    if (firstShow || scrollOnNextGame) {
+      scrollOnNextGame = false;
       window.scrollTo(0, 0);
     }
   };
 
   store.subscribe((state) => {
-    if (state.phase === 'landing' || state.phase === 'creating') {
+    const wasPlaying = previousPhase === 'playing' || previousPhase === 'over';
+    previousPhase = state.phase;
+    if (state.phase === 'landing') {
+      showLanding();
+      return;
+    }
+    if (state.phase === 'creating') {
+      // Starting a new game from inside a game keeps the board on screen
+      // instead of flashing the landing setup questions again. The first
+      // Play from landing keeps landing visible with its busy button.
+      if (wasPlaying) {
+        scrollOnNextGame = true;
+        return;
+      }
       showLanding();
       return;
     }

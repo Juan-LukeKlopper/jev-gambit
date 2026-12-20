@@ -4,8 +4,8 @@
  * Written against the wire contract after the channel change (ADR-012,
  * SEC-P2-001): the read that authenticates a game-state request accepts the
  * session token **only** as an `Authorization: Bearer` header. The query
- * `sessionToken` channel is gone — that URL was the defect this slice
- * removes — so the tests below pin the new channel and the absence of the
+ * `sessionToken` channel is gone - that URL was the defect this slice
+ * removes - so the tests below pin the new channel and the absence of the
  * old one.
  */
 
@@ -93,8 +93,8 @@ describe('the header channel (ADR-012)', () => {
     expect(response.status).toBe(200);
     expect(response.text).not.toContain(token);
 
-    // And every console line the worker wrote while the read ran — the
-    // request log, the guard log, the error log — is free of the token and
+    // And every console line the worker wrote while the read ran - the
+    // request log, the guard log, the error log - is free of the token and
     // of the header's scheme. A closed field set is only proof if the lines
     // themselves are inspected.
     expect(attempt.telemetry.lines.length).toBeGreaterThan(0);
@@ -109,7 +109,7 @@ describe('the header channel (ADR-012)', () => {
     const forged = forgeSignature(created.sessionToken);
 
     // A forged credential in the header is refused; the refusal must not
-    // echo it — body or log.
+    // echo it - body or log.
     const attempt = await withProviderTelemetry(async () =>
       callApi(
         `/api/game?gameId=${encodeURIComponent(created.gameId)}` +
@@ -127,7 +127,7 @@ describe('the header channel (ADR-012)', () => {
   it('answers every sensitive endpoint with Cache-Control: no-store', async () => {
     // A cached response would outlive its token and leak the session through
     // a shared cache. Everything that carries or turns on a credential is
-    // therefore no-store — verified here on the success path and on errors.
+    // therefore no-store - verified here on the success path and on errors.
     const created = await createGame({ provider: 'mock' });
 
     const read = await callApi(

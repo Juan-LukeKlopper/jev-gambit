@@ -31,8 +31,8 @@ describe('create-game active cap', () => {
   });
 
   it('does not charge a failed creation to the active cap', async () => {
-    // A creation that fails — here because the model provider is not
-    // configured for this deployment — must give its slot back, so that a
+    // A creation that fails - here because the model provider is not
+    // configured for this deployment - must give its slot back, so that a
     // failing client cannot use the cap to lock itself out.
     const cookie = `__jg_visitor=${crypto.randomUUID()}`;
 

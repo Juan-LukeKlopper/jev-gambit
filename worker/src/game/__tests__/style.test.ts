@@ -3,7 +3,7 @@
  *
  * The style is chosen once when a game is created, stored on the
  * authoritative state, returned on every create/state/move/branch/resign
- * response, and passed to every model turn — including the opening move when
+ * response, and passed to every model turn - including the opening move when
  * the human plays Black and the recovery turn after an ambiguous failure.
  */
 

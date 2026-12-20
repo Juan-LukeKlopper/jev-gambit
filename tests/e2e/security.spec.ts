@@ -233,7 +233,7 @@ test.describe('the deployment', () => {
     expect(response.status()).toBe(413);
   });
 
-  test('does not spend the owner’s allowance without authorisation', async ({ page }) => {
+  test("does not spend the owner's allowance without authorisation", async ({ page }) => {
     await page.goto('/');
 
     // A game against a billable provider, with no credential of the

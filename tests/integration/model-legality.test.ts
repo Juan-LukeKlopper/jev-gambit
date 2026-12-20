@@ -3,7 +3,7 @@
  *
  * This is the product's central safety property (ADR-003): a model may only
  * *choose* from a candidate set the server generated, and the server applies
- * the move it looked up — never one it reconstructed from what the provider
+ * the move it looked up - never one it reconstructed from what the provider
  * said. The property is checked here from the outside: the legal set is
  * re-derived locally with `chess-core`, and the model's answer has to be in
  * it.

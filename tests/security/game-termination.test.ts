@@ -2,7 +2,7 @@
  * A game that is over stays over.
  *
  * The end of a game is decided by the rules, not by the client. Once the
- * position is terminal, no further move may be accepted — and no further
+ * position is terminal, no further move may be accepted - and no further
  * provider call may be made, because there is nothing left to decide.
  */
 

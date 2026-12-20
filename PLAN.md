@@ -2,7 +2,7 @@
 
 > **Document status:** authoritative build plan for this project.
 > **Created:** 2026-10-21 (written from the research/design session that produced it).
-> **Target sprint:** Friday 23 October – Sunday 25 October 2026 (~21 focused hours).
+> **Target sprint:** Friday 23 October - Sunday 25 October 2026 (~21 focused hours).
 >
 > *Note on citations:* markers such as `cite turn20view5` are references into the
 > originating research session's source list (TypeSafe/TypeSafe docs, Cloudflare
@@ -97,7 +97,7 @@ Use Phaser only for the square board, pieces, highlights, arrows and visual effe
 │     7 │ ♟  ♟  ♟  ♟  ·  ♟  ♟  ♟ │       │  2. Nf3    d6        │
 │     6 │ ·  ·  ·  ·  ·  ·  ·  · │       │  3. d4     ...       │
 │     5 │ ·  ·  ♟  ·  ·  ·  ·  · │       │                       │
-│     4 │ ·  ·  ·  ♙  ♙  ·  ·  · │       │  Jev is choosing…     │
+│     4 │ ·  ·  ·  ♙  ♙  ·  ·  · │       │  Jev is choosing...     │
 │     3 │ ·  ·  ·  ·  ·  ♘  ·  · │       │  ● ● ●                │
 │     2 │ ♙  ♙  ♙  ·  ·  ♙  ♙  ♙ │       │                       │
 │     1 │ ♖  ♘  ♗  ♕  ♔  ♗  ·  ♖ │       │  [ What else would     │
@@ -135,7 +135,7 @@ At phone width, the board should consume essentially the whole available width. 
 
 A good **mock-up image brief** for a designer or image-generation pass would be: *"High-fidelity responsive browser-game mock-up for Player vs Jev; premium minimal chessboard, slightly playful experimental-AI aesthetic, large central board, black/ivory pieces, compact model-status panel, glowing alternate-move arrows, one prominent 'What else would you have played?' button; desktop and mobile frames side by side; no chatbot UI."* The key visual idea is **branching translucent move arrows**, not "AI neon everywhere".
 
-When Jev's answer comes back, animate the move in roughly 160–220 ms, briefly flash the origin/destination, and use a restrained check effect rather than stopping interaction with modals. Phaser has a native Tween Manager specifically for time-based property animation, so these effects require little bespoke animation infrastructure. citeturn17search1turn17search3
+When Jev's answer comes back, animate the move in roughly 160-220 ms, briefly flash the origin/destination, and use a restrained check effect rather than stopping interaction with modals. Phaser has a native Tween Manager specifically for time-based property animation, so these effects require little bespoke animation infrastructure. citeturn17search1turn17search3
 
 For the alternate-future UI, do **not** display `0.34` as "34% chance this move wins". The probability returned by `Choice` is the decision model's probability over its supplied alternatives; it is not a chess-engine evaluation or win probability. A label such as **"Jev preference"** or simply a small ranked bar is much harder to misinterpret. citeturn20view1
 
@@ -460,26 +460,26 @@ An abbreviated real request would look like this:
       "type": "choice",
       "instructions": "Which legal chess move should Black play next?",
       "criteria": {
-        "a7a6": "a6 — pawn from a7 to a6",
-        "a7a5": "a5 — pawn from a7 to a5",
-        "b7b6": "b6 — pawn from b7 to b6",
-        "b7b5": "b5 — pawn from b7 to b5",
-        "c7c6": "c6 — pawn from c7 to c6",
-        "c7c5": "c5 — pawn from c7 to c5",
-        "d7d6": "d6 — pawn from d7 to d6",
-        "d7d5": "d5 — pawn from d7 to d5",
-        "e7e6": "e6 — pawn from e7 to e6",
-        "e7e5": "e5 — pawn from e7 to e5",
-        "f7f6": "f6 — pawn from f7 to f6",
-        "f7f5": "f5 — pawn from f7 to f5",
-        "g7g6": "g6 — pawn from g7 to g6",
-        "g7g5": "g5 — pawn from g7 to g5",
-        "h7h6": "h6 — pawn from h7 to h6",
-        "h7h5": "h5 — pawn from h7 to h5",
-        "b8a6": "Na6 — knight from b8 to a6",
-        "b8c6": "Nc6 — knight from b8 to c6",
-        "g8f6": "Nf6 — knight from g8 to f6",
-        "g8h6": "Nh6 — knight from g8 to h6"
+        "a7a6": "a6 - pawn from a7 to a6",
+        "a7a5": "a5 - pawn from a7 to a5",
+        "b7b6": "b6 - pawn from b7 to b6",
+        "b7b5": "b5 - pawn from b7 to b5",
+        "c7c6": "c6 - pawn from c7 to c6",
+        "c7c5": "c5 - pawn from c7 to c5",
+        "d7d6": "d6 - pawn from d7 to d6",
+        "d7d5": "d5 - pawn from d7 to d5",
+        "e7e6": "e6 - pawn from e7 to e6",
+        "e7e5": "e5 - pawn from e7 to e5",
+        "f7f6": "f6 - pawn from f7 to f6",
+        "f7f5": "f5 - pawn from f7 to f5",
+        "g7g6": "g6 - pawn from g7 to g6",
+        "g7g5": "g5 - pawn from g7 to g5",
+        "h7h6": "h6 - pawn from h7 to h6",
+        "h7h5": "h5 - pawn from h7 to h5",
+        "b8a6": "Na6 - knight from b8 to a6",
+        "b8c6": "Nc6 - knight from b8 to c6",
+        "g8f6": "Nf6 - knight from g8 to f6",
+        "g8h6": "Nh6 - knight from g8 to h6"
       }
     }
   }
@@ -698,15 +698,15 @@ OpenAI's Decisions adapter instead maps the same internal candidates into an arr
       "choices": [
         {
           "value": "c7c5",
-          "description": "c5 — pawn from c7 to c5"
+          "description": "c5 - pawn from c7 to c5"
         },
         {
           "value": "e7e5",
-          "description": "e5 — pawn from e7 to e5"
+          "description": "e5 - pawn from e7 to e5"
         },
         {
           "value": "g8f6",
-          "description": "Nf6 — knight from g8 to f6"
+          "description": "Nf6 - knight from g8 to f6"
         }
       ]
     }
@@ -722,9 +722,9 @@ This is why the **internal adapter contract is worth the thirty minutes it costs
 
 This game is unusually forgiving computationally. Chess rules and animation are local; the one potentially visible pause is the decision API.
 
-TypeSafe has advertised Jev as a low-latency decision model, with published launch material reporting end-to-end responses on the order of roughly **70–500 ms** for its intended decision workloads. That should be treated as a provider-reported range, not as a Johannesburg application SLA. TypeSafe has also noted that its service location/network path can influence observed latency, so the actual app should measure from its deployed server rather than tuning animation around a marketing figure. citeturn12search0
+TypeSafe has advertised Jev as a low-latency decision model, with published launch material reporting end-to-end responses on the order of roughly **70-500 ms** for its intended decision workloads. That should be treated as a provider-reported range, not as a Johannesburg application SLA. TypeSafe has also noted that its service location/network path can influence observed latency, so the actual app should measure from its deployed server rather than tuning animation around a marketing figure. citeturn12search0
 
-Cloudflare's own launch benchmarking similarly reported very low latencies for its Clef family—particularly Clef-flash—and materially higher Jev numbers in the same benchmark. Those figures are useful evidence that an adapter comparison could be interesting, but they are **Cloudflare's benchmark under Cloudflare's test conditions**, not neutral guarantees. citeturn14view1
+Cloudflare's own launch benchmarking similarly reported very low latencies for its Clef family-particularly Clef-flash-and materially higher Jev numbers in the same benchmark. Those figures are useful evidence that an adapter comparison could be interesting, but they are **Cloudflare's benchmark under Cloudflare's test conditions**, not neutral guarantees. citeturn14view1
 
 I would set these **engineering targets**, then instrument them rather than assuming they are met:
 
@@ -733,7 +733,7 @@ I would set these **engineering targets**, then instrument them rather than assu
 | Local piece selection/highlight | **< 50 ms** perceived | Must feel native. |
 | `chess.js` move validation/generation | **< 5 ms p95** target | It should disappear into the frame budget; benchmark locally. |
 | Board rendering | **60 fps target** | Simple 2D board gives plenty of headroom. |
-| Player move animation | **160–220 ms** | Fast enough to feel responsive, slow enough to read. |
+| Player move animation | **160-220 ms** | Fast enough to feel responsive, slow enough to read. |
 | Jev adapter request | **≤ 400 ms p50** | Desired "snappy" response. |
 | Jev adapter request | **≤ 900 ms p95** | Still feels like a deliberate opponent rather than a chat bot. |
 | Hard provider timeout | **2 seconds** | Do not let a dead request hold the board indefinitely. |
@@ -828,7 +828,7 @@ For a public demo, apply these controls before posting it:
 | **Signed state** | HMAC-sign game ID, branch, history and turn; reject tampered tokens. |
 | **Rate limiting** | Per IP/session limits around `/api/move`; Cloudflare has a native Workers Rate Limiting API if deployed there. citeturn16search3 |
 | **Request timeout** | Abort provider after ~2 s; no uncontrolled retry loop. |
-| **Small request size** | An 8–16 KB maximum is ample for this protocol. |
+| **Small request size** | An 8-16 KB maximum is ample for this protocol. |
 | **No user prompt injection surface** | MVP model state is generated by application code, not arbitrary user chat text. |
 | **Safe logging** | Log request ID, exact model version, latency, input-token count and selected move; never log credentials. |
 
@@ -939,7 +939,7 @@ For **Jev-only MVP**, I would probably use **Vercel** if it is already familiar:
 
 For **Jev-vs-Clef-vs-OpenAI experimentation**, I would lean **Cloudflare Workers** because Clef-flash is a first-class Workers AI model, while TypeSafe/OpenAI can still be called over HTTP. Cloudflare also exposes a native rate-limiting binding that is unusually convenient for putting a public model-powered toy on the internet. citeturn21view3turn16search3
 
-Do **not** add a database for the MVP. Branches can live in browser memory/local storage. Signed state makes gameplay stateless on the server. Add durable storage only when a feature—leaderboards, shared replay URLs, persistent accounts—actually requires it.
+Do **not** add a database for the MVP. Branches can live in browser memory/local storage. Signed state makes gameplay stateless on the server. Add durable storage only when a feature-leaderboards, shared replay URLs, persistent accounts-actually requires it.
 
 ## Weekend sprint and stretch roadmap
 
@@ -947,25 +947,25 @@ The coming weekend is **Friday 23 October through Sunday 25 October 2026**. The 
 
 | Timebox | Work | Exit condition / deliverable |
 |---|---|---|
-| **Fri 18:00–19:00** | Vite + TS + Phaser + chess.js scaffold; board coordinates; assets. | Board loads locally and scales correctly. |
-| **Fri 19:00–21:00** | Human move interaction, legal-square highlights, drag/tap, promotion, turn state. | You can play both sides manually with legal rules. |
-| **Fri 21:00–22:00** | Server `/api/move`; shared schemas; mocked decision adapter. | Browser can submit a player move and receive a mocked legal bot move. |
-| **Fri 22:00–23:00** | Real Jev adapter and candidate serialisation. | **Milestone: Human vs Jev works end-to-end.** |
-| **Sat 09:00–11:00** | Harden authoritative server validation; game-over conditions; provider errors. | Jev cannot cause an illegal move. |
-| **Sat 11:00–13:00** | Piece/capture/check animations; move history; model thinking state. | Game starts to feel like a product. |
-| **Sat 14:00–16:00** | Mobile layout, tap controls, resize/orientation, clocks. | Comfortable phone play. |
-| **Sat 16:00–18:00** | Save complete Jev distributions; alternate-future branch model. | **"What else would you have played?" works.** |
-| **Sat 18:00–19:00** | Telemetry: latency, provider/model version, tokens, errors. | Real performance/cost data visible locally. |
-| **Sun 09:00–11:00** | Unit + integration + random-position/fuzz tests. | Zero illegal transitions in test suite. |
-| **Sun 11:00–12:30** | Signed state, request limits, origin/secret hardening. | Safe enough for a public demo. |
-| **Sun 12:30–14:00** | Deploy staging; phone/laptop cross-browser checks. | Public URL playable. |
-| **Sun 14:00–16:00** | Visual polish, sounds, branch arrows, loading/error states. | Shareable rather than merely functional. |
-| **Sun 16:00–17:00** | README, architecture graphic, short screen recording/GIF. | Someone understands the project in 20 seconds. |
-| **Sun 17:00–18:00** | Bug-only freeze; no new features. | **Production deployment.** |
+| **Fri 18:00-19:00** | Vite + TS + Phaser + chess.js scaffold; board coordinates; assets. | Board loads locally and scales correctly. |
+| **Fri 19:00-21:00** | Human move interaction, legal-square highlights, drag/tap, promotion, turn state. | You can play both sides manually with legal rules. |
+| **Fri 21:00-22:00** | Server `/api/move`; shared schemas; mocked decision adapter. | Browser can submit a player move and receive a mocked legal bot move. |
+| **Fri 22:00-23:00** | Real Jev adapter and candidate serialisation. | **Milestone: Human vs Jev works end-to-end.** |
+| **Sat 09:00-11:00** | Harden authoritative server validation; game-over conditions; provider errors. | Jev cannot cause an illegal move. |
+| **Sat 11:00-13:00** | Piece/capture/check animations; move history; model thinking state. | Game starts to feel like a product. |
+| **Sat 14:00-16:00** | Mobile layout, tap controls, resize/orientation, clocks. | Comfortable phone play. |
+| **Sat 16:00-18:00** | Save complete Jev distributions; alternate-future branch model. | **"What else would you have played?" works.** |
+| **Sat 18:00-19:00** | Telemetry: latency, provider/model version, tokens, errors. | Real performance/cost data visible locally. |
+| **Sun 09:00-11:00** | Unit + integration + random-position/fuzz tests. | Zero illegal transitions in test suite. |
+| **Sun 11:00-12:30** | Signed state, request limits, origin/secret hardening. | Safe enough for a public demo. |
+| **Sun 12:30-14:00** | Deploy staging; phone/laptop cross-browser checks. | Public URL playable. |
+| **Sun 14:00-16:00** | Visual polish, sounds, branch arrows, loading/error states. | Shareable rather than merely functional. |
+| **Sun 16:00-17:00** | README, architecture graphic, short screen recording/GIF. | Someone understands the project in 20 seconds. |
+| **Sun 17:00-18:00** | Bug-only freeze; no new features. | **Production deployment.** |
 
 ```mermaid
 gantt
-    title Player vs Jev — weekend sprint
+    title Player vs Jev - weekend sprint
     dateFormat YYYY-MM-DD HH:mm
     axisFormat %a %H:%M
 
@@ -997,12 +997,12 @@ The stretch goals should be ruthlessly prioritised:
 
 | Priority | Stretch feature | Why it deserves that priority | Approx. incremental scope |
 |---|---|---|---:|
-| **First** | **Stockfish post-game comparison** | Creates an immediately understandable experiment: "Jev chose this; Stockfish preferred that." Keep Stockfish out of live Jev decision input. Official Stockfish is a strong UCI analysis engine, and browser/WASM builds exist. citeturn15search2turn15search23 | 2–4 h |
-| **Second** | **Jev vs Clef vs OpenAI Decisions** | Adapter layer makes it cheap, and the three systems all expose fixed-choice decision semantics. citeturn20view1turn21view3turn21view1 | 1–3 h/provider |
-| **Third** | **Model-vs-model arena** | Visually fun and good for demos: Jev White vs Clef Black, or same model from both sides. | 2–3 h |
-| **Fourth** | **Shareable branch/replay URLs** | Makes "look what Jev did here" naturally viral. Store PGN/branch or compact signed state. | 2–4 h |
-| **Fifth** | **Stockfish strength score** | Evaluate Jev's moves after the fact: centipawn loss, blunders, tactical misses. | 3–5 h |
-| **Sixth** | **Leaderboards** | "Fastest mate against Jev", "fewest moves to win", provider win rates. Requires durable storage and abuse/cheat decisions. | 4–8 h |
+| **First** | **Stockfish post-game comparison** | Creates an immediately understandable experiment: "Jev chose this; Stockfish preferred that." Keep Stockfish out of live Jev decision input. Official Stockfish is a strong UCI analysis engine, and browser/WASM builds exist. citeturn15search2turn15search23 | 2-4 h |
+| **Second** | **Jev vs Clef vs OpenAI Decisions** | Adapter layer makes it cheap, and the three systems all expose fixed-choice decision semantics. citeturn20view1turn21view3turn21view1 | 1-3 h/provider |
+| **Third** | **Model-vs-model arena** | Visually fun and good for demos: Jev White vs Clef Black, or same model from both sides. | 2-3 h |
+| **Fourth** | **Shareable branch/replay URLs** | Makes "look what Jev did here" naturally viral. Store PGN/branch or compact signed state. | 2-4 h |
+| **Fifth** | **Stockfish strength score** | Evaluate Jev's moves after the fact: centipawn loss, blunders, tactical misses. | 3-5 h |
+| **Sixth** | **Leaderboards** | "Fastest mate against Jev", "fewest moves to win", provider win rates. Requires durable storage and abuse/cheat decisions. | 4-8 h |
 | **Later** | **Live tournament wall** | Jev/Clef/Decisions/other models playing simultaneously, with spectators jumping between boards. | Separate project |
 
 The particularly good follow-up is **Stockfish as a commentator, never as Jev's hidden brain**. After a Jev move has irrevocably been chosen, run Stockfish in a Web Worker and reveal an evaluation such as:

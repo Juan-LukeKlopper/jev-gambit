@@ -21,7 +21,7 @@ blob-report/
 /test-results/
 artifacts/cov/
 
-# Environment / secrets — never commit real values
+# Environment / secrets - never commit real values
 .env
 .env.*
 !.env.example
@@ -35,7 +35,7 @@ artifacts/cov/
 !.vscode/extensions.json
 *.swp
 
-# Agent log — host-global, never committed
+# Agent log - host-global, never committed
 AGENTLOG.md
 
 # Project-level agent harness configuration/skills (local tooling, not app code)
@@ -55,10 +55,3 @@ AGENTLOG.md
 artifacts/bench/_smoke/
 artifacts/bench/*/raw/
 artifacts/*.log
-
-# The compendium dump is a derived snapshot of every tracked text file, ~1.2 MB.
-# It is regenerated in one second by tools/compile_compendium.sh and is
-# deliberately not committed: it would double the clone size and add a
-# megabyte of duplicated source to every diff. The generator, the index and
-# the inventory are committed; the index says which is which.
-jev_gambit_compendium-dump.txt

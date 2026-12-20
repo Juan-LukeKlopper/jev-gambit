@@ -39,7 +39,7 @@ bash scripts/check-no-secrets.sh
 `pnpm test:e2e` takes a while and needs Playwright browsers
 (`pnpm exec playwright install chromium firefox`). `pnpm check` chains the
 main gates. The live provider suite (`pnpm test:live`) makes real billable
-calls and is deliberately excluded from every CI and release gate — do not
+calls and is deliberately excluded from every CI and release gate - do not
 add it to a workflow.
 
 ## The invariants
@@ -52,7 +52,7 @@ Changes must preserve these properties:
    reconstructs a move from provider text.
 2. **No credential reaches the browser bundle.** Provider keys and signing
    secrets live only in the Worker (or in a visitor's volatile credential
-   vault for BYOK). The browser talks only to the same-origin `/api/…`.
+   vault for BYOK). The browser talks only to the same-origin `/api/...`.
 3. **BYOK keys stay in memory.** A visitor's key is held in memory for the
    request/page lifetime, never written to storage, never logged, never
    returned and never placed in a URL. `tests/e2e/security.spec.ts` and the

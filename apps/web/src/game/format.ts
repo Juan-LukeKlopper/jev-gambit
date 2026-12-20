@@ -58,13 +58,13 @@ export function formatStatusLine(input: StatusInput): string {
     return formatResult(input.result, input.termination);
   }
   if (input.thinking) {
-    return 'Jev is thinking…';
+    return 'Jev is thinking...';
   }
   const mover = colorName(input.turn);
   if (input.turn === input.humanColor) {
-    return `Your move — ${mover} to play`;
+    return `Your move - ${mover} to play`;
   }
-  return `Jev to move — ${mover} to play`;
+  return `Jev to move - ${mover} to play`;
 }
 
 /** The sentence shown when the game is over. */
@@ -144,5 +144,5 @@ export function formatLastMove(history: readonly PlayedMove[]): string {
  */
 export function formatAlternative(alternative: Alternative): string {
   const percent = Math.round(alternative.probability * 100);
-  return `${alternative.san} — ${percent}% preference`;
+  return `${alternative.san} - ${percent}% preference`;
 }

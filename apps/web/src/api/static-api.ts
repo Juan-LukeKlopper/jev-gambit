@@ -1,9 +1,9 @@
 /**
  * The browser-only BYOK game API.
  *
- * Everything that used to belong to the server's game layer — the legal move
+ * Everything that used to belong to the server's game layer - the legal move
  * set, authoritative history, branches, resignation and the deterministic
- * mock — runs in the page with chess-core. The only network request is the
+ * mock - runs in the page with chess-core. The only network request is the
  * Jev decision, which goes through the small keyless relay because TypeSafe
  * refuses browser-origin calls.
  *

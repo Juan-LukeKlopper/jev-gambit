@@ -5,7 +5,7 @@
  * rising chess glyphs and three gold firework-style bursts. A draw gets a
  * small, restrained burst; a loss gets none. Every particle falls under
  * gravity, spins and fades, and the loop stops on its own after a few
- * seconds — there is no endless animation frame loop.
+ * seconds - there is no endless animation frame loop.
  *
  * The module knows nothing about the DOM and takes both its canvas context
  * and its animation frame host as arguments, so it can be exercised on Node

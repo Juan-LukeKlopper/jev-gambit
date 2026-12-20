@@ -8,7 +8,7 @@
  * Two operations are measured separately, because they are paid at different
  * moments: the server *mints* a token on every response, and it *verifies*
  * one on every request that carries one. The key import is measured too,
- * because it is the cost of building the keyring — and it is paid once per
+ * because it is the cost of building the keyring - and it is paid once per
  * environment, not once per request.
  */
 

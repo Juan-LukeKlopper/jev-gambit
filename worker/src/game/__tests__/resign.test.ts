@@ -210,7 +210,7 @@ describe('resigning', () => {
     expect(body.history.map((played) => played.id)).toEqual(['e2e4', move.modelMove?.id ?? '']);
     expect(body.ply).toBe(2);
 
-    // The export is rebuilt from that history …
+    // The export is rebuilt from that history ...
     const movetext = replayGame(
       DEFAULT_POSITION,
       body.history.map((played) => ({
@@ -221,7 +221,7 @@ describe('resigning', () => {
     ).pgn();
     expect(movetext).toContain('1. e4');
 
-    // … and its result token is the server's, so the file ends with the
+    // ... and its result token is the server's, so the file ends with the
     // winner's token and not with a draw.
     expect(body.status.result).not.toBe('draw');
     expect(pgnResultToken(body.status.result)).toBe('0-1');

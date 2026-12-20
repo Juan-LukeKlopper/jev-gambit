@@ -4,7 +4,7 @@
  * The rules layer's own status line names "Jev" for every provider, which
  * is a false attribution when the mock is playing. This module builds the
  * line from the provider's label instead, so the interface always names the
- * model that is actually answering — and it keeps the words "Your move",
+ * model that is actually answering - and it keeps the words "Your move",
  * which a player and a screen reader both rely on.
  */
 
@@ -33,19 +33,19 @@ function input(overrides: Partial<StatusLineInput> = {}): StatusLineInput {
 
 describe('providerStatusLine', () => {
   it('says whose move it is when the player is to move', () => {
-    expect(providerStatusLine(input())).toBe('Your move — White to play');
+    expect(providerStatusLine(input())).toBe('Your move - White to play');
   });
 
   it('says whose move it is when the model is to move', () => {
     const line = providerStatusLine(input({ turn: 'black', humanColor: 'white' }));
 
-    expect(line).toBe('Mock to move — Black to play');
+    expect(line).toBe('Mock to move - Black to play');
   });
 
   it('names the provider that is thinking', () => {
     const line = providerStatusLine(input({ thinking: true, shortName: 'Jev' }));
 
-    expect(line).toBe('Jev is thinking…');
+    expect(line).toBe('Jev is thinking...');
   });
 
   it('reports the result when the game is over', () => {

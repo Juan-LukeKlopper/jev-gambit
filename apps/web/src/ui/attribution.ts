@@ -3,8 +3,8 @@
  *
  * The interface must never claim that Jev played a move when it was the
  * mock that did. So every sentence that names the player of a turn is built
- * here, from the **provider's own label** — the one the server sent in
- * `GET /api/providers` — and never from a hard-coded name.
+ * here, from the **provider's own label** - the one the server sent in
+ * `GET /api/providers` - and never from a hard-coded name.
  *
  *  - `jev`  → "Jev (TypeSafe)", short name "Jev"
  *  - `mock` → "Mock (deterministic)", short name "Mock"
@@ -20,11 +20,11 @@ import { providerLabelFor } from '../state/providers.js';
 export function describeStyle(style: JevStyle): string {
   switch (style) {
     case 'balanced':
-      return 'Balanced — flexible, sensible play.';
+      return 'Balanced - flexible, sensible play.';
     case 'defensive':
-      return 'Defensive — protects the king and material.';
+      return 'Defensive - protects the king and material.';
     case 'aggressive':
-      return 'Aggressive — hunts checks, captures and attacks.';
+      return 'Aggressive - hunts checks, captures and attacks.';
   }
 }
 
@@ -33,7 +33,7 @@ export function describeStyle(style: JevStyle): string {
  *
  * "Jev (TypeSafe)" becomes "Jev" and "Mock (deterministic)" becomes
  * "Mock"; a label without a parenthetical is used as it is. The short name
- * is never used on its own to identify the provider — the full label is
+ * is never used on its own to identify the provider - the full label is
  * always shown too.
  */
 export function providerShortName(label: string): string {
@@ -95,7 +95,7 @@ export function describeDecision(
       .slice(0, 4)
       .map(
         (alternative) =>
-          `${alternative.san} — ${Math.round(alternative.probability * 100)}% preference`,
+          `${alternative.san} - ${Math.round(alternative.probability * 100)}% preference`,
       )
       .join(', ');
     parts.push(`${attribution.shortName} preference between the moves it was offered: ${shown}.`);
@@ -130,5 +130,5 @@ export function describeOpponent(
   // names Jev only when Jev is the opponent.
   const styleLead = attribution.providerId === 'jev' ? "Jev's style" : 'Style';
   const styleLine = !isMock && style !== undefined ? `${styleLead}: ${describeStyle(style)} ` : '';
-  return `Opponent: ${attribution.label} — ${kind}. ${styleLine}${payer}`;
+  return `Opponent: ${attribution.label} - ${kind}. ${styleLine}${payer}`;
 }

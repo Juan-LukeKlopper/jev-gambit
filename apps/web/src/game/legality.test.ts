@@ -57,7 +57,7 @@ describe('reconcileLegalMoves', () => {
     expect(result.moves).toHaveLength(20);
   });
 
-  it('reports a divergence and keeps the server’s moves', () => {
+  it("reports a divergence and keeps the server's moves", () => {
     const game = createGame();
     const server = game.legalMoves();
     const local = server.filter((entry) => entry.id !== 'e2e4');

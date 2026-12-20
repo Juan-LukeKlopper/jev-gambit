@@ -5,10 +5,10 @@
  * The rule this module encodes is deliberately small and pure, so it can be
  * tested without a runtime:
  *
- *  - a key that has never been seen is **first** — the caller does the work;
- *  - a key whose work is still running is **in-flight** — a second attempt
+ *  - a key that has never been seen is **first** - the caller does the work;
+ *  - a key whose work is still running is **in-flight** - a second attempt
  *    must not start a second provider call;
- *  - a key whose work finished is **completed** — the stored response is
+ *  - a key whose work finished is **completed** - the stored response is
  *    replayed byte for byte;
  *  - a key reused for a *different* request is a **conflict**, whether or
  *    not the first attempt finished.
@@ -41,7 +41,7 @@ export type IdempotencyOutcome =
  *
  * The session matters as much as the fingerprint. A *retry* of a request is
  * still the same request, and must be answered from the record rather than
- * refused — otherwise a client whose response was lost would be locked out
+ * refused - otherwise a client whose response was lost would be locked out
  * of a game it had already played, and the provider guarantee ("a completed
  * duplicate must not trigger inference again") could not be honoured.
  *

@@ -3,15 +3,15 @@
  *
  * `GET /api/providers` describes every provider the server knows about: its
  * label, whether it can rank alternatives, whether a visitor may bring
- * their own key, whether it needs an account identifier, and — the part
- * that matters most — whether **this deployment** can actually reach it.
+ * their own key, whether it needs an account identifier, and - the part
+ * that matters most - whether **this deployment** can actually reach it.
  *
  * From those facts this module builds the list of *play options* the
  * landing screen shows. An option is one way to start a game:
  *
- *  - **sponsored** — the deployment pays for the decisions, and the player
+ *  - **sponsored** - the deployment pays for the decisions, and the player
  *    needs no key of their own;
- *  - **byok** — the player brings their own key, and the deployment pays
+ *  - **byok** - the player brings their own key, and the deployment pays
  *    nothing.
  *
  * A provider that is neither reachable nor willing to take a visitor's key
@@ -97,8 +97,8 @@ export function findProvider(
  * Builds the catalogue of play options.
  *
  * The order is the order the server gave. A deployment that already pays
- * for a real provider offers that one way to play it — the free sponsored
- * option — rather than repeating the same opponent as a second
+ * for a real provider offers that one way to play it - the free sponsored
+ * option - rather than repeating the same opponent as a second
  * bring-your-own-key card. A BYOK-only deployment (no billable provider
  * configured) shows the bring-your-own-key ways instead, because that is
  * how its visitors play. The deterministic mock is always offered.
@@ -149,7 +149,7 @@ function sponsoredOption(descriptor: ProviderDescriptor): PlayOption {
     provider: descriptor.id,
     mode: 'sponsored',
     providerLabel: descriptor.label,
-    title: free ? `Play the free demo — ${descriptor.label}` : `Play ${descriptor.label}`,
+    title: free ? `Play the free demo - ${descriptor.label}` : `Play ${descriptor.label}`,
     description: free
       ? 'A deterministic mock model: it answers by a fixed rule, makes no network call and costs nothing. It is not a real model, and the interface says so wherever it appears.'
       : 'This deployment pays for each decision. You do not need a key of your own.',
@@ -193,11 +193,11 @@ function unavailableReason(descriptor: ProviderDescriptor): string {
 export function availabilitySentence(descriptor: ProviderDescriptor): string {
   if (descriptor.configured) {
     return descriptor.billable
-      ? 'Available — this deployment pays for each decision.'
-      : 'Available — free, and deterministic.';
+      ? 'Available - this deployment pays for each decision.'
+      : 'Available - free, and deterministic.';
   }
   if (descriptor.supportsByok) {
-    return 'Not available on this deployment — bring your own key to play it.';
+    return 'Not available on this deployment - bring your own key to play it.';
   }
   return unavailableReason(descriptor);
 }

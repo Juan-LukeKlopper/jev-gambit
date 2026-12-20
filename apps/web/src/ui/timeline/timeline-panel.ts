@@ -570,7 +570,7 @@ export class TimelinePanel {
     }
     parts.push(copy.alternativesCount(model.alternatives.length));
     if (this.#busy) {
-      parts.push('Working…');
+      parts.push('Working...');
     }
     const message = parts.join(' ');
     if (this.#live.textContent !== message) {

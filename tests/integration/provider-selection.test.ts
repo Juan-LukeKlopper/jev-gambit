@@ -4,7 +4,7 @@
  * The deployment advertises the providers it offers, and the browser picks
  * one when it creates a game. Two things have to hold: a provider the
  * deployment cannot reach must be refused rather than silently accepted, and
- * the refusal must happen before any outbound request is made — a provider
+ * the refusal must happen before any outbound request is made - a provider
  * that is not configured has no business being called.
  *
  * The integration project runs with the default per-session budget, so the
@@ -42,8 +42,8 @@ describe('a provider the deployment cannot reach', () => {
   });
 
   it('is refused when the human plays White and the model has to answer later', async () => {
-    // The game itself may be created — nothing is asked of the provider
-    // yet — but the first move must not reach an unconfigured provider.
+    // The game itself may be created - nothing is asked of the provider
+    // yet - but the first move must not reach an unconfigured provider.
     const created = await callApi(
       '/api/game',
       jsonRequest('POST', { provider: 'jev', humanColor: 'white' }),

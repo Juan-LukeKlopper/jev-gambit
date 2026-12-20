@@ -1,8 +1,8 @@
 /**
  * A fixed ring of work items.
  *
- * The concurrency scenarios need eight *separate* work items — eight
- * positions, eight games, eight keyrings — because a workload that reuses one
+ * The concurrency scenarios need eight *separate* work items - eight
+ * positions, eight games, eight keyrings - because a workload that reuses one
  * object would measure the cache of that object rather than the work.
  *
  * The ring hands the items out one at a time, so that the eight operations

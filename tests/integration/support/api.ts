@@ -212,8 +212,8 @@ export async function readProviders(): Promise<ProvidersResponse> {
  * A successful move or branch rotates the session token. A client that keeps
  * using the old one would be refused, exactly as a real client would be.
  *
- * The branch response is the move response — the contract defines
- * `branchResponseSchema` as `moveResponseSchema` — so one schema serves both.
+ * The branch response is the move response - the contract defines
+ * `branchResponseSchema` as `moveResponseSchema` - so one schema serves both.
  */
 function refreshSession(session: GameSession, response: ApiResponse): void {
   if (response.status !== 200) {
@@ -299,8 +299,8 @@ export async function submitBranchOk(
 /** Read the authoritative state of a game, and return the raw response. */
 export async function readGameState(session: GameSession): Promise<ApiResponse> {
   // ADR-012: the session token authenticates via the `Authorization` header.
-  // `gameId` and `branchId` are the only query parameters — they identify,
-  // they do not authenticate — so the URL the helper builds never contains a
+  // `gameId` and `branchId` are the only query parameters - they identify,
+  // they do not authenticate - so the URL the helper builds never contains a
   // live credential.
   const params = new URLSearchParams({
     gameId: session.gameId,

@@ -373,7 +373,7 @@ describe('the session tokens', () => {
   });
 });
 
-describe('the “keep me signed in on this tab” choice', () => {
+describe('the "keep me signed in on this tab" choice', () => {
   it('is off by default', () => {
     expect(loadKeepSignedIn(null)).toBe(false);
     expect(loadKeepSignedIn(memoryStorage())).toBe(false);

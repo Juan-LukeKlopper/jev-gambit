@@ -32,8 +32,8 @@ export { CONTRACT_VERSION };
  *
  * The **session identifier** it carries is fixed for the life of the game.
  * An earlier token therefore keeps working until it expires; what bounds a
- * token is its scope — another game, or another branch of the same game, is
- * refused — and its expiry.
+ * token is its scope - another game, or another branch of the same game, is
+ * refused - and its expiry.
  *
  * A *repeat* of a request is answered from the idempotency record rather
  * than recomputed, and carries a freshly re-minted token. A client whose
@@ -345,7 +345,7 @@ export type ProvidersResponse = z.infer<typeof providersResponseSchema>;
  * `errorResponseSchema` rather than half-understood.
  *
  * The last three codes before `internal-error` are the *lifecycle*
- * refusals — the server saying no on purpose:
+ * refusals - the server saying no on purpose:
  *
  *  - `turn-ambiguous`: the outcome of a model turn could not be determined,
  *    so the turn was neither committed nor retried automatically.
@@ -362,8 +362,8 @@ export type ProvidersResponse = z.infer<typeof providersResponseSchema>;
  * change {@link CONTRACT_VERSION}. No request shape changed, no field was
  * removed or retyped, and no existing code changed meaning: a client that
  * knows fewer codes than the server still reads every code it already knew.
- * The three codes above were already on the wire — the contract was the
- * thing that lagged behind the deployed server — so listing them makes the
+ * The three codes above were already on the wire - the contract was the
+ * thing that lagged behind the deployed server - so listing them makes the
  * contract match what the server actually sends.
  */
 export const errorCodeSchema = z.enum([

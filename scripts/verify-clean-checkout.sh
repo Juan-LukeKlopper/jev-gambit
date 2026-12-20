@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# verify-clean-checkout.sh — the reproducibility check.
+# verify-clean-checkout.sh - the reproducibility check.
 #
 # WHAT IT DOES
 #   Copies the repository into a throw-away sandbox (no `.git`, no
@@ -126,8 +126,8 @@ echo "Sandbox:    $SANDBOX"
 
 if [ "$DRY_RUN" -eq 1 ]; then
   echo ""
-  echo "Dry run — the following would happen:"
-  echo "  1. copy the tree into $SANDBOX (excluding .git, node_modules, dist, coverage, …)"
+  echo "Dry run - the following would happen:"
+  echo "  1. copy the tree into $SANDBOX (excluding .git, node_modules, dist, coverage, ...)"
   if [ "$SKIP_INSTALL" -eq 0 ]; then
     echo "  2. cd \$SANDBOX && pnpm install --frozen-lockfile"
   fi
@@ -143,7 +143,7 @@ fi
 
 # ── Copy the tree ───────────────────────────────────────────────────────────
 
-echo "Copying the tree into the sandbox…"
+echo "Copying the tree into the sandbox..."
 tar -cf - \
   --exclude='./.git' \
   --exclude='./AGENTLOG.md' \
@@ -163,7 +163,7 @@ tar -cf - \
   . | tar -xf - -C "$SANDBOX"
 
 if [ "$REUSE_DEPS" -eq 1 ]; then
-  echo "Copying node_modules into the sandbox (--reuse-deps)…"
+  echo "Copying node_modules into the sandbox (--reuse-deps)..."
   while IFS= read -r -d '' modules; do
     relative="${modules#"$REPO_ROOT"/}"
     mkdir -p "$SANDBOX/$(dirname "$relative")"

@@ -254,7 +254,7 @@ function transportFailure(cause: unknown, stage: 'connect' | 'body', timedOut: b
     });
   }
   if (stage === 'body') {
-    return new ApiError('network', 'The connection dropped while reading Jev’s answer.', {
+    return new ApiError('network', "The connection dropped while reading Jev's answer.", {
       code: 'provider-unavailable',
       retryable: true,
       cause,

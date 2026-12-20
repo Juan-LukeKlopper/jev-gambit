@@ -5,8 +5,8 @@
  *
  *  1. A provider failure is **mapped**, never leaked. The message a user
  *     sees is chosen from a fixed table. The provider's own message is never
- *     sent to the client, because a provider is free to echo the request —
- *     and the request carries the credential — in its error text.
+ *     sent to the client, because a provider is free to echo the request -
+ *     and the request carries the credential - in its error text.
  *  2. An unexpected exception is an **internal error**. The detail goes to
  *     the log; the client gets a generic message.
  */

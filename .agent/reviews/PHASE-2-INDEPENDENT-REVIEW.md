@@ -13,7 +13,7 @@ No CRITICAL or HIGH finding was produced. Every invariant I tried to disprove he
 under direct code inspection, adversarial probes, the differential oracle, and the
 end-to-end suite. The open items named in the packet (SEC-005, SEC-007's residual,
 SEC-009, the Oracle required-check, cookie-less evasion, first-failure error
-contract) are confirmed as documented, partial, or accepted — none of them is a
+contract) are confirmed as documented, partial, or accepted - none of them is a
 hidden defect.
 
 ## What I tried to break, and what happened
@@ -35,36 +35,36 @@ hidden defect.
 
 ## Findings
 
-### P2R-001 — MEDIUM — BYOK concurrency cap is unreachable behind the total cap
+### P2R-001 - MEDIUM - BYOK concurrency cap is unreachable behind the total cap
 
 - **File:** `worker/src/security/inference-guard.ts`, function `decideReservation`
-- **Lines:** ~150–210 (the `liveReservations.length >= limits.maxInFlight` check precedes the BYOK check)
+- **Lines:** ~150-210 (the `liveReservations.length >= limits.maxInFlight` check precedes the BYOK check)
 - **Evidence:** The total-capacity check runs for every billable request, including visitor-credential ones, before the BYOK-specific check. With defaults `maxInFlight = 4` and `maxByokInFlight = 8`, a fifth concurrent BYOK call is refused by the total cap, so the BYOK cap of 8 can never be reached. A visitor who opens four concurrent BYOK calls therefore exhausts the deployment's _sponsored_ concurrency as a side effect.
 - **Reproduction:** Reserve four visitor-credential reservations against limits `{ maxInFlight: 4, maxByokInFlight: 8 }`, then attempt a sponsored reservation; it is refused with `too-many-in-flight`.
 - **Consequence:** A visitor can deny sponsored inference to other users (concurrency exhaustion), which conflicts with the claim that sponsored and visitor-funded inference are separate resources.
 - **Proposed fix:** Track sponsored and BYOK concurrency independently: apply `maxInFlight` only to sponsored reservations, and `maxByokInFlight` only to visitor-credential ones (or replace the single total with two independent counters).
 - **Regression test:** A sponsored reservation must succeed when four BYOK reservations are live (subject to the sponsored cap), and vice versa.
 
-### P2R-002 — MEDIUM — A recovered turn can clear another turn's pending slot on commit
+### P2R-002 - MEDIUM - A recovered turn can clear another turn's pending slot on commit
 
 - **File:** `worker/src/game/handler.ts`, function `handleMove` (recovery branch and commit block)
-- **Lines:** recovery branch ~520–590; commit block ~980–1030 (`pendingTurn: null`)
+- **Lines:** recovery branch ~520-590; commit block ~980-1030 (`pendingTurn: null`)
 - **Evidence:** The recovery path proceeds even when `branch.pendingTurn` is non-null and names a different turn (it only sets `pendingTurn` when it was null). The commit then unconditionally writes `pendingTurn: null`, which can wipe a concurrent turn's pending marker. The CAS on `branch.moves` guards the _line_ but not the pending-turn ownership.
 - **Reproduction:** Requires a game where an ambiguous turn is recovered while a newer turn is in flight on the same branch. Not currently exercised by `faults.test.ts`.
 - **Consequence:** A concurrent turn could be stranded or allowed to double-dispatch.
 - **Proposed fix:** In the recovery branch, refuse recovery (`ambiguous`) when `branch.pendingTurn !== null && branch.pendingTurn.fingerprint !== fingerprint`.
 - **Regression test:** A recovery attempted while a different turn's `pendingTurn` is present must not commit and must not clear that slot.
 
-### P2R-003 — LOW — `loadSavedGame` defaults a missing provider to `jev`
+### P2R-003 - LOW - `loadSavedGame` defaults a missing provider to `jev`
 
 - **File:** `apps/web/src/state/persistence.ts`, function `loadSavedGame`
-- **Lines:** ~95–100 (`provider: typeof provider === 'string' ? (provider as ProviderId) : 'jev'`)
+- **Lines:** ~95-100 (`provider: typeof provider === 'string' ? (provider as ProviderId) : 'jev'`)
 - **Evidence:** A saved game with a missing/invalid provider field is silently attributed to `jev`. If a mock game's record were ever missing the field, the UI would name Jev as the opponent.
 - **Consequence:** False attribution in a corrupted/legacy save.
 - **Proposed fix:** Treat a missing provider as an unreadable record (`return null`) rather than guessing.
 - **Regression test:** `loadSavedGame` returns `null` when `provider` is absent.
 
-### P2R-004 — LOW — `InferenceGuard` has no alarm to sweep expired reservations
+### P2R-004 - LOW - `InferenceGuard` has no alarm to sweep expired reservations
 
 - **File:** `worker/src/security/inference-guard.ts` (class `InferenceGuard` has no `alarm()` method)
 - **Lines:** class definition
@@ -73,23 +73,23 @@ hidden defect.
 - **Proposed fix:** Add an `alarm()` to `InferenceGuard` that sweeps expired entries, mirroring `CreateGameLimiter.alarm`.
 - **Regression test:** An expired reservation is swept by the alarm even with no intervening request.
 
-### P2R-005 — LOW — `assertAllowedOrigin` accepts requests with no `Origin` header
+### P2R-005 - LOW - `assertAllowedOrigin` accepts requests with no `Origin` header
 
 - **File:** `worker/src/security/request.ts`, function `assertAllowedOrigin`
-- **Lines:** ~88–95
+- **Lines:** ~88-95
 - **Evidence:** When `Origin` is absent the function returns without checking. This is deliberate (non-browser clients), and the session token is the real gate, but it means browser CSRF protection rests entirely on the token.
 - **Consequence:** None beyond the documented trade-off; recorded for completeness.
-- **Proposed fix:** None recommended — the token is the gate. (No change.)
+- **Proposed fix:** None recommended - the token is the gate. (No change.)
 - **Regression test:** N/A.
 
 ## Claims that are only partly true
 
-- **SEC-005** — Confirmed partly true. The per-session budget is per game (`current.budget` on the `GameState`) and is consumed by failed calls (pre-dispatch guard refusals and ambiguous turns are not refunded). This is documented and accepted; the deployment-wide hourly cap is the real bound.
-- **SEC-007** — Confirmed fixed (not open in this tree). `handleBranch` now joins the in-flight registry and awaits the shared result; `worker/src/game/__tests__/branch-retry.test.ts` (6 tests) covers it. The packet's "still open" line is stale relative to the committed code.
-- **SEC-009** — Confirmed fixed. `postJson` checks the declared `content-length` before reading and counts streamed bytes; `http-limits.test.ts` covers the 1 MiB limit and the 312× margin.
-- **Oracle required status check** — Confirmed open as a repository-settings action, not a workflow defect. The `oracle` job exists and is a hard gate within its own job; adding it to required checks is an admin step.
-- **Cookie-less evasion of per-visitor caps** — Confirmed. A client that discards cookies gets a freshly minted identity, so only the global caps and the platform rate limit bind it. Documented and accepted.
-- **First failure answers with the provider error** — Confirmed. The first failure throws the underlying error; `turn-ambiguous` arrives on the next attempt with the same key. Documented and accepted.
+- **SEC-005** - Confirmed partly true. The per-session budget is per game (`current.budget` on the `GameState`) and is consumed by failed calls (pre-dispatch guard refusals and ambiguous turns are not refunded). This is documented and accepted; the deployment-wide hourly cap is the real bound.
+- **SEC-007** - Confirmed fixed (not open in this tree). `handleBranch` now joins the in-flight registry and awaits the shared result; `worker/src/game/__tests__/branch-retry.test.ts` (6 tests) covers it. The packet's "still open" line is stale relative to the committed code.
+- **SEC-009** - Confirmed fixed. `postJson` checks the declared `content-length` before reading and counts streamed bytes; `http-limits.test.ts` covers the 1 MiB limit and the 312× margin.
+- **Oracle required status check** - Confirmed open as a repository-settings action, not a workflow defect. The `oracle` job exists and is a hard gate within its own job; adding it to required checks is an admin step.
+- **Cookie-less evasion of per-visitor caps** - Confirmed. A client that discards cookies gets a freshly minted identity, so only the global caps and the platform rate limit bind it. Documented and accepted.
+- **First failure answers with the provider error** - Confirmed. The first failure throws the underlying error; `turn-ambiguous` arrives on the next attempt with the same key. Documented and accepted.
 
 ## Test-quality findings
 

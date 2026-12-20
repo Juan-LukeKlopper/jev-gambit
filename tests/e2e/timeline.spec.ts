@@ -6,8 +6,8 @@
  * of them.
  *
  * Every test here drives the real application. Where a scenario needs a
- * provider the deployment does not have — one that returns no distribution,
- * say — the fault is injected at the network boundary, so the request is
+ * provider the deployment does not have - one that returns no distribution,
+ * say - the fault is injected at the network boundary, so the request is
  * answered differently while the application's own client, store and
  * interface do the rest.
  */
@@ -272,7 +272,7 @@ test.describe('a branch', () => {
   });
 
   test('that is asked for twice does not fail', async ({ page }) => {
-    // The first request really reaches the server — the branch is created —
+    // The first request really reaches the server - the branch is created -
     // and the answer is lost on the way back. The player asks again.
     let lost = false;
     await page.route('**/api/branch', async (route) => {

@@ -281,7 +281,7 @@ export async function historyMoveCount(page: Page): Promise<number> {
 /**
  * Play a line of moves, waiting for each one to have been played.
  *
- * The wait is on the state — the board has settled on the new position — and
+ * The wait is on the state - the board has settled on the new position - and
  * not on a pause, so a slow machine makes the test slower rather than
  * flaky, and a fast machine does not make it racy.
  */

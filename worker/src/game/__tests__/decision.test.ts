@@ -3,7 +3,7 @@
  *
  * The provider returns a move *identifier*. The server must check that the
  * identifier is one it offered, and must apply the move it looked up. A
- * provider that names something else is a failure — never an invitation to
+ * provider that names something else is a failure - never an invitation to
  * play a different move.
  */
 
@@ -44,7 +44,7 @@ describe('resolveSelectedCandidate', () => {
     const set = candidates();
     // After 1.e4 e5 it is Black to move, so every legal move here is a Black
     // move. None of them is legal in the opening position, where it is White
-    // to move — but each one is a well-formed move identifier, which is
+    // to move - but each one is a well-formed move identifier, which is
     // exactly the shape an out-of-position answer takes.
     const afterOpenings = createGame(
       'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',

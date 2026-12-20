@@ -1,5 +1,5 @@
 /**
- * `POST /api/move` — play the human's move and receive the model's reply.
+ * `POST /api/move` - play the human's move and receive the model's reply.
  *
  * The route authenticates and forwards. It does not decide anything: the
  * Durable Object owns the position, the candidate set, the budget and the

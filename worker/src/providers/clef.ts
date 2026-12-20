@@ -7,8 +7,8 @@
  *   POST https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/run/@cf/cloudflare/clef-flash
  *   Authorization: Bearer <CLOUDFLARE_API_TOKEN>
  *
- *   { "model": "clef-flash", "state": { … },
- *     "questions": { "move": { "type": "choice", "instructions": "…",
+ *   { "model": "clef-flash", "state": { ... },
+ *     "questions": { "move": { "type": "choice", "instructions": "...",
  *                                "criteria": { "<move id>": "<description>" } } } }
  *
  * The request body is deliberately the same shape TypeSafe uses. The
@@ -16,7 +16,7 @@
  * envelope.
  *
  *   { "success": true,
- *     "result": { "model": "clef-flash", "answers": { … }, "usage": { … } } }
+ *     "result": { "model": "clef-flash", "answers": { ... }, "usage": { ... } } }
  *
  * Two envelope shapes are therefore handled: the wrapped one above, and a
  * bare model output with no envelope at all. `success: false` is surfaced as

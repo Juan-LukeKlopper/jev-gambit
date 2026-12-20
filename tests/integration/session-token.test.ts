@@ -11,7 +11,7 @@
  *  - The **token** is re-minted on every response, so an active session
  *    stays alive and an abandoned one expires.
  *
- * A token that has been superseded — one a move has already replaced — is
+ * A token that has been superseded - one a move has already replaced - is
  * therefore *not* refused: it still names the same session, and it still
  * authorises the same game and the same branch, until it expires.
  *

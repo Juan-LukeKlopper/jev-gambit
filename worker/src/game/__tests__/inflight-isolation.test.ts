@@ -3,7 +3,7 @@
  *
  * Two Durable Object instances share one isolate, so the (previously
  * module-scoped) in-flight registry must never let one game's request wait
- * on — or receive — another game's result. Before the fix, the registry key
+ * on - or receive - another game's result. Before the fix, the registry key
  * carried only the branch and the client-supplied idempotency key
  * (`main:<key>`), so two games both playing branch `main` with the same key
  * collided:
@@ -119,7 +119,7 @@ async function readMove(response: Promise<Response> | Response): Promise<MoveRes
 }
 
 describe('two games sharing a branch and an idempotency key', () => {
-  it('never hands one game the other game’s in-flight result', async () => {
+  it("never hands one game the other game's in-flight result", async () => {
     const gameA = createHarness();
     const gameB = createHarness();
 

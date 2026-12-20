@@ -8,9 +8,9 @@
  *   Authorization: Bearer <OPENAI_API_KEY>
  *
  *   { "model": "gpt-6-luna",
- *     "input": "…text…",
- *     "questions": [ { "type": "choice", "name": "move", "instructions": "…",
- *                      "choices": [ { "value": "c7c5", "description": "…" } ] } ] }
+ *     "input": "...text...",
+ *     "questions": [ { "type": "choice", "name": "move", "instructions": "...",
+ *                      "choices": [ { "value": "c7c5", "description": "..." } ] } ] }
  *
  * The response is:
  *

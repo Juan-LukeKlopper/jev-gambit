@@ -66,7 +66,7 @@ async function captureReason(promise: Promise<unknown>): Promise<string> {
  * keyring does.
  *
  * The keyring can only sign well-formed claims, so this is the only way to
- * produce a token whose *signature is good* and whose *payload is not* —
+ * produce a token whose *signature is good* and whose *payload is not* -
  * which is the case the payload checks exist for.
  */
 async function signPayload(payload: string, keyId = 'k1', secret = SECRET): Promise<string> {

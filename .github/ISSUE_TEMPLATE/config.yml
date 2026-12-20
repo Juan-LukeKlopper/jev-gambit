@@ -6,7 +6,7 @@
 #
 # There are deliberately no `contact_links` here: the repository URL is not
 # hard-coded anywhere in this project, and a broken contact link is worse
-# than none. Add one here when the canonical repository URL is known —
+# than none. Add one here when the canonical repository URL is known -
 # security reports in particular should point at the private advisory flow
 # described in SECURITY.md.
 # ─────────────────────────────────────────────────────────────────────────────

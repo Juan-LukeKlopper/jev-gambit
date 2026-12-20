@@ -165,7 +165,7 @@ describe('the structured state payload', () => {
     expect(buildStatePayload(withoutCheck).inCheck).toBe(false);
   });
 
-  it('counts both sides’ material from the board without counting kings', () => {
+  it("counts both sides' material from the board without counting kings", () => {
     expect(countMaterial(TEST_POSITION.board)).toEqual({
       white: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
       black: { pawns: 8, knights: 2, bishops: 2, rooks: 2, queens: 1 },
@@ -273,36 +273,36 @@ describe('describeMove', () => {
     const first = TEST_CANDIDATES[0];
     expect(first).toBeDefined();
 
-    expect(describeMove(first ?? PROMOTION)).toBe('c5 — pawn from c7 to c5');
+    expect(describeMove(first ?? PROMOTION)).toBe('c5 - pawn from c7 to c5');
   });
 
   it('names the piece it promotes to', () => {
-    expect(describeMove(PROMOTION)).toBe('a8=Q — pawn from a7 to a8, promoting to queen');
+    expect(describeMove(PROMOTION)).toBe('a8=Q - pawn from a7 to a8, promoting to queen');
   });
 
   it('names the piece it captures', () => {
-    expect(describeMove(CAPTURE)).toBe('Qxh4 — queen from d8 to h4, capturing pawn');
+    expect(describeMove(CAPTURE)).toBe('Qxh4 - queen from d8 to h4, capturing pawn');
   });
 
   it('calls an en passant capture by its name and captured piece', () => {
-    expect(describeMove(EN_PASSANT)).toBe('exd6 — pawn from e5 to d6, capturing pawn en passant');
+    expect(describeMove(EN_PASSANT)).toBe('exd6 - pawn from e5 to d6, capturing pawn en passant');
   });
 
   it('names the side when castling', () => {
-    expect(describeMove(CASTLING)).toBe('O-O — king from e1 to g1, castling kingside');
-    expect(describeMove(QUEENSIDE_CASTLING)).toBe('O-O-O — king from e1 to c1, castling queenside');
+    expect(describeMove(CASTLING)).toBe('O-O - king from e1 to g1, castling kingside');
+    expect(describeMove(QUEENSIDE_CASTLING)).toBe('O-O-O - king from e1 to c1, castling queenside');
   });
 
   it('names a check and a checkmate', () => {
-    expect(describeMove(CHECK)).toBe('Bxf7+ — bishop from c4 to f7, capturing pawn, check');
-    expect(describeMove(CHECKMATE)).toBe('Qxf7# — queen from h5 to f7, capturing pawn, checkmate');
+    expect(describeMove(CHECK)).toBe('Bxf7+ - bishop from c4 to f7, capturing pawn, check');
+    expect(describeMove(CHECKMATE)).toBe('Qxf7# - queen from h5 to f7, capturing pawn, checkmate');
   });
 
   it('says nothing extra for a quiet move', () => {
     const second = TEST_CANDIDATES[1];
     expect(second).toBeDefined();
 
-    expect(describeMove(second ?? PROMOTION)).toBe('e5 — pawn from e7 to e5');
+    expect(describeMove(second ?? PROMOTION)).toBe('e5 - pawn from e7 to e5');
   });
 });
 
@@ -399,14 +399,14 @@ describe('the criteria map and the choices array', () => {
     const criteria = buildCriteria(TEST_CANDIDATES);
 
     expect(Object.keys(criteria)).toEqual(TEST_CANDIDATES.map((move) => move.id));
-    expect(criteria.c7c5).toBe('c5 — pawn from c7 to c5');
+    expect(criteria.c7c5).toBe('c5 - pawn from c7 to c5');
   });
 
   it('offers the choices with the identifier as the value', () => {
     const choices = buildChoices(TEST_CANDIDATES);
 
     expect(choices).toHaveLength(TEST_CANDIDATES.length);
-    expect(choices[0]).toEqual({ value: 'c7c5', description: 'c5 — pawn from c7 to c5' });
+    expect(choices[0]).toEqual({ value: 'c7c5', description: 'c5 - pawn from c7 to c5' });
   });
 });
 
@@ -503,7 +503,7 @@ describe('resolveCredential', () => {
     expect(resolved).toEqual({ apiKey: 'app-key', accountId: undefined });
   });
 
-  it('prefers the visitor’s own credential', () => {
+  it("prefers the visitor's own credential", () => {
     const resolved = resolveCredential(
       'jev',
       { ...context, credential: { provider: 'jev', apiKey: ' visitor-key ' } },
@@ -513,7 +513,7 @@ describe('resolveCredential', () => {
     expect(resolved.apiKey).toBe('visitor-key');
   });
 
-  it('carries the visitor’s account identifier', () => {
+  it("carries the visitor's account identifier", () => {
     const resolved = resolveCredential(
       'clef',
       { ...context, credential: { provider: 'clef', apiKey: 'visitor-key', accountId: 'acct-1' } },
@@ -523,7 +523,7 @@ describe('resolveCredential', () => {
     expect(resolved).toEqual({ apiKey: 'visitor-key', accountId: 'acct-1' });
   });
 
-  it('refuses a visitor’s credential that was issued for another provider', () => {
+  it("refuses a visitor's credential that was issued for another provider", () => {
     expect(() =>
       resolveCredential(
         'jev',

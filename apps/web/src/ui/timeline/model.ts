@@ -48,7 +48,7 @@ export interface TimelineEntryView {
  *
  * There is deliberately **no** confidence field here. The server may report a
  * confidence, but it is the provider's own number about its answer, and the
- * panel shows preference — the model's ranking of the moves it was offered —
+ * panel shows preference - the model's ranking of the moves it was offered -
  * and nothing else.
  */
 export interface TimelineDecisionView {
@@ -68,7 +68,7 @@ export interface TimelineDecisionView {
  * The panel's view of the model's last decision.
  *
  * The decision summary the server sends does not carry the SAN of the move
- * that was played — the played move is in the game's history — so the SAN is
+ * that was played - the played move is in the game's history - so the SAN is
  * passed in beside it. Without it the panel still knows which model played,
  * and says that much.
  */
@@ -137,7 +137,7 @@ function isPromotionPiece(value: string): value is PromotionPiece {
  * The identifier is the only thing the panel has to work from: the
  * alternatives the server sends carry an identifier and a SAN, and an arrow
  * needs squares. Anything that is not a well-formed identifier yields `null`
- * rather than a guess — a half-parsed move would draw an arrow the model
+ * rather than a guess - a half-parsed move would draw an arrow the model
  * never asked for.
  */
 export function parseMoveId(moveId: string): ParsedMoveId | null {
@@ -162,8 +162,8 @@ export function parseMoveId(moveId: string): ParsedMoveId | null {
 /**
  * The arrows to draw for a set of alternatives.
  *
- * The alternatives arrive already ranked — the server sorts them by the
- * model's own preference, most preferred first — so the rank of an arrow is
+ * The alternatives arrive already ranked - the server sorts them by the
+ * model's own preference, most preferred first - so the rank of an arrow is
  * its position in that list, counting from 1. The model's own pick would be
  * rank 0; it is not one of the alternatives, so it is not here.
  *

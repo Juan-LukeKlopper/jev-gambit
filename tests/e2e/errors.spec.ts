@@ -3,7 +3,7 @@
  *
  * The failures are injected at the network boundary, because that is where
  * they happen: the server answers with a status the browser has to survive.
- * The application's own backend is not mocked — the requests really are
+ * The application's own backend is not mocked - the requests really are
  * made, and the injected response is the only thing that changes.
  */
 

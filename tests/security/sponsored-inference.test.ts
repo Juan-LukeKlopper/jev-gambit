@@ -6,7 +6,7 @@
  * either a credential the visitor brought with them, or an explicit opt-in
  * by the deployment to spend its own credentials on a visitor's behalf.
  * Without one, the request has to be refused *before* any outbound call is
- * made — a refusal that still made the call would spend the money it was
+ * made - a refusal that still made the call would spend the money it was
  * refusing to spend.
  *
  * The deployment-wide inference guard makes that decision. It refuses a
@@ -15,8 +15,8 @@
  * model inference on a visitor's behalf, and that is a statement about the
  * deployment's configuration, not about the visitor's rate limit. It refuses
  * a call with `rate-limited` (HTTP 429) when the deployment's hourly budget
- * is exhausted or its concurrency cap is reached. A **non-billable** call —
- * the deterministic `mock` provider — is never counted and never refused.
+ * is exhausted or its concurrency cap is reached. A **non-billable** call -
+ * the deterministic `mock` provider - is never counted and never refused.
  *
  * The security project runs with a per-session budget of zero billable
  * requests (see `vitest.security.config.ts`), so "no quota left" is the
@@ -93,7 +93,7 @@ describe('sponsored inference without a valid quota', () => {
     expect(attempt.telemetry.providerOutboundCalls).toBe(0);
 
     // The guard is what refused it, and it refused it for the sponsorship
-    // rule — not because a counter was exhausted.
+    // rule - not because a counter was exhausted.
     const decisions = guardDecisions(attempt.telemetry.lines);
     expect(decisions.length).toBeGreaterThan(0);
     for (const decision of decisions) {
@@ -123,7 +123,7 @@ describe('sponsored inference without a valid quota', () => {
     // the deployment's budget.
     //
     // The refusal here comes from the per-session budget, which this project
-    // sets to zero — *not* from the sponsored-inference gate, which the
+    // sets to zero - *not* from the sponsored-inference gate, which the
     // visitor's own credential satisfies. See the next test.
     const attempt = await withProviderTelemetry(async () =>
       callApi(
@@ -194,8 +194,8 @@ describe('sponsored inference with a visitor credential', () => {
       expect(decision.errorCode).toBeUndefined();
     }
 
-    // What refuses the request instead is a different gate — the per-session
-    // budget, which this project sets to zero — and it says so.
+    // What refuses the request instead is a different gate - the per-session
+    // budget, which this project sets to zero - and it says so.
     expectErrorBody(attempt.value, 'rate-limited', 429);
 
     // No provider was consulted, and the credential was never echoed.

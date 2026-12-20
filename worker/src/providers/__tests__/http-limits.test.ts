@@ -3,9 +3,9 @@
  *
  * The layer has one job beyond making the call: it must never let a
  * misbehaving provider take the worker down. The tests here cover the whole
- * failure surface — a caller that gives up, a provider that answers with a
+ * failure surface - a caller that gives up, a provider that answers with a
  * status the layer does not know, a body that is not JSON, a body that never
- * arrives — and the two bounds that keep the layer's memory use finite.
+ * arrives - and the two bounds that keep the layer's memory use finite.
  */
 
 import { ProviderError } from '@jevs-gambit/contracts';
@@ -122,7 +122,7 @@ describe('the ambient fetch', () => {
   });
 });
 
-describe('the caller’s own abort', () => {
+describe("the caller's own abort", () => {
   it('refuses to start when the caller has already given up', async () => {
     const controller = new AbortController();
     controller.abort();

@@ -15,7 +15,7 @@ assignees: ''
 
   - `TYPESAFE_API_KEY`, `OPENAI_API_KEY`, `CLOUDFLARE_API_TOKEN`
   - `STATE_SIGNING_KEY` (or any HMAC/signing secret)
-  - any `Bearer …` header, session token, or signed state parameter
+  - any `Bearer ...` header, session token, or signed state parameter
   - private keys, `.env` files, or `wrangler secret` output
   - the full contents of a `.dev.vars` file
 
@@ -24,7 +24,7 @@ assignees: ''
   issue is no longer a secret.
 
   If you have found a security vulnerability rather than a plain bug, do not
-  open a public issue at all — follow the process in `SECURITY.md`.
+  open a public issue at all - follow the process in `SECURITY.md`.
 -->
 
 ## What happened
@@ -39,7 +39,7 @@ assignees: ''
 3.
 
 If the game state matters (a specific position, a specific branch), describe
-it in words or as a FEN — but not as a signed state token.
+it in words or as a FEN - but not as a signed state token.
 -->
 
 ## Environment
@@ -56,7 +56,7 @@ it in words or as a FEN — but not as a signed state token.
 
 <!--
 Paste the relevant console output or server log here. Redact tokens, keys
-and signed state values first — a log line can contain them.
+and signed state values first - a log line can contain them.
 -->
 
 ## Additional context

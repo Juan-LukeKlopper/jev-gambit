@@ -1,6 +1,6 @@
 # Jev's Gambit
 
-**Play chess against Jev — a decision model that sees every legal move and has to pick one.**
+**Play chess against Jev - a decision model that sees every legal move and has to pick one.**
 
 > Jev can choose any move it wants. We just don't let it cheat.
 
@@ -8,7 +8,7 @@ Jev is a decision model, not a chess engine. It is handed the complete set of
 legal moves for the position and chooses one. The server owns the rules: it
 enumerates the legal moves with `chess.js`, offers exactly that set to Jev, and
 accepts only the **identifier** of one of them. The move that gets applied is
-the one the server looked up — never one reconstructed from the model's
+the one the server looked up - never one reconstructed from the model's
 answer. An illegal move from the model is structurally impossible.
 
 Afterwards you can rewind and see what else Jev considered playing. That
@@ -21,7 +21,7 @@ experiment.
 
 |                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase**          | **Phase 2 complete (accepted)** — engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Phase**          | **Phase 2 complete (accepted)** - engineering stabilization, product experience, performance baseline and adversarial verification. Phase 3 (model-vs-model arena, public release) is planned.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Tests**          | **1,544 deterministic tests**: 1,338 unit (84 files), 44 integration (10 files), 65 security (17 files), 97 oracle (1 file). The coverage gate runs 1,447 tests (unit + integration + security, 111 files) at 93.81% statements / 94.02% lines, thresholds met. Playwright: **96 tests × 6 projects** (chromium, firefox, webkit, mobile, mobile-small, tablet).                                                                                                                                                                                                                                                                                         |
 | **End-to-end**     | Matrix configured for all six projects. Chromium project after the 2026-12-18 quality sweep: **95 passed, 0 failed, 1 skipped** of 96 tests (the skip is the intentional fivefold-repetition deterministic-mock limitation); Firefox accessibility spec 11/11; accessibility + responsive specs across mobile, mobile-small and tablet projects 57/57. The historic full-matrix log was 20 failed / 4 skipped / 328 passed (1.9h); a full six-project rerun is still pending in CI, and WebKit could not launch on this host (missing host library). See `.agent/evidence/2026-12-18-quality-sweep.md` and `.agent/reviews/PHASE-2-REVIEW-PACKET.md` §5. |
 | **Live providers** | TypeSafe Jev **live-verified in Phase 1** (2026-10-21) and **re-verified live 2026-12-18** through the local Worker and the browser-only static build, including BYOK and modes (`jev-1.14.0`; e.g. aggressive answered `e4` with `d5`, defensive with `Nf6`). Clef and OpenAI Decisions are **contract-fixture verified only**.                                                                                                                                                                                                                                                                                                                         |
@@ -48,7 +48,7 @@ Playwright suites.
 
 - **Play the deterministic mock demo** with no credentials at all.
 - **Choose a provider** on the landing screen: mock/demo, an operator-configured
-  real provider when the deployment has one, or **BYOK** — "Use my own … key"
+  real provider when the deployment has one, or **BYOK** - "Use my own ... key"
   for TypeSafe Jev (and the other supported providers). A deployment with
   **no owner key** still offers BYOK plus the mock demo.
 - **Choose Jev's style**: **Balanced**, **Defensive**, or **Aggressive**,
@@ -61,7 +61,7 @@ Playwright suites.
   Captured pieces topple off the board with dust and sparks; checkmate and
   other endings open a result dialog with particle celebration for a win
   (honouring `prefers-reduced-motion`).
-- **A crafted club-scoresheet interface** — a purpose-built tournament ledger
+- **A crafted club-scoresheet interface** - a purpose-built tournament ledger
   look rather than default dark SaaS cards, with a mode selector, accessible
   responsive layout and full keyboard/screen-reader support.
 - **Enter your own TypeSafe Jev key** on the landing screen. It stays in memory
@@ -80,7 +80,7 @@ Playwright suites.
 - **Play with a keyboard or screen reader**; the board is responsive across
   phone, tablet and desktop and honours reduced-motion preferences.
 - **Trust the attribution**: the interface names the provider that actually
-  answered — the mock is shown as "Mock (deterministic)", never as Jev.
+  answered - the mock is shown as "Mock (deterministic)", never as Jev.
 
 ---
 
@@ -139,7 +139,7 @@ pnpm test:oracle      # differential rules verification against python-chess
 pnpm test:coverage    # unit + integration + security with coverage thresholds
 pnpm test:e2e         # Playwright matrix, against the built app and real API
 pnpm bench            # reproducible benchmark baseline (mock provider, local)
-pnpm test:live        # real provider calls — needs credentials, and a budget
+pnpm test:live        # real provider calls - needs credentials, and a budget
 pnpm test:perft       # the deep perft reference run (slow, on demand)
 pnpm audit            # dependency advisory policy
 pnpm check:byok       # BYOK-only release configuration guard
@@ -218,7 +218,7 @@ touch either.
 
 **The model cannot cheat.** It never generates chess notation. It chooses an
 identifier from a list the server generated. If it names something that was not
-offered, the turn fails closed — there is no fallback move, and the server
+offered, the turn fails closed - there is no fallback move, and the server
 never reports a decision the model did not make.
 
 **The browser cannot cheat either.** It does not submit a legal-move list, a
@@ -249,13 +249,12 @@ budget.
 | [`docs/deployment/STATIC_BYOK.md`](docs/deployment/STATIC_BYOK.md) | Browser-only BYOK build, keyless relay constraints and public verification checklist                                    |
 | [`SECURITY.md`](SECURITY.md)                                       | How to report a vulnerability privately, scope, and the BYOK key-handling promises                                      |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md)                               | Setup, checks, core invariants and pull-request expectations                                                            |
-| [`.agent/DECISIONS.md`](.agent/DECISIONS.md)                       | The architecture decision log (ADR-001…015), with reasons                                                               |
+| [`.agent/DECISIONS.md`](.agent/DECISIONS.md)                       | The architecture decision log (ADR-001...015), with reasons                                                             |
 | [`.agent/reviews/`](.agent/reviews/)                               | The Phase 2 review packet and independent review, plus the Phase 1 packet and security review                           |
 | [`.agent/STATE.md`](.agent/STATE.md)                               | The current work ledger and the 2026-12-17 post-acceptance remediations/open items                                      |
-| [`jev_gambit_compendium.md`](jev_gambit_compendium.md)             | Condensed project index and reading routes                                                                              |
 
 ---
 
 ## Licence
 
-MIT — see [`LICENSE`](LICENSE).
+MIT - see [`LICENSE`](LICENSE).

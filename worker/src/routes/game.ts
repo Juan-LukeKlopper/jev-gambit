@@ -30,7 +30,7 @@ import {
   releaseCreateGame,
 } from '../security/create-game-limiter.js';
 
-/** `POST /api/game` — create a game. */
+/** `POST /api/game` - create a game. */
 export async function createGameRoute(
   appServices: AppServices,
   request: Request,
@@ -119,7 +119,7 @@ export async function createGameRoute(
   return final;
 }
 
-/** `GET /api/game` — the current state of a branch. */
+/** `GET /api/game` - the current state of a branch. */
 export async function gameStateRoute(
   appServices: AppServices,
   request: Request,

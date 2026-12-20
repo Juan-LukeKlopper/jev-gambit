@@ -1,4 +1,4 @@
-# 2026-12-17 — post-acceptance ledger, packet, docs and env reconciliation
+# 2026-12-17 - post-acceptance ledger, packet, docs and env reconciliation
 
 **Recorded by:** ledger/docs reconciliation subagent
 **Date:** 2026-12-17
@@ -70,9 +70,9 @@ the test suites or claiming runs it did not perform.
 
 | Command                                                                                                  | Outcome                                                                                                          |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `node scripts/check-env-parity.ts`                                                                       | exit 0 — 23 Worker contract variables, 24 `.env.example` variables, 28 documented variables, 4 platform bindings |
+| `node scripts/check-env-parity.ts`                                                                       | exit 0 - 23 Worker contract variables, 24 `.env.example` variables, 28 documented variables, 4 platform bindings |
 | `node -e "JSON.parse(require('fs').readFileSync('.agent/TASKS.json','utf8'))"`                           | valid JSON                                                                                                       |
-| `pnpm exec prettier --check` on the changed markdown/JSON/TS files (`.env.example` excluded — no parser) | exit 0 — all matched files use Prettier style                                                                    |
+| `pnpm exec prettier --check` on the changed markdown/JSON/TS files (`.env.example` excluded - no parser) | exit 0 - all matched files use Prettier style                                                                    |
 | `pnpm --filter @jevs-gambit/worker typecheck`                                                            | exit 0                                                                                                           |
 | `pnpm typecheck` (root, all packages)                                                                    | exit 0                                                                                                           |
 | `cmp .agent/reviews/LATEST-REVIEW-PACKET.md .agent/reviews/PHASE-2-REVIEW-PACKET.md`                     | identical                                                                                                        |

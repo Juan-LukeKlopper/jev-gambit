@@ -39,7 +39,7 @@ export const SEVENTY_FIVE_MOVE_PLY = 150;
  * present; when the game is over there is nothing left to claim.
  *
  * Repetition counting prefers a `RepetitionLedger` the game has maintained
- * while moves were played; without one, it replays the engine's own history —
+ * while moves were played; without one, it replays the engine's own history -
  * which is the branch-local line and nothing else.
  */
 export function computeStatus(chess: Chess, ledger?: RepetitionLedger): GameStatus {

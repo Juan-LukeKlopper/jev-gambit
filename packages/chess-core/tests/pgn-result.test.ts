@@ -1,8 +1,8 @@
 /**
  * The PGN result token.
  *
- * A PGN carries the result twice — in the `Result` tag and as the last token
- * of the movetext — and the two must agree. The token itself comes from the
+ * A PGN carries the result twice - in the `Result` tag and as the last token
+ * of the movetext - and the two must agree. The token itself comes from the
  * rules layer, which knows the result but not how the game ended; the
  * *termination* comes from the server, which knows how it ended but not the
  * rules.

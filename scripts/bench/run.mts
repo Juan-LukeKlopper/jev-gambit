@@ -9,7 +9,7 @@
  *
  * What it does, in order:
  *
- *  1. it opens a small HTTP server on the loopback interface — the *sink* —
+ *  1. it opens a small HTTP server on the loopback interface - the *sink* -
  *     which collects the raw samples. The sink exists because the Workers
  *     runtime cannot write files at all (`node:fs` in workerd refuses every
  *     write), so a scenario running there has no way to put its samples on
@@ -17,11 +17,11 @@
  *  2. it runs the three test projects, one after another, so that they never
  *     compete for the same cores:
  *
- *      - `bench-node` — the rules layer, the provider adapter, the guard and
+ *      - `bench-node` - the rules layer, the provider adapter, the guard and
  *        the session signing, on Node;
- *      - `bench-api` — the real Worker, in the real Workers runtime, against
+ *      - `bench-api` - the real Worker, in the real Workers runtime, against
  *        the real Durable Objects;
- *      - `bench-store` — the application's own store, against real Durable
+ *      - `bench-store` - the application's own store, against real Durable
  *        Object storage;
  *
  *  3. it writes the raw samples, the corpus manifest, the machine-readable
@@ -478,7 +478,7 @@ async function main(): Promise<void> {
     const median = differences[Math.floor(differences.length / 2)] ?? 0;
     say(`spread:  median p50 difference between the two runs: ${(median * 100).toFixed(1)}%`);
   } else {
-    say('spread:  none — the harness ran only once');
+    say('spread:  none - the harness ran only once');
   }
 }
 

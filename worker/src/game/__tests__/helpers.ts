@@ -126,7 +126,7 @@ export interface TestHarness {
  *
  * The real guard is a Durable Object, which the unit tests cannot host. The
  * stub allows everything and counts the calls, so the handler's guard wiring
- * — reserve before, release after, including on the error path — can be
+ * - reserve before, release after, including on the error path - can be
  * exercised without a runtime.
  */
 export interface GuardStub {

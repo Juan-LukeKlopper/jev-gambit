@@ -3,10 +3,10 @@
  *
  * Two gestures are supported and they share one code path:
  *
- *  - **Tap** — press and release on the same square. Pressing one of the
+ *  - **Tap** - press and release on the same square. Pressing one of the
  *    player's own pieces picks it up (and therefore selects it); pressing
  *    anywhere else is a plain tap.
- *  - **Drag** — press on one of the player's own pieces, move, and release.
+ *  - **Drag** - press on one of the player's own pieces, move, and release.
  *    The piece follows the pointer and is dropped on the square under the
  *    pointer when it is released.
  *

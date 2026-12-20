@@ -89,7 +89,7 @@ describe('OpenAI Decisions adapter', () => {
       'Which legal chess move is the strongest attacking move for Black?',
     );
     const choices = asArray(record.choices);
-    expect(asRecord(choices[0]).description).toBe('c5 — pawn from c7 to c5');
+    expect(asRecord(choices[0]).description).toBe('c5 - pawn from c7 to c5');
   });
 
   it('parses a valid response, normalising the probability array into a record', async () => {

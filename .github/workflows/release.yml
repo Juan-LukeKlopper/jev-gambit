@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Jev's Gambit — release workflow.
+# Jev's Gambit - release workflow.
 #
 # Shape of the pipeline:
 #
@@ -458,7 +458,7 @@ jobs:
     # THIS is the approval gate. GitHub pauses the job until a reviewer
     # approves the deployment, provided the `production` environment has the
     # "Required reviewers" protection rule enabled. That rule cannot be set
-    # from a workflow file — see docs/deployment/README.md for the exact
+    # from a workflow file - see docs/deployment/README.md for the exact
     # settings steps.
     environment:
       name: production

@@ -29,8 +29,8 @@ pnpm --filter @jevs-gambit/worker exec wrangler versions list
 ┌──────────────────┬────────────┬──────────────────────────────┬──────────┐
 │ id               │ created    │ source                      │ active   │
 ├──────────────────┼────────────┼──────────────────────────────┼──────────┤
-│ 8f2c…            │ 2026-10-… │ Uploaded                     │ 100%     │
-│ 41ab…            │ 2026-10-… │ Uploaded                     │          │
+│ 8f2c...            │ 2026-10-... │ Uploaded                     │ 100%     │
+│ 41ab...            │ 2026-10-... │ Uploaded                     │          │
 └──────────────────┴────────────┴──────────────────────────────┴──────────┘
 ```
 
@@ -66,7 +66,7 @@ you rolled back to.
 ## Roll back from the release workflow
 
 The release workflow only ever deploys the tag that triggered it, so there
-is no "deploy an old branch" escape hatch — by design. To roll back through
+is no "deploy an old branch" escape hatch - by design. To roll back through
 the workflow:
 
 1. Create a patch tag for the last known-good commit:
@@ -83,8 +83,8 @@ the workflow:
    and waits for the `production` approval exactly as a normal release
    does.
 
-3. If the rollback itself has to happen faster than a full workflow run —
-   production is down right now — do the `wrangler rollback` by hand instead
+3. If the rollback itself has to happen faster than a full workflow run -
+   production is down right now - do the `wrangler rollback` by hand instead
    and let the tag catch up afterwards. A rollback that takes a build cycle
    is not a rollback.
 
@@ -128,6 +128,6 @@ Never edit an applied migration tag. Add a new one.
    becomes the same bug twice.
 3. If the rollback was done by hand, cut a patch tag so that the repository
    and the running Worker agree on what is deployed.
-4. If a secret was involved, rotate it — a bad release is often a leaked
+4. If a secret was involved, rotate it - a bad release is often a leaked
    secret, and rolling back the code does not un-leak the credential.
 5. Fix forward, on a branch, and let the normal release pipeline ship it.

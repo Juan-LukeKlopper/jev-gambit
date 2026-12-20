@@ -1,8 +1,8 @@
 /**
  * A very small DOM, for the timeline panel's tests.
  *
- * The repository has no browser environment in its unit project — there is no
- * jsdom and no happy-dom, and the manifest is not this slice's to change — so
+ * The repository has no browser environment in its unit project - there is no
+ * jsdom and no happy-dom, and the manifest is not this slice's to change - so
  * the panel's tests bring their own.
  *
  * This is not a browser. It is the smallest thing that can stand in for one:
@@ -225,7 +225,7 @@ export class FakeElement extends FakeHTMLElement {
    * The `data-*` attributes of the element, seen as plain properties.
    *
    * `element.dataset.piece = 'w-p'` writes `data-piece="w-p"`, and
-   * `delete element.dataset.piece` removes it — which is what a browser does.
+   * `delete element.dataset.piece` removes it - which is what a browser does.
    */
   get dataset(): FakeDataset {
     this.#dataset ??= datasetFor(this);

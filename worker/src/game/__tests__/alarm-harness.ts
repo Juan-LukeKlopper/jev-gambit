@@ -3,8 +3,8 @@
  *
  * The alarm is the only thing that sweeps a game's state, so the tests that
  * cover the sweep need to be able to fire it. A Durable Object's storage is
- * a small, explicit interface — get, put, delete, transaction, and the two
- * alarm methods — so a double for it is a few lines. With it, the *real*
+ * a small, explicit interface - get, put, delete, transaction, and the two
+ * alarm methods - so a double for it is a few lines. With it, the *real*
  * `GameSession` runs the *real* sweep on Node, with no runtime and no
  * Durable Object.
  */

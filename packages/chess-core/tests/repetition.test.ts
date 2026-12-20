@@ -179,7 +179,7 @@ describe('the thresholds', () => {
 });
 
 describe('the status without a ledger', () => {
-  it('falls back to counting the engine’s own history', () => {
+  it("falls back to counting the engine's own history", () => {
     const chess = new Chess();
     play(chess, [...KNIGHT_CYCLE, ...KNIGHT_CYCLE]);
 
@@ -211,7 +211,7 @@ describe('the status without a ledger', () => {
   });
 });
 
-describe('the game’s own occurrence count', () => {
+describe("the game's own occurrence count", () => {
   it('counts the position the game is in', () => {
     const game = createGame();
 

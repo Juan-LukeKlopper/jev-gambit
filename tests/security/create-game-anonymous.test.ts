@@ -22,8 +22,8 @@ describe('create-game cookieless traffic', () => {
   it('does not let one cookieless visitor lock out another cookieless visitor', async () => {
     // None of these requests presents the visitor cookie, so none of them is
     // the same visitor as any other. Under a shared bucket, the traffic
-    // below would fill that bucket and every later cookieless request —
-    // from anybody, anywhere — would be refused for the whole TTL.
+    // below would fill that bucket and every later cookieless request -
+    // from anybody, anywhere - would be refused for the whole TTL.
     for (let index = 0; index < PER_VISITOR_ACTIVE_CAP; index += 1) {
       const response = await cookielessCreate();
       expect(response.status).toBe(200);

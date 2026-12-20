@@ -34,7 +34,7 @@ const BATCH = 10;
  * How many waves of concurrent requests one sample covers.
  *
  * A wave of eight concurrent requests to a 40-ply game costs several
- * seconds — not because the application is slow, but because the Workers
+ * seconds - not because the application is slow, but because the Workers
  * test pool reaches the Worker through a loopback that serialises
  * concurrent calls (the `api.health.concurrency-8` metric measures that
  * overhead on its own). One wave per sample keeps the sample count high
@@ -422,7 +422,7 @@ it('records the cost of the cheapest possible request', async () => {
       category: 'api',
       unit: 'ms',
       description:
-        'One `GET /api/health`: the floor of the whole request path — the ' +
+        'One `GET /api/health`: the floor of the whole request path - the ' +
         'router, the origin check and the response. Every other number in ' +
         'this report is measured against this floor. Each sample is the mean ' +
         'of 10 requests.',
@@ -463,7 +463,7 @@ it('records what the test harness itself costs when requests are concurrent', as
       category: 'api',
       unit: 'ms',
       description:
-        'Eight concurrent `GET /api/health` requests — a request that does no ' +
+        'Eight concurrent `GET /api/health` requests - a request that does no ' +
         'work at all. This measures the **harness**, not the application: ' +
         'the Workers test pool reaches the Worker through a loopback, and ' +
         'concurrent calls through that loopback are far more expensive than ' +

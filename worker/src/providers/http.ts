@@ -119,15 +119,15 @@ export const MAX_TIMEOUT_MS = 120_000;
 /**
  * The maximum number of bytes read from a provider response body.
  *
- * The inbound path is already bounded — `MAX_REQUEST_BYTES` (16 KiB) in the
- * contracts — so this is the matching bound for the outbound path. Without
+ * The inbound path is already bounded - `MAX_REQUEST_BYTES` (16 KiB) in the
+ * contracts - so this is the matching bound for the outbound path. Without
  * it, a hostile provider, a malfunctioning one, or a man in the middle on a
  * misconfigured endpoint could make the worker hold an arbitrary amount of
  * memory per call, and the deployment runs many calls concurrently.
  *
  * **Why 1 MiB.** The legitimate payloads are orders of magnitude smaller.
- * The live Jev observations recorded in `.agent/STATE.md` are 485–942 input
- * tokens and 30–220 output tokens per decision, and the wire response is a
+ * The live Jev observations recorded in `.agent/STATE.md` are 485-942 input
+ * tokens and 30-220 output tokens per decision, and the wire response is a
  * choice plus a probability map over at most 255 candidate moves
  * (`JEV_MAX_OPTIONS`): the largest such response is 3,362 bytes, and the
  * largest request the server itself builds for the same candidate set is
@@ -136,7 +136,7 @@ export const MAX_TIMEOUT_MS = 120_000;
  * the largest legitimate response and **100×** over the largest request the
  * server sends, while still being a hard bound: with the default ceilings of
  * 4 concurrent application calls and 8 concurrent BYOK calls, the worst case
- * is 12 MiB of buffered response body — not gigabytes.
+ * is 12 MiB of buffered response body - not gigabytes.
  */
 export const MAX_RESPONSE_BYTES = 1024 * 1024;
 
@@ -162,7 +162,7 @@ interface Deadline {
 
 /**
  * Builds a signal that is aborted either when the caller's signal aborts or
- * when the timeout elapses — whichever happens first — and remembers which of
+ * when the timeout elapses - whichever happens first - and remembers which of
  * the two it was, so the failure can be mapped to the right error kind.
  */
 function createDeadline(callerSignal: AbortSignal, timeoutMs: number): Deadline {

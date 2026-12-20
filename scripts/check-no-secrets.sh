@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# check-no-secrets.sh — a fast, dependency-free backstop against accidentally
+# check-no-secrets.sh - a fast, dependency-free backstop against accidentally
 # committed credentials.
 #
 # WHAT THIS IS
 #   A grep with good manners. It looks for the handful of credential shapes
 #   that actually turn up in pull requests: model provider keys, Cloudflare
-#   tokens, bearer tokens, generic `api_key = "…"` assignments and private
+#   tokens, bearer tokens, generic `api_key = "..."` assignments and private
 #   keys. It runs in well under a second and needs nothing but a POSIX shell
 #   and grep.
 #
@@ -16,13 +16,13 @@
 #   find a secret that does not look like a secret. The repository's CI also
 #   runs Trivy's secret scanner (`.github/workflows/ci.yml`), which has a far
 #   larger rule set and proper entropy checks. This script exists so that a
-#   leak is caught in a second, locally, before it is ever pushed — and so
+#   leak is caught in a second, locally, before it is ever pushed - and so
 #   that the check still runs in a checkout with no toolchain installed.
 #
 # HOW IT DECIDES WHAT TO SCAN
 #   It scans the files git knows about: everything tracked, plus every
 #   untracked file that git does not ignore. That is exactly the set that
-#   could end up in the repository — a file you are about to commit, or one
+#   could end up in the repository - a file you are about to commit, or one
 #   you have just created. Files that git ignores (a local `.env`, build
 #   output, `node_modules`) are not scanned, because a developer's own
 #   working secrets are not a finding. If git is unavailable the script
@@ -243,7 +243,7 @@ if [ "$findings" -gt 0 ]; then
   echo "" >&2
   echo "Found $findings potential secret(s) in $file_count scanned file(s)." >&2
   echo "If any of these are real, treat them as compromised: revoke and rotate them now." >&2
-  echo "This is a backstop, not a real scanner — CI also runs Trivy's secret scanner." >&2
+  echo "This is a backstop, not a real scanner - CI also runs Trivy's secret scanner." >&2
   exit 1
 fi
 

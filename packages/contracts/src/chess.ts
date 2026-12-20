@@ -8,8 +8,8 @@
  *
  * Move identifiers are stable, human-inspectable and collision-free:
  *
- *   `e2e4`    — pawn e2 to e4
- *   `e7e8q`   — pawn e7 to e8, promoting to queen
+ *   `e2e4`    - pawn e2 to e4
+ *   `e7e8q`   - pawn e7 to e8, promoting to queen
  *
  * The identifier set is deliberately a subset of the character class accepted
  * by every supported provider's question-option key grammar (letters, digits,
@@ -107,7 +107,7 @@ export type DecisionInput = z.infer<typeof decisionInputSchema>;
  *
  * `probabilities` is the provider's distribution over the *candidate set it
  * was given*. It is a statement of the model's preference between legal moves
- * — never a probability of winning the game.
+ * - never a probability of winning the game.
  */
 export const decisionResultSchema = z
   .object({

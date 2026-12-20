@@ -82,14 +82,14 @@ describe('normaliseFlags', () => {
     expect(normaliseFlags(undefined)).toEqual([]);
   });
 
-  it('translates the engine’s single letters into the contract’s vocabulary', () => {
+  it("translates the engine's single letters into the contract's vocabulary", () => {
     expect(normaliseFlags('k')).toEqual(['K']);
     expect(normaliseFlags('q')).toEqual(['Q']);
     expect(normaliseFlags('e')).toEqual(['e']);
     expect(normaliseFlags('p')).toEqual(['p']);
   });
 
-  it('accepts the contract’s own spelling too', () => {
+  it("accepts the contract's own spelling too", () => {
     expect(normaliseFlags('K')).toEqual(['K']);
     expect(normaliseFlags('Q')).toEqual(['Q']);
   });

@@ -3,8 +3,8 @@
  *
  * This module is deliberately free of any Workers-only API. It takes an
  * explicit environment and an explicit {@link GameStore}, so the whole of
- * the game behaviour — idempotency, turn reservation, the budget, the
- * branching rule — can be exercised on Node with an in-memory store.
+ * the game behaviour - idempotency, turn reservation, the budget, the
+ * branching rule - can be exercised on Node with an in-memory store.
  *
  * The Durable Object class in `session.ts` is a thin shell around
  * {@link handleGameSessionRequest}.
@@ -29,8 +29,8 @@
  * no other update can interleave with the reservation, so exactly one
  * request can win the right to call the provider. And the *pending turn* on
  * the branch survives the provider call, so a *different* request that
- * arrives while the provider is in flight — the Durable Object's input gate
- * is open during an outbound fetch — finds the branch busy and is refused
+ * arrives while the provider is in flight - the Durable Object's input gate
+ * is open during an outbound fetch - finds the branch busy and is refused
  * with a conflict instead of starting a second call.
  *
  * An *identical* request that arrives at the same moment is not refused. It
@@ -188,7 +188,7 @@ async function handleCreate(context: GameSessionContext, request: Request): Prom
     //
     // When the human plays Black, the model opens the game, and that is a
     // billable provider call. Reserving first means a refusal never leaves
-    // an orphaned game behind — a game with no moves that the browser would
+    // an orphaned game behind - a game with no moves that the browser would
     // poll for ever.
     const sessionId = newSessionId();
     const opensWithModel = payload.humanColor === 'black';
@@ -544,7 +544,7 @@ async function handleMove(context: GameSessionContext, request: Request): Promis
             };
           }
           // P2R-002: if another turn is already pending on this branch, do
-          // not recover this one — proceeding would let the commit below wipe
+          // not recover this one - proceeding would let the commit below wipe
           // the other turn's pending slot. Refuse with 'ambiguous'; the
           // client retries later.
           if (branch.pendingTurn !== null && branch.pendingTurn.fingerprint !== fingerprint) {
@@ -1109,9 +1109,9 @@ async function handleBranch(context: GameSessionContext, request: Request): Prom
     // The in-flight registry is joined **before** the transaction, exactly as
     // the move path does it.
     //
-    // Two identical branch requests can arrive at the same moment — a
+    // Two identical branch requests can arrive at the same moment - a
     // double-clicked "play this instead" button, or a retry of a request
-    // whose answer was lost in transit — and the second one must *wait* for
+    // whose answer was lost in transit - and the second one must *wait* for
     // the first one's result and be answered with it. Refusing it with a
     // conflict would be wrong twice over: the client asked for a branch that
     // exists, and the branch must not be created twice.
@@ -1135,7 +1135,7 @@ async function handleBranch(context: GameSessionContext, request: Request): Prom
       // The *token* is minted after the transaction, once the branch is known
       // to exist. It names the **same session** as the one that asked for the
       // branch: the session identifier is fixed for the life of a game, and
-      // the token is scoped to a branch — so the branch's token opens the
+      // the token is scoped to a branch - so the branch's token opens the
       // branch, and the token the client already holds still opens the
       // mainline. Both timelines stay reachable.
       const branchId = newBranchId();
@@ -1497,7 +1497,7 @@ async function handleState(context: GameSessionContext, request: Request): Promi
  * paid budget: there is no model to consult and no inference to pay for.
  *
  * What it does is record, in the authoritative state, that the branch is over
- * and who won — so that the status every client reads, the move history and
+ * and who won - so that the status every client reads, the move history and
  * the PGN export all agree about how the game ended.
  */
 async function handleResign(context: GameSessionContext, request: Request): Promise<Response> {
@@ -1816,7 +1816,7 @@ function guardError(reason: GuardDenial | undefined): GameError {
     case 'sponsored-disabled':
       return new GameError(
         'provider-not-configured',
-        'This deployment does not pay for model inference on a visitor’s behalf.',
+        "This deployment does not pay for model inference on a visitor's behalf.",
         `the inference guard refused the call: ${reason}`,
       );
     case 'deployment-budget':
@@ -1907,7 +1907,7 @@ async function releaseReservation(
  * Marks a turn as ambiguous and frees its branch.
  *
  * The turn is over as far as the server knows: the provider may or may not
- * have answered, and the server will not retry it — a request that may have
+ * have answered, and the server will not retry it - a request that may have
  * been billed is never silently retried. The idempotency record stays, so a
  * duplicate of the same request is answered with the ambiguity rather than
  * with a second provider call.
@@ -1952,7 +1952,7 @@ async function markTurnAmbiguous(
  * Releases an inference-guard slot.
  *
  * The release is idempotent by reservation id, so a transient failure can be
- * retried safely — and the retry is what keeps a failed release from leaking
+ * retried safely - and the retry is what keeps a failed release from leaking
  * the deployment's capacity (and its budget, when the turn never reached the
  * provider).
  *
@@ -2008,7 +2008,7 @@ function isRecoveryDispatchEnabled(env: WorkerEnv): boolean {
  * Two things can need the alarm: the game's own idle horizon (the expired
  * game sweep) and the lease of an in-flight turn (the turn sweep). The alarm
  * is armed for the earlier of the two, and the game's horizon is armed even
- * when no turn is in flight — otherwise a game nobody plays would never be
+ * when no turn is in flight - otherwise a game nobody plays would never be
  * swept, which is exactly the game the cleanup policy exists for.
  */
 async function scheduleTurnAlarm(context: GameSessionContext, state: GameState): Promise<void> {

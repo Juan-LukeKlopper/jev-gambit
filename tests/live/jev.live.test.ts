@@ -1,5 +1,5 @@
 /**
- * Live provider tests — TypeSafe Jev.
+ * Live provider tests - TypeSafe Jev.
  *
  * These make **real, billable** calls to `api.typesafe.ai`. They are:
  *
@@ -63,7 +63,7 @@ describe('live: TypeSafe Jev', () => {
   beforeAll(() => {
     if (!hasCredential()) {
       // Not a failure: the suite reports honestly that it did not run.
-      console.warn('[live] TYPESAFE_API_KEY is not set — skipping live TypeSafe verification.');
+      console.warn('[live] TYPESAFE_API_KEY is not set - skipping live TypeSafe verification.');
     }
   });
 

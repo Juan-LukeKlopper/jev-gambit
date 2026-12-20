@@ -170,7 +170,7 @@ describe('minting a reservation id', () => {
   });
 });
 
-describe('reading the deployment’s configuration', () => {
+describe("reading the deployment's configuration", () => {
   it('reads every spelling of "on"', () => {
     for (const value of ['true', 'TRUE', '1', 'yes', 'on']) {
       expect(readGuardLimits({ SPONSORED_INFERENCE_ENABLED: value }).sponsoredEnabled, value).toBe(

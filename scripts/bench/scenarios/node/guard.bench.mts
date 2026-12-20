@@ -5,8 +5,8 @@
  * billable turn reserves a slot before the provider is called and releases
  * it afterwards, and both halves are a Durable Object storage transaction.
  *
- * The *decision* is a pure function — `decideReservation()` and
- * `applyRelease()` in `worker/src/security/inference-guard.ts` — and it is
+ * The *decision* is a pure function - `decideReservation()` and
+ * `applyRelease()` in `worker/src/security/inference-guard.ts` - and it is
  * what the benchmark measures here, on Node, with many samples. The full
  * round trip through the Durable Object is measured in the Workers runtime
  * by `scenarios/api/api-round-trip.bench.mts`, which drives the real

@@ -1,8 +1,8 @@
 /**
  * The provider registry, as the application uses it.
  *
- * The registry is built once per environment. It is cheap to build — it
- * reads a handful of environment variables and constructs four adapters — but
+ * The registry is built once per environment. It is cheap to build - it
+ * reads a handful of environment variables and constructs four adapters - but
  * building it per request would mean re-reading configuration on every call,
  * so it is cached instead.
  */

@@ -8,8 +8,8 @@
  *   Authorization: Bearer <TYPESAFE_API_KEY>
  *
  *   { "model": "jev-latest",
- *     "state": { … },
- *     "questions": { "move": { "type": "choice", "instructions": "…",
+ *     "state": { ... },
+ *     "questions": { "move": { "type": "choice", "instructions": "...",
  *                                "criteria": { "<move id>": "<description>" } } } }
  *
  * The response answers with `answers.move.choice` (the selected option

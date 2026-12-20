@@ -18,7 +18,7 @@
  *
  * The BYOK form is here too. The key is typed into a password field, is
  * handed to the application (which keeps it in memory), and the field is
- * emptied as soon as it is accepted — the browser never keeps a copy.
+ * emptied as soon as it is accepted - the browser never keeps a copy.
  */
 
 import type { Color, JevStyle } from '@jevs-gambit/contracts';
@@ -363,7 +363,7 @@ export class LandingScreen {
       (!option.requiresApiKey || model.hasKey);
 
     this.#elements.play.disabled = !ready;
-    this.#elements.play.textContent = model.busy ? 'Starting…' : 'Play';
+    this.#elements.play.textContent = model.busy ? 'Starting...' : 'Play';
     this.#elements.play.setAttribute('aria-busy', model.busy ? 'true' : 'false');
 
     const note = model.error ?? model.note ?? defaultNote(model, option);
@@ -418,7 +418,7 @@ export class LandingScreen {
 /** The note shown under the button when there is nothing to say. */
 function defaultNote(model: LandingModel, option: PlayOption | undefined): string {
   if (model.loading) {
-    return 'Asking this deployment what it can serve…';
+    return 'Asking this deployment what it can serve...';
   }
   if (option === undefined) {
     return 'Choose an opponent to play.';

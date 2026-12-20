@@ -4,7 +4,7 @@
  * The limiter is **fail-open**: an unreachable Durable Object, a missing
  * binding or an unusable answer must never take the product down, because a
  * game-creation request that cannot be bounded must still be allowed. These
- * tests pin that behaviour from both sides — the fail-open paths and the
+ * tests pin that behaviour from both sides - the fail-open paths and the
  * paths that genuinely refuse.
  *
  * The Durable Object itself is a second layer: it refuses a malformed
@@ -207,7 +207,7 @@ describe('the limiter Durable Object refuses what it cannot understand', () => {
   });
 });
 
-describe('the limiter Durable Object’s alarm', () => {
+describe("the limiter Durable Object's alarm", () => {
   it('does nothing when there is no state to sweep', async () => {
     const { ctx, storage } = fakeDurableObject();
     const limiter = new CreateGameLimiter(ctx, {});
@@ -236,7 +236,7 @@ describe('the limiter Durable Object’s alarm', () => {
   });
 });
 
-// ── The caller’s side ───────────────────────────────────────────────────────
+// ── The caller's side ───────────────────────────────────────────────────────
 
 /** A Durable Object namespace whose stub answers with the given response. */
 function namespaceAnswering(answer: Response | (() => Promise<Response>)): {
@@ -344,7 +344,7 @@ describe('admitCreateGame fails open', () => {
     expect(outcome).toEqual({ allowed: true });
   });
 
-  it('allows the request when the limiter’s answer has no verdict', async () => {
+  it("allows the request when the limiter's answer has no verdict", async () => {
     const { namespace } = namespaceAnswering(
       new Response(JSON.stringify({ verdict: 'maybe' }), {
         status: 200,

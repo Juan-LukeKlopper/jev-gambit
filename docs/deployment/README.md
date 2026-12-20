@@ -1,7 +1,7 @@
 # Deploying Jev's Gambit
 
 Jev's Gambit is one Cloudflare Worker. It serves the built browser client as
-static assets **and** answers the `/api/…` requests from the same origin.
+static assets **and** answers the `/api/...` requests from the same origin.
 There is no second service, no origin to configure, and no CORS.
 
 - [STATIC_BYOK.md](STATIC_BYOK.md) describes the zero-cost static BYOK
@@ -12,7 +12,7 @@ There is no second service, no origin to configure, and no CORS.
                       ┌───────────────────────────────────────────────┐
    browser ──────────▶│  Worker "jevs-gambit"                         │
    (same origin)      │   ├── /                      → assets         │
-                      │   ├── /api/…                 → the API        │
+                      │   ├── /api/...                 → the API        │
                       │   ├── GAME_STATE             → Durable Object │
                       │   ├── INFERENCE_GUARD        → Durable Object │
                       │   ├── CREATE_GAME_LIMITER    → Durable Object │
@@ -42,7 +42,7 @@ There is no second service, no origin to configure, and no CORS.
 | Node                   | 22.18 or newer (`engines.node` in `package.json`) | The build, tooling and test suites (native TypeScript execution)                    |
 | pnpm                   | 12.14.0 (read from the `packageManager` field)    | The workspace package manager                                                       |
 | Cloudflare account     | Any plan                                          | Workers, Durable Objects, and static assets. The free plan is enough for this game. |
-| A Cloudflare API token | —                                                 | Only for CI. It needs `Account → Workers Scripts → Edit`.                           |
+| A Cloudflare API token | -                                                 | Only for CI. It needs `Account → Workers Scripts → Edit`.                           |
 
 ```sh
 corepack enable          # if your Node does not already provide pnpm
@@ -75,7 +75,7 @@ pnpm --filter @jevs-gambit/worker exec wrangler login
    already serves both the assets and the API, so the domain points at
    everything.
 
-4. **Set the secrets** — at minimum `STATE_SIGNING_KEY`, which is required
+4. **Set the secrets** - at minimum `STATE_SIGNING_KEY`, which is required
    even for a mock/BYOK-only deployment. See [Secrets](#secrets).
 
 5. **Deploy once**, from the repository root:
@@ -140,7 +140,7 @@ What that means in practice:
   it.** A changed migration list makes the deployed Worker un-deployable,
   because Cloudflare can no longer tell which migrations have been applied.
 - To change the storage backend of an existing class, add a **new** entry
-  with a new tag (`v4`, `v5`, …) rather than editing `v1`. Each Durable
+  with a new tag (`v4`, `v5`, ...) rather than editing `v1`. Each Durable
   Object class may be migrated only once, and the tags must be unique and
   increasing.
 - The Durable Object holds the authoritative game state. A rollback does not
@@ -178,8 +178,8 @@ Rules:
 - Every secret that is set is listed in
   [ENVIRONMENT.md](ENVIRONMENT.md), with what it is for and how to rotate
   it.
-- The settings that are **not** secrets — the abuse budgets, the create-game
-  bounds, and the turn-recovery switch — are in the same document. They are
+- The settings that are **not** secrets - the abuse budgets, the create-game
+  bounds, and the turn-recovery switch - are in the same document. They are
   ordinary configuration: put them in the Worker's secret store or in
   `vars`, never in the repository.
 
@@ -190,14 +190,14 @@ Which secrets the deployment needs:
 | `STATE_SIGNING_KEY`     | Yes      | At least 32 characters of entropy. Required even for a mock/BYOK-only deployment. Rotating it invalidates every live session.             |
 | `TYPESAFE_API_KEY`      | No       | Operator key for the TypeSafe provider. Without it, the mock demo and visitors' BYOK options still work; no operator inference is billed. |
 | `OPENAI_API_KEY`        | No       | Only if the OpenAI provider is enabled. Treatment is the same as the TypeSafe key.                                                        |
-| `CLOUDFLARE_API_TOKEN`  | No       | The _provider_ credential for the Clef provider — not the deployment token.                                                               |
+| `CLOUDFLARE_API_TOKEN`  | No       | The _provider_ credential for the Clef provider - not the deployment token.                                                               |
 | `CLOUDFLARE_ACCOUNT_ID` | No       | The account that owns the model used by the Cloudflare provider.                                                                          |
 
 ### BYOK-only deployment
 
 A BYOK-only deployment sets only `STATE_SIGNING_KEY` and leaves every provider
 credential unset. It still serves the deterministic mock demo and the "Use my
-own … key" BYOK options on the landing screen. Keep
+own ... key" BYOK options on the landing screen. Keep
 `SPONSORED_INFERENCE_ENABLED` off (`false`, the default) so the deployment
 spends nothing; visitors enter their key on the landing screen and it stays in
 memory only (never persisted, logged or placed in a URL, cleared on reload).
@@ -231,9 +231,9 @@ bash scripts/smoke-test.sh https://<worker-name>.<subdomain>.workers.dev
 
 The built static assets ship `apps/web/public/_headers` (copied to
 `apps/web/dist/_headers`), which Cloudflare's static-asset layer applies to
-the page and its assets. The Worker applies the same set — CSP, HSTS,
+the page and its assets. The Worker applies the same set - CSP, HSTS,
 `X-Content-Type-Options`, frame and referrer protections, COOP/CORP and
-Permissions-Policy — to every `/api/…` response. Cloudflare does not apply
+Permissions-Policy - to every `/api/...` response. Cloudflare does not apply
 `_headers` rules to responses built by Worker code, so keep both lists in
 sync; `tests/e2e/security.spec.ts` asserts the page, assets and API carry the
 headers and that the CSP values match.
@@ -242,8 +242,8 @@ headers and that the CSP values match.
 
 Pushing a `v*` tag runs [`.github/workflows/release.yml`](../../.github/workflows/release.yml),
 which builds the payload, verifies it by content hash, deploys it to
-staging, smoke-tests staging, and — after a human approves the `production`
-environment — deploys and smoke-tests production.
+staging, smoke-tests staging, and - after a human approves the `production`
+environment - deploys and smoke-tests production.
 
 ```sh
 git tag -a v0.1.0 -m 'First release'
@@ -267,7 +267,7 @@ Create them under **Settings → Environments**.
 | Secret             | `STATE_SIGNING_KEY`     | A signing key of at least 32 characters for staging. Generate one; do not reuse production's.      |
 | Variable           | `STAGING_BASE_URL`      | The URL staging is served from, for example `https://jevs-gambit-staging.<subdomain>.workers.dev`. |
 | Variable           | `STAGING_WORKER_NAME`   | The Worker name for staging. Defaults to `jevs-gambit-staging`.                                    |
-| Required reviewers | —                       | None. Staging deploys without a human.                                                             |
+| Required reviewers | -                       | None. Staging deploys without a human.                                                             |
 
 ### `production`
 
@@ -278,9 +278,9 @@ Create them under **Settings → Environments**.
 | Secret             | `STATE_SIGNING_KEY`      | A signing key of at least 32 characters for production. **A different key from staging.**                                                   |
 | Variable           | `PRODUCTION_BASE_URL`    | The URL production is served from, for example `https://jevs-gambit.<subdomain>.workers.dev`.                                               |
 | Variable           | `PRODUCTION_WORKER_NAME` | The Worker name for production. Defaults to `jevs-gambit`.                                                                                  |
-| Required reviewers | —                        | **At least one reviewer.** This is the manual approval gate.                                                                                |
+| Required reviewers | -                        | **At least one reviewer.** This is the manual approval gate.                                                                                |
 
-### Turning on the approval gate — exact steps
+### Turning on the approval gate - exact steps
 
 Without this, the `production` environment deploys without waiting for a
 human, and the gate in the workflow is decoration.
@@ -294,7 +294,7 @@ human, and the gate in the workflow is decoration.
    **Required reviewers**.
 5. Click **Add required reviewer** and select a user or a team. GitHub
    refuses to let a user approve their own deployment, so pick someone
-   other than the person who pushes the tag — or, if you are the only
+   other than the person who pushes the tag - or, if you are the only
    maintainer, accept that a tag you push waits for your own approval in a
    second session.
 6. Leave **Prevent self-review** enabled if it is offered.
@@ -360,7 +360,7 @@ browser-only BYOK deployment, see the checklist in
 [STATIC_BYOK.md](STATIC_BYOK.md).
 
 The public site is intended to be **BYOK-only**: it serves the deterministic
-mock demo and the "Use my own … key" options, and holds no provider
+mock demo and the "Use my own ... key" options, and holds no provider
 credential of its own. Follow this checklist before exposing it on a public
 domain.
 
@@ -369,7 +369,7 @@ domain.
 A Worker **Custom Domain** (for example `jev-gambit.example.com`) must belong
 to a DNS zone hosted on Cloudflare. If the domain's DNS is still at another
 registrar, add the zone to Cloudflare and switch the registrar's nameservers
-first — and migrate any existing `A`/`AAAA`/`CNAME`/`MX`/`TXT` records so the
+first - and migrate any existing `A`/`AAAA`/`CNAME`/`MX`/`TXT` records so the
 rest of the domain keeps working. Moving the whole zone affects every
 subdomain; if that is not acceptable, use the `workers.dev` URL instead until
 a zone plan is clear.
@@ -382,7 +382,7 @@ Once the zone is active:
 3. Choose the URL you will use as `PRODUCTION_BASE_URL` (the custom domain or
    `https://<worker-name>.<subdomain>.workers.dev`).
 
-The Worker already serves both the static client and `/api/…` on that origin;
+The Worker already serves both the static client and `/api/...` on that origin;
 nothing else needs routing.
 
 ### 2. Configure the deployment secrets
@@ -467,16 +467,16 @@ The repository's own guards for this contract are
 ## Rollback
 
 See [ROLLBACK.md](ROLLBACK.md). The short version: Cloudflare keeps the
-previous version of the Worker, so a rollback is `wrangler rollback` — or the
-`rollback` subcommand of `wrangler versions` — and it takes seconds.
+previous version of the Worker, so a rollback is `wrangler rollback` - or the
+`rollback` subcommand of `wrangler versions` - and it takes seconds.
 
 ## Troubleshooting
 
 | Symptom                                                                          | Likely cause                                                             | What to do                                                                                                          |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `The directory specified by the "assets.directory" field … does not exist`       | `pnpm build` was not run                                                 | Run `pnpm build` before deploying.                                                                                  |
+| `The directory specified by the "assets.directory" field ... does not exist`     | `pnpm build` was not run                                                 | Run `pnpm build` before deploying.                                                                                  |
 | `wrangler deploy` asks for a login                                               | No credential on this machine                                            | `wrangler login`, or export `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.                                     |
-| The deployment succeeds but the page is a 404                                    | The Worker is not forwarding non-`/api` requests to the `ASSETS` binding | Check the Worker's fetch handler: everything that is not `/api/…` must be served from `env.ASSETS`.                 |
+| The deployment succeeds but the page is a 404                                    | The Worker is not forwarding non-`/api` requests to the `ASSETS` binding | Check the Worker's fetch handler: everything that is not `/api/...` must be served from `env.ASSETS`.               |
 | The API answers `404`                                                            | The API routes are not implemented yet, or the path is wrong             | `bash scripts/smoke-test.sh <url>` reports which path it probed.                                                    |
 | `STATE_SIGNING_KEY` errors                                                       | The secret was never set, or is shorter than 32 characters               | `wrangler secret put STATE_SIGNING_KEY`.                                                                            |
 | The game behaves as if the provider were absent                                  | No provider credential is set, so the mock provider is answering         | That is the designed demo mode. Set `TYPESAFE_API_KEY` for a local sponsored test, or leave it unset for BYOK-only. |

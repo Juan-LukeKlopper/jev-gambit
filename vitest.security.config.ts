@@ -4,9 +4,9 @@ import { defineConfig } from 'vitest/config';
 /**
  * The `security` project: adversarial tests against the real Worker.
  *
- * These exercise the attack surface — forged session tokens, replayed
+ * These exercise the attack surface - forged session tokens, replayed
  * requests, oversized bodies, tampered history, unauthorised sponsored
- * inference — against the same runtime the production Worker uses.
+ * inference - against the same runtime the production Worker uses.
  */
 export default defineConfig({
   plugins: [

@@ -3,12 +3,12 @@
  *
  * A session token is a capability: it names one game, one branch and one
  * browser session, and it is signed with the deployment's key. A token that
- * has been altered must be refused — and, crucially, must never be acted
+ * has been altered must be refused - and, crucially, must never be acted
  * upon: a forged request must not move a piece, spend a provider call or
  * change a single byte of the game's state.
  *
- * A token that has been *replayed* — that is, a genuine token the client
- * already holds — is a different matter. The server re-mints the token on
+ * A token that has been *replayed* - that is, a genuine token the client
+ * already holds - is a different matter. The server re-mints the token on
  * every state change, but the **session identifier does not rotate**: it is
  * minted once, when the game is created, and names the browser session for
  * the life of the game. A superseded token therefore still names the same
@@ -17,7 +17,7 @@
  * ## Why the identifier does not rotate
  *
  * A rotating identifier made an idempotent retry impossible. A retry carries
- * the token the request carried the first time — which is the token the
+ * the token the request carried the first time - which is the token the
  * first attempt superseded. With a rotating identifier the server could not
  * tell "the same request, sent again" from "a revoked session trying to
  * act", and the only way to satisfy both would have been to hand a live
@@ -186,7 +186,7 @@ describe('a replayed session token', () => {
     // The server re-mints the session token on every state change, so this
     // token is not current. It is still *the same request*, and the contract
     // is explicit that a completed duplicate must be answered from the
-    // record rather than recomputed — otherwise a client whose response
+    // record rather than recomputed - otherwise a client whose response
     // was lost in transit would be locked out of a game it had already
     // played. The replay carries a current token, and no second decision is
     // taken.

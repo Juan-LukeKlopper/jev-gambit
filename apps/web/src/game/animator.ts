@@ -2,8 +2,8 @@
  * What a move does to the board.
  *
  * The rules engine says what happened; this module says what the player
- * should see happen. A move is broken into the steps it is made of — a
- * capture, a slide, a promotion — so that the board can show each of them
+ * should see happen. A move is broken into the steps it is made of - a
+ * capture, a slide, a promotion - so that the board can show each of them
  * in turn, and so that each of them can be checked on its own.
  *
  * Nothing here knows about the renderer. The board implements the

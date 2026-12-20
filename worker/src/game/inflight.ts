@@ -5,7 +5,7 @@
  * input gate is **not** held while a request is waiting on the provider, so
  * the second request really does arrive while the first is still running. It
  * must not start a second provider call, and it should still be answered with
- * the same result the first one will produce — not with a bare "try again".
+ * the same result the first one will produce - not with a bare "try again".
  *
  * The first request publishes its outcome into this registry before it
  * reserves anything, so a duplicate can find it and wait for it.
@@ -13,13 +13,13 @@
  * ## Why the registry is namespaced by game
  *
  * The registry used to be a module-scope map keyed by the idempotency record
- * key (`branch:clientKey`) alone. Several Durable Object instances — one per
- * game — share a single isolate, so two games that both played branch `main`
+ * key (`branch:clientKey`) alone. Several Durable Object instances - one per
+ * game - share a single isolate, so two games that both played branch `main`
  * with the same client-supplied key collided: one game could wait on, and be
  * handed, the *other game's* response body, and one game's cleanup could
  * delete the pending entry of another. The key therefore now names the game,
  * the branch and the record key, and the entry itself carries the game id, so
- * a request can only ever join — and only ever resolve — its own game's
+ * a request can only ever join - and only ever resolve - its own game's
  * publication.
  *
  * ## Identity-checked cleanup
@@ -53,9 +53,9 @@ export type InFlightResult = string | null;
 /**
  * The result of joining the registry for one request.
  *
- * - `created` — this request opened the entry, and with it the right to
+ * - `created` - this request opened the entry, and with it the right to
  *   publish the outcome (`publish`) and to clean up (`release`);
- * - `joined` — an identical request of the *same* game is already running;
+ * - `joined` - an identical request of the *same* game is already running;
  *   the caller may only read its result. It must not publish and must not
  *   release.
  */
@@ -66,7 +66,7 @@ export type InFlightJoin =
 /**
  * The publication a request owns once it created the registry entry.
  *
- * `publish` may be called once usefully — a later call changes nothing,
+ * `publish` may be called once usefully - a later call changes nothing,
  * because the result promise has already settled. `release` is idempotent and
  * safe to call whether or not the request ever published.
  */
@@ -176,7 +176,7 @@ export class InFlightResults {
    * Waits for a publication's result, bounded by `timeoutMs`.
    *
    * Returns `null` when the publication settled with nothing to publish, or
-   * when the bound ran out — in which case the caller answers with a conflict
+   * when the bound ran out - in which case the caller answers with a conflict
    * rather than a body it cannot verify.
    */
   async awaitResult(

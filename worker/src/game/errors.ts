@@ -41,7 +41,7 @@ export class GameError extends Error {
    * @param code the contract error code.
    * @param message a message that is safe to show to a player.
    * @param options either the full options object, or a bare string which is
-   * shorthand for `{ detail }` — the common case, since most domain errors
+   * shorthand for `{ detail }` - the common case, since most domain errors
    * only want to add a line of server-side context.
    */
   constructor(code: ErrorCode, message: string, options: GameErrorOptions | string = {}) {
@@ -94,7 +94,7 @@ export function describeError(error: unknown): string {
  *
  * Both are members of the contract's error vocabulary
  * (`packages/contracts/src/api.ts`), so the refusal body validates against
- * `errorResponseSchema` and the browser can read it — the client knows what
+ * `errorResponseSchema` and the browser can read it - the client knows what
  * `game-length-limit` and `branch-limit` mean.
  *
  * The constants are derived from the contract's own table rather than

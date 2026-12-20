@@ -1,7 +1,7 @@
 /**
  * The end-of-game screen.
  *
- * A finished game deserves a clear, human answer — and the celebration must
+ * A finished game deserves a clear, human answer - and the celebration must
  * never pretend the opponent was someone it was not. The screen is a modal
  * dialog with a short result sentence, the real provider attribution, two
  * actions ("Play again" and "Review board") and an optional canvas
@@ -80,7 +80,7 @@ export function winOutcomeFor(status: Pick<GameStatus, 'result'>, humanColor: Co
  *
  * The result and termination are named in plain language. The opponent is
  * always the provider the server actually called, labelled the way the
- * deployment labels it — so the deterministic mock is never called Jev.
+ * deployment labels it - so the deterministic mock is never called Jev.
  */
 export function describeGameOver(
   status: GameStatus,
@@ -93,7 +93,7 @@ export function describeGameOver(
   const opponent = attribution.label;
   const attributionLine =
     attribution.providerId === 'mock'
-      ? `Opponent: ${opponent} — the free deterministic demo, not a real model.`
+      ? `Opponent: ${opponent} - the free deterministic demo, not a real model.`
       : `Opponent: ${opponent}.`;
 
   let kicker = 'Game over';

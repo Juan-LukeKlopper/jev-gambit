@@ -12,7 +12,7 @@
  *  - the sweep, through the Durable Object's own alarm.
  *
  * The refusal is the important half. A game that reached the cap must be
- * refused with an honest error — never with a fabricated chess result, and
+ * refused with an honest error - never with a fabricated chess result, and
  * never with a line the contract's schemas cannot represent.
  */
 
@@ -72,8 +72,8 @@ function halfmoveClockOf(fen: string): number {
 /**
  * Plays a long line of legal moves.
  *
- * The line has to be *legal* — the server replays a branch from its moves,
- * and a corrupt line would be refused as corrupt rather than as too long —
+ * The line has to be *legal* - the server replays a branch from its moves,
+ * and a corrupt line would be refused as corrupt rather than as too long -
  * and it has to be *alive*: the rules end a game by the seventy-five move
  * rule (150 plies without a capture or a pawn move) and by the fivefold
  * repetition rule (a position seen five times). The walk therefore prefers
@@ -623,7 +623,7 @@ describe('the expired-game sweep', () => {
     );
     expect(response.status).toBe(200);
 
-    // The turn is over, so no lease is outstanding — but the game's own
+    // The turn is over, so no lease is outstanding - but the game's own
     // horizon is armed, so the game is still swept when it goes stale.
     expect(alarms.length).toBeGreaterThan(0);
     const state = await harness.store.read();

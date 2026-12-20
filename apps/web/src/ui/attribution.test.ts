@@ -3,7 +3,7 @@
  *
  * The interface must never claim that Jev played a move when it was the
  * mock that did. Every sentence that names the player of a turn is built
- * here from the **provider's own label** — the one the server sent — and
+ * here from the **provider's own label** - the one the server sent - and
  * never from a hard-coded name. These tests pin that, and they pin that the
  * percentages are never described as a chance of winning.
  */
@@ -67,7 +67,7 @@ describe('providerShortName', () => {
 });
 
 describe('attributionFor', () => {
-  it('takes the label from the deployment’s own list', () => {
+  it("takes the label from the deployment's own list", () => {
     expect(attributionFor(PROVIDERS, 'mock')).toEqual({
       providerId: 'mock',
       label: 'Mock (deterministic)',
@@ -162,8 +162,8 @@ describe('describeDecision', () => {
       MOCK,
     );
 
-    expect(sentence).toContain('d — 5% preference');
-    expect(sentence).not.toContain('e — 5% preference');
+    expect(sentence).toContain('d - 5% preference');
+    expect(sentence).not.toContain('e - 5% preference');
   });
 
   it('says that the alternatives were not ranked when there is no distribution', () => {
@@ -187,9 +187,9 @@ describe('describeDecision', () => {
 
 describe('describeStyle', () => {
   it('names the style and says what it means', () => {
-    expect(describeStyle('balanced')).toBe('Balanced — flexible, sensible play.');
-    expect(describeStyle('defensive')).toBe('Defensive — protects the king and material.');
-    expect(describeStyle('aggressive')).toBe('Aggressive — hunts checks, captures and attacks.');
+    expect(describeStyle('balanced')).toBe('Balanced - flexible, sensible play.');
+    expect(describeStyle('defensive')).toBe('Defensive - protects the king and material.');
+    expect(describeStyle('aggressive')).toBe('Aggressive - hunts checks, captures and attacks.');
   });
 });
 
@@ -205,14 +205,14 @@ describe('describeOpponent', () => {
   it('names the style Jev is playing when it has one', () => {
     const sentence = describeOpponent(JEV, 'sponsored', 'aggressive');
 
-    expect(sentence).toContain("Jev's style: Aggressive — hunts checks, captures and attacks.");
+    expect(sentence).toContain("Jev's style: Aggressive - hunts checks, captures and attacks.");
   });
 
-  it('does not call another provider’s style Jev’s style', () => {
+  it("does not call another provider's style Jev's style", () => {
     const clef = attributionFor(PROVIDERS, 'clef');
     const sentence = describeOpponent(clef, 'byok', 'defensive');
 
-    expect(sentence).toContain('Style: Defensive — protects the king and material.');
+    expect(sentence).toContain('Style: Defensive - protects the king and material.');
     expect(sentence).not.toContain("Jev's style");
   });
 

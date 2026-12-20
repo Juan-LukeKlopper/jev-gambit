@@ -26,7 +26,7 @@ export const FIVEFOLD_REPETITION_PLY = 5;
  * The identity of a position: the first four FEN fields.
  *
  * The engine's FEN rendering already implements the nuance required by FIDE
- * 9.2.3 — an en-passant target is printed only when the capture is legal —
+ * 9.2.3 - an en-passant target is printed only when the capture is legal -
  * so the raw field comparison is the identity.
  */
 export function positionIdentity(fen: string): string {

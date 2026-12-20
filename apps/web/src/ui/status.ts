@@ -32,21 +32,21 @@ export interface StatusLineInput {
 /**
  * The one-line summary of who may move.
  *
- * The words "Your move" are kept exactly as they were: a player — and a
- * screen reader — relies on them.
+ * The words "Your move" are kept exactly as they were: a player - and a
+ * screen reader - relies on them.
  */
 export function providerStatusLine(input: StatusLineInput): string {
   if (input.over) {
     return formatResult(input.result, input.termination);
   }
   if (input.thinking) {
-    return `${input.shortName} is thinking…`;
+    return `${input.shortName} is thinking...`;
   }
   const mover = input.turn === 'white' ? 'White' : 'Black';
   if (input.turn === input.humanColor) {
-    return `Your move — ${mover} to play`;
+    return `Your move - ${mover} to play`;
   }
-  return `${input.shortName} to move — ${mover} to play`;
+  return `${input.shortName} to move - ${mover} to play`;
 }
 
 /**

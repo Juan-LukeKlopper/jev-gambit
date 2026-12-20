@@ -1,6 +1,6 @@
 /**
  * The win screen: DOM contract, focus handling, dismissal, copy and the
- * canvas particle loop — all checked on Node with a tiny DOM double, since
+ * canvas particle loop - all checked on Node with a tiny DOM double, since
  * the unit project has no browser environment.
  */
 
@@ -391,7 +391,7 @@ function sampleContent(overrides: Partial<WinScreenContent> = {}): WinScreenCont
     kicker: 'Checkmate',
     title: 'You win by checkmate',
     reason: 'You checkmated Mock (deterministic).',
-    attribution: 'Opponent: Mock (deterministic) — the free deterministic demo, not a real model.',
+    attribution: 'Opponent: Mock (deterministic) - the free deterministic demo, not a real model.',
     ...overrides,
   };
 }
@@ -720,7 +720,7 @@ describe('WinScreen particles', () => {
 });
 
 describe('describeGameOver', () => {
-  it('classifies results from the human player’s point of view', () => {
+  it("classifies results from the human player's point of view", () => {
     expect(winOutcomeFor({ result: 'white' }, 'white')).toBe('win');
     expect(winOutcomeFor({ result: 'black' }, 'white')).toBe('loss');
     expect(winOutcomeFor({ result: 'draw' }, 'black')).toBe('draw');

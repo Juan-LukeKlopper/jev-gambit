@@ -172,7 +172,7 @@ export function decideReservation(
   // The total-capacity check used to run for every billable request, including
   // visitor-credential ones, which made the BYOK cap unreachable: four BYOK
   // calls would exhaust the sponsored cap as a side effect. The two resources
-  // are now tracked independently — sponsored calls count against maxInFlight,
+  // are now tracked independently - sponsored calls count against maxInFlight,
   // visitor-funded calls against maxByokInFlight (below).
   const sponsoredLive = liveReservations.filter((e) => !e.visitorCredential).length;
   if (sponsored && sponsoredLive >= limits.maxInFlight) {

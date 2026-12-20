@@ -13,7 +13,7 @@
  *   - repetition occurrences and claim facts (threefold / fifty) agree,
  *   - automatic outcomes agree (with one documented realias: a
  *     king-versus-king stalemate is also a material draw, and python-chess
- *     labels it first — both spellings accepted).
+ *     labels it first - both spellings accepted).
  *
  * The seeded long game is the load-bearing part: at every checkpoint of a
  * deterministic 240-ply game the suite asks the oracle for the legal move set
@@ -178,7 +178,7 @@ function defineSuites(): void {
   const oracleStart = startOracle();
 
   if (oracleStart === null) {
-    describe('oracle differential — python-chess ground truth', () => {
+    describe('oracle differential - python-chess ground truth', () => {
       it.skip('skipped-oracle-missing: python3 with python-chess is not installed; differential verification skipped', () => {
         expect.unreachable('the oracle suite must never run without its oracle');
       });
@@ -189,7 +189,7 @@ function defineSuites(): void {
   const { oracle } = oracleStart;
 
   // ── Move generation ─────────────────────────────────────────────────────
-  describe('oracle differential — legal move sets', () => {
+  describe('oracle differential - legal move sets', () => {
     for (const entry of CORPUS) {
       it(`agree with python-chess for ${entry.name}`, async () => {
         const game = createGame(entry.fen);
@@ -226,7 +226,7 @@ function defineSuites(): void {
   });
 
   // ── Resulting positions ────────────────────────────────────────────────
-  describe('oracle differential — resulting positions after play', () => {
+  describe('oracle differential - resulting positions after play', () => {
     for (const entry of CORPUS) {
       it(`match python-chess for ${entry.name} after a deterministic walk`, async () => {
         const game = createGame(entry.fen);
@@ -253,7 +253,7 @@ function defineSuites(): void {
   });
 
   // ── Perft ──────────────────────────────────────────────────────────────
-  describe('oracle differential — perft counts', () => {
+  describe('oracle differential - perft counts', () => {
     for (const entry of CORPUS) {
       const over = createGame(entry.fen).status.over;
       const twin = over ? perftTwinFen(entry.fen) : null;
@@ -303,7 +303,7 @@ function defineSuites(): void {
   });
 
   // ── Repetition, claims and automatic outcomes ──────────────────────────
-  describe('oracle differential — repetition identity, claims and outcomes', () => {
+  describe('oracle differential - repetition identity, claims and outcomes', () => {
     it('walk the knight cycle and agree on occurrences 1 to 5', async () => {
       for (const count of [1, 2, 3, 4] as const) {
         const moves = knightCycles(count);
@@ -487,7 +487,7 @@ function defineSuites(): void {
   });
 
   // ── The seeded long game ───────────────────────────────────────────────
-  describe(`oracle differential — seeded long game (seed ${LONG_GAME_SEED}, ${LONG_GAME_PLY_CAP} plies)`, () => {
+  describe(`oracle differential - seeded long game (seed ${LONG_GAME_SEED}, ${LONG_GAME_PLY_CAP} plies)`, () => {
     it('agree with python-chess at every checkpoint and on the full replay', async () => {
       const game = createGame();
       let moves: string[] = [];

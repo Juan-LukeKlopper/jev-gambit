@@ -52,7 +52,7 @@ export interface ReplayMove {
  * The shape of a verbose move description.
  *
  * This mirrors `chess.js`'s verbose move object. `flags` accepts either the
- * string form used by `chess.js@1` (`'k'`, `'e'`, `'p'`, …) or an array of
+ * string form used by `chess.js@1` (`'k'`, `'e'`, `'p'`, ...) or an array of
  * the same single-character flags; both are normalised to the flag vocabulary
  * used by `@jevs-gambit/contracts` (`K`, `Q`, `e`, `p`).
  */

@@ -1,8 +1,8 @@
 /**
  * A local origin for the end-to-end suite.
  *
- * This is the same thing `scripts/e2e-server.sh` does — build the web app,
- * serve the built assets and the API from one origin with `wrangler dev` —
+ * This is the same thing `scripts/e2e-server.sh` does - build the web app,
+ * serve the built assets and the API from one origin with `wrangler dev` -
  * with one addition: it also passes a **test-only** `STATE_SIGNING_KEY`.
  *
  * The key is a secret in production and is deliberately absent from every
@@ -100,7 +100,7 @@ async function buildWebApp(): Promise<void> {
 
 async function main(): Promise<void> {
   if (build) {
-    console.info('Building the web app…');
+    console.info('Building the web app...');
     await buildWebApp();
   }
 
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
     }
   };
 
-  console.info(`Starting the single origin on ${ORIGIN}…`);
+  console.info(`Starting the single origin on ${ORIGIN}...`);
   const server = spawn(
     'pnpm',
     [

@@ -2,8 +2,8 @@
  * Abuse controls for billable provider inference.
  *
  * The policy here is deliberately pure: it decides, given a counter and a
- * limit, whether a request may proceed. Enforcement — making the counter
- * atomic across concurrent requests — happens in the Durable Object that owns
+ * limit, whether a request may proceed. Enforcement - making the counter
+ * atomic across concurrent requests - happens in the Durable Object that owns
  * the session's state. Splitting the policy from the mechanism keeps the
  * policy testable without a runtime and keeps the runtime free of policy.
  */

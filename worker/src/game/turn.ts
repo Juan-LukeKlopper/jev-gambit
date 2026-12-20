@@ -7,7 +7,7 @@
  *  1. build the decision input from the server's position and the server's
  *     candidate set;
  *  2. call the adapter with a bounded timeout and a caller-bound signal;
- *  3. look the returned identifier up in the candidate set — if it is not
+ *  3. look the returned identifier up in the candidate set - if it is not
  *     there, the turn fails closed.
  *
  * The move that is applied is the one the server looked up, never one

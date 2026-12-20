@@ -1,5 +1,5 @@
 /**
- * `@jevs-gambit/chess-core` — the rules layer.
+ * `@jevs-gambit/chess-core` - the rules layer.
  *
  * A thin, well-tested wrapper around `chess.js`: legal moves, stable move
  * identifiers, complete history, branch replay, terminal states and the

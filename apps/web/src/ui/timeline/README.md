@@ -67,8 +67,8 @@ game history.
 | What the number is                | `Jev's preference between the moves it was offered, not a chance of winning.`                           |
 | No distribution from the provider | `This provider did not rank the alternatives, so they are shown in the order the server returned them.` |
 | No alternatives at all            | `Jev considered no other move at this decision.`                                                        |
-| The mainline                      | `Mainline` — `the original line of play`                                                                |
-| The model's own move              | `Jev played e4` — `Model: mock-jev-1 (provider: mock)`                                                  |
+| The mainline                      | `Mainline` - `the original line of play`                                                                |
+| The model's own move              | `Jev played e4` - `Model: mock-jev-1 (provider: mock)`                                                  |
 
 The numbers are the model's ranking of the moves it was offered. They are
 never a chance of winning, never a confidence, and never a clock. The panel
@@ -84,7 +84,7 @@ claim: claiming is not implemented in the API (ADR-014).
   in the markup.
 - The alternatives are an `<ol>` when the provider ranked them, with
   `aria-posinset`/`aria-setsize` on each item, and a plain `<ul>` when it did
-  not — an unordered list must not claim an order that was never given.
+  not - an unordered list must not claim an order that was never given.
 - A `role="status"` region announces the active branch and how many
   alternatives there are.
 - Hovering **or focusing** an alternative previews it; leaving clears it.

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
-# dev.sh — run the whole application locally.
+# dev.sh - run the whole application locally.
 #
 # Starts two processes and keeps them in the foreground:
 #
-#   * the Worker  — `wrangler dev` on http://127.0.0.1:8788
-#   * the web app — `vite`            on http://127.0.0.1:5173
+#   * the Worker  - `wrangler dev` on http://127.0.0.1:8788
+#   * the web app - `vite`            on http://127.0.0.1:5173
 #
 # The browser talks to the Vite dev server, and Vite proxies `/api` to the
-# Worker, so the page is same-origin from the browser's point of view — the
+# Worker, so the page is same-origin from the browser's point of view - the
 # same shape as production, where one Worker serves both the static assets
 # and the API.
 #
@@ -192,14 +192,14 @@ else
   WRANGLER_ARGS+=(--var "STATE_SIGNING_KEY:${DEV_ONLY_STATE_SIGNING_KEY}")
 fi
 
-echo "Starting the Worker on http://${HOST}:${WORKER_PORT}…"
+echo "Starting the Worker on http://${HOST}:${WORKER_PORT}..."
 pnpm --filter @jevs-gambit/worker exec wrangler "${WRANGLER_ARGS[@]}" \
   > "$WORKER_LOG" 2>&1 &
 WORKER_PID=$!
 
 # ── Start the web app ───────────────────────────────────────────────────────
 
-echo "Starting the web app on http://${HOST}:${WEB_PORT}…"
+echo "Starting the web app on http://${HOST}:${WEB_PORT}..."
 pnpm --filter @jevs-gambit/web exec vite --port "$WEB_PORT" --strictPort --host "$HOST" \
   > "$WEB_LOG" 2>&1 &
 WEB_PID=$!
@@ -262,7 +262,7 @@ cat <<EOF
 
     web app    http://${HOST}:${WEB_PORT}
     worker     http://${HOST}:${WORKER_PORT}
-    api        http://${HOST}:${WEB_PORT}/api/…  (proxied to the worker)
+    api        http://${HOST}:${WEB_PORT}/api/...  (proxied to the worker)
 
   The web app is served by Vite; the API is the Worker. In production a
   single origin serves both, which is what scripts/e2e-server.sh emulates.

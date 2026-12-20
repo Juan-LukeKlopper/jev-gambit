@@ -37,8 +37,8 @@ function isResultToken(value: string): boolean {
 /**
  * Replaces the result of a PGN.
  *
- * A PGN carries the result twice — in the `Result` tag of the header and
- * as the last token of the movetext — and section 8.2.6 of the PGN
+ * A PGN carries the result twice - in the `Result` tag of the header and
+ * as the last token of the movetext - and section 8.2.6 of the PGN
  * specification requires the two to agree. Both are replaced together.
  */
 export function withResult(pgn: string, token: string): string {
@@ -63,7 +63,7 @@ function withTrailingToken(text: string, token: string): string {
  * Adds the termination tag.
  *
  * `Termination` is a standard PGN tag pair, and it is what tells a reader
- * that a game ended by resignation rather than by checkmate — which the
+ * that a game ended by resignation rather than by checkmate - which the
  * movetext alone cannot say.
  */
 export function withTermination(pgn: string, termination: TerminationKind | undefined): string {

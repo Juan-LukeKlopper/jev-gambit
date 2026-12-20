@@ -3,7 +3,7 @@
  *
  * A branch request that arrives while an identical one is still running used
  * to be refused with a `conflict`. That is what a double-clicked "play this
- * instead" button — or a client retrying a request whose answer was lost —
+ * instead" button - or a client retrying a request whose answer was lost -
  * ran into: the player asked for a branch that exists, and was told no.
  *
  * The move path already had the right answer: it joins the in-flight
@@ -16,8 +16,8 @@
  *  - a key reused for a *different* move is still a conflict;
  *  - two games, and two branches of one game, never see each other's result.
  *
- * The tests run against the **real Durable Object** — the real handler, the
- * real in-flight registry, the real idempotency records — through the
+ * The tests run against the **real Durable Object** - the real handler, the
+ * real in-flight registry, the real idempotency records - through the
  * Durable Object context the harness in `do-harness.ts` builds.
  */
 
@@ -56,7 +56,7 @@ interface Hold {
  * The budget is generous on purpose: the work these tests wait for takes
  * about a millisecond, and a busy machine must not be able to turn a
  * scheduling delay into a failure. What the assertion is really about is
- * whether the request is *blocked* — and a blocked request never settles at
+ * whether the request is *blocked* - and a blocked request never settles at
  * all, so the budget only decides how long the test is willing to wait for
  * something that will never come.
  */
@@ -337,7 +337,7 @@ describe('a duplicate branch request', () => {
 });
 
 describe('two games, one idempotency key', () => {
-  it('never hands one game the other game’s branch', async () => {
+  it("never hands one game the other game's branch", async () => {
     const host = createGameHost();
     const gameA = await createGame(host, 'g_crossgame00001');
     const gameB = await createGame(host, 'g_crossgame00002');
@@ -386,7 +386,7 @@ describe('two games, one idempotency key', () => {
 });
 
 describe('two branches of one game, one idempotency key', () => {
-  it('never hands one branch the other branch’s result', async () => {
+  it("never hands one branch the other branch's result", async () => {
     const host = createGameHost();
     const game = await createGame(host, 'g_crossbranch001');
     const alternatives = await playFirstMove(game);

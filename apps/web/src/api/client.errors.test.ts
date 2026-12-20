@@ -1,8 +1,8 @@
 /**
  * The client's handling of the structured refusals.
  *
- * Three error codes the server produces — `turn-ambiguous`,
- * `game-length-limit` and `branch-limit` — were missing from the contract's
+ * Three error codes the server produces - `turn-ambiguous`,
+ * `game-length-limit` and `branch-limit` - were missing from the contract's
  * `errorCodeSchema`, so `errorResponseSchema` refused the body and the
  * browser degraded to a generic "the server returned status 409". These
  * tests prove two things for each of them: the body now validates against
@@ -141,7 +141,7 @@ describe('forbidden', () => {
     expect(shown).toContain('This request was refused.');
   });
 
-  it('keeps an origin refusal in the server’s own words', async () => {
+  it("keeps an origin refusal in the server's own words", async () => {
     const error = await failureFor('forbidden', 'This request origin is not allowed.', 403);
     const shown = describeApiError(error);
 

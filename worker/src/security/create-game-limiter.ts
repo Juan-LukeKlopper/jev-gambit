@@ -13,7 +13,7 @@
  * There is deliberately **no shared "anonymous" bucket**. A shared bucket is a
  * shared *resource*: one client that fills it locks every other cookieless
  * client out of the deployment until the entries expire. That is not a
- * hypothetical — it is what the first implementation of this limiter did, and
+ * hypothetical - it is what the first implementation of this limiter did, and
  * it turned the abuse control into a denial-of-service vector aimed at the
  * deployment's own users (a privacy-conscious visitor whose browser blocks
  * cookies shared one bucket with every other cookieless visitor on the
@@ -80,7 +80,7 @@ export interface CreateGameLimiterLimits {
  *
  * This is the identity a request without a visitor cookie is charged to. It
  * is random, carries no PII, and is never derived from anything the client
- * supplied — a client that supplies its own identity can mint as many as it
+ * supplied - a client that supplies its own identity can mint as many as it
  * likes, which is why the *global* caps, not this id, are the real bound.
  */
 export function mintVisitorId(): string {
@@ -175,7 +175,7 @@ export function sweepExpiredActiveGames(
  * Drops the visitors whose rate window has passed.
  *
  * A visitor's window is reset when it expires, so an expired entry carries
- * no information — dropping it changes nothing about the decision. It
+ * no information - dropping it changes nothing about the decision. It
  * matters because a cookieless request is charged to a *fresh* id, so the
  * map of visitors would otherwise grow for ever.
  */
@@ -209,10 +209,10 @@ export interface CreateGameAdmissionOutcome {
  * The four bounds are checked in a fixed order, and each one is checked
  * against the visitor that the request actually is:
  *
- *  - `per-visitor-rate`    — this visitor's own requests in this window.
- *  - `global-rate`         — every request in the deployment in this window.
- *  - `per-visitor-active`  — this visitor's own unfinished games.
- *  - `global-active`       — every unfinished game in the deployment.
+ *  - `per-visitor-rate`    - this visitor's own requests in this window.
+ *  - `global-rate`         - every request in the deployment in this window.
+ *  - `per-visitor-active`  - this visitor's own unfinished games.
+ *  - `global-active`       - every unfinished game in the deployment.
  *
  * The two global bounds are the ones a client cannot escape by dropping its
  * cookie, and they are never relaxed.
@@ -294,7 +294,7 @@ export class CreateGameLimiter {
    *
    * An abandoned game holds its active slot for the whole TTL (24 hours by
    * default). The admission decision sweeps expired games as well, so an
-   * expired slot never blocks a new game — but without this alarm a
+   * expired slot never blocks a new game - but without this alarm a
    * deployment that went quiet would keep every abandoned game in storage
    * for ever, because no admission would ever arrive to sweep it.
    */
@@ -454,7 +454,7 @@ export interface CreateGameAdmissionResult {
  *
  * The platform rate-limit binding is consulted first, as defence in depth.
  * It is keyed on the visitor id, which for a cookieless request is minted
- * for that one request — so the platform counter is a per-visitor backstop,
+ * for that one request - so the platform counter is a per-visitor backstop,
  * not the aggregate bound. The aggregate bound is the Durable Object's
  * global rate cap and global active cap, which no client can escape.
  */

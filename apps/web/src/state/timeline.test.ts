@@ -3,7 +3,7 @@
  *
  * The timeline is the part of the interface that is easy to get wrong: the
  * mainline must come first, the branches must keep a stable order between
- * renders, and a branch must be named after the move that created it —
+ * renders, and a branch must be named after the move that created it -
  * because that is the move the player recognises.
  */
 

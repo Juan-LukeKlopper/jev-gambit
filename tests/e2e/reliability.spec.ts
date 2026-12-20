@@ -7,8 +7,8 @@
  * application's own client, store and interface do the rest. The server is
  * real and answers everything else.
  *
- * Every wait here is on the state — an error on screen, a move in the
- * history, a request that was made — and never on a pause.
+ * Every wait here is on the state - an error on screen, a move in the
+ * history, a request that was made - and never on a pause.
  */
 
 import { expect, test } from './support/fixtures.js';
@@ -398,7 +398,7 @@ test.describe('an ambiguous answer', () => {
   test.describe.configure({ timeout: 90_000 });
 
   test('is retried without playing the move twice', async ({ page }) => {
-    // The request really reaches the server — the move is played — and the
+    // The request really reaches the server - the move is played - and the
     // answer is lost on the way back.
     let lost = false;
     await page.route('**/api/move', async (route) => {

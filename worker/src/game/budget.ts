@@ -1,7 +1,7 @@
 /**
  * The per-session budget, as the game service uses it.
  *
- * The *policy* — how many billable requests a session may make in an hour —
+ * The *policy* - how many billable requests a session may make in an hour -
  * belongs to the security layer and is not restated here. This module only
  * adapts that policy to the shape the store keeps, and it does so by reading
  * the decision the policy function returns rather than by repeating the

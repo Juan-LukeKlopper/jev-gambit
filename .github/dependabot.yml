@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Jev's Gambit — Dependabot.
+# Jev's Gambit - Dependabot.
 #
 # Monthly, never daily: this repository is small and its dependency graph is
 # reviewed by a human before anything is merged. The pnpm ecosystem is watched
@@ -71,5 +71,5 @@ updates:
           - 'eslint-*'
           - 'globals'
           - 'prettier'
-      # Everything else (zod, chess.js, …) moves on its own so that a
+      # Everything else (zod, chess.js, ...) moves on its own so that a
       # one-package bump is never hidden inside a group of ten.

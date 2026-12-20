@@ -2,8 +2,8 @@
  * Idempotency: one request, one decision.
  *
  * A browser that loses the response to a move may well send it again. The
- * server must recognise the repeat — the client supplies an idempotency key
- * for exactly this reason — and answer from its record rather than making a
+ * server must recognise the repeat - the client supplies an idempotency key
+ * for exactly this reason - and answer from its record rather than making a
  * second decision.
  *
  * This matters most when the two requests arrive *at the same time*: the
@@ -36,8 +36,8 @@ import { withProviderTelemetry } from '../integration/support/telemetry.js';
 /**
  * The substantive part of a move response.
  *
- * This is the game — where it stands, what was played and what the model
- * decided — as opposed to the credentials that were handed back with it.
+ * This is the game - where it stands, what was played and what the model
+ * decided - as opposed to the credentials that were handed back with it.
  * The session token is compared by the session it names rather than by its
  * exact string, because the replayed response carries a freshly re-minted
  * token.

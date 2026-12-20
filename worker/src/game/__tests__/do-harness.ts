@@ -3,8 +3,8 @@
  *
  * The concurrency tests have to run against the real thing: the game
  * service's behaviour under two simultaneous requests depends on Durable
- * Object semantics — the exclusive transaction, the single instance per game,
- * the input gate that lets a second request in while the first is waiting —
+ * Object semantics - the exclusive transaction, the single instance per game,
+ * the input gate that lets a second request in while the first is waiting -
  * and a Node mock of the handler would be asserting against a fiction.
  *
  * So this harness builds the pieces the runtime provides and nothing else:
@@ -20,7 +20,7 @@
  * credential and no network call is involved.
  *
  * The host models the isolate: one Durable Object instance per game, all of
- * them sharing one environment — which is what makes the cross-game
+ * them sharing one environment - which is what makes the cross-game
  * isolation of the in-flight registry observable at all.
  */
 

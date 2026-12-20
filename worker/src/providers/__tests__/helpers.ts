@@ -94,7 +94,7 @@ export function textResponse(status: number, text: string): ProviderResponseLike
 
 /**
  * A `fetch` that never answers, and that rejects when the request is
- * aborted — the behaviour a real `fetch` has.
+ * aborted - the behaviour a real `fetch` has.
  */
 export function neverSettlingFetch(): FetchLike {
   return (_input, init) =>

@@ -43,7 +43,7 @@ export interface ResolvedProviderCredential {
  * confusing authentication failure from the wrong provider.
  *
  * Throws a `not-configured` {@link ProviderError} when neither source
- * supplies a usable credential — the adapter never falls back to an
+ * supplies a usable credential - the adapter never falls back to an
  * anonymous call.
  */
 export function resolveCredential(

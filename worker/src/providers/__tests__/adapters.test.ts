@@ -9,8 +9,8 @@
  *    *before* the request is made, not by the provider's own error;
  *  - a credential that is incomplete for the provider it was issued for is
  *    refused, and never silently completed;
- *  - a response that carries nothing optional — no model, no confidence, no
- *    distribution, no token counts — is still a usable answer;
+ *  - a response that carries nothing optional - no model, no confidence, no
+ *    distribution, no token counts - is still a usable answer;
  *  - the mock answers for a model it does not know, and refuses an empty
  *    candidate set rather than guessing.
  */
@@ -107,7 +107,7 @@ describe('the Clef adapter', () => {
     expect(called).toBe(false);
   });
 
-  it('refuses a visitor’s token that carries no account identifier', async () => {
+  it("refuses a visitor's token that carries no account identifier", async () => {
     const adapter = createClefAdapter({
       env: {},
       fetchImpl: fetchAnswering({ success: true, result: {} }),

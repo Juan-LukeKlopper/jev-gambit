@@ -33,7 +33,7 @@ describe('formatStatusLine', () => {
         result: undefined,
         termination: undefined,
       }),
-    ).toBe('Your move — White to play');
+    ).toBe('Your move - White to play');
 
     expect(
       formatStatusLine({
@@ -44,7 +44,7 @@ describe('formatStatusLine', () => {
         result: undefined,
         termination: undefined,
       }),
-    ).toBe('Jev to move — Black to play');
+    ).toBe('Jev to move - Black to play');
   });
 
   it('says that the model is thinking', () => {
@@ -57,7 +57,7 @@ describe('formatStatusLine', () => {
         result: undefined,
         termination: undefined,
       }),
-    ).toBe('Jev is thinking…');
+    ).toBe('Jev is thinking...');
   });
 
   it('says how the game ended', () => {
@@ -117,7 +117,7 @@ describe('the move list', () => {
 describe('alternatives', () => {
   it('calls the number a preference and not a chance of winning', () => {
     const text = formatAlternative({ id: 'e2e4', san: 'e4', probability: 0.42 });
-    expect(text).toBe('e4 — 42% preference');
+    expect(text).toBe('e4 - 42% preference');
     expect(text).not.toMatch(/win/i);
   });
 });

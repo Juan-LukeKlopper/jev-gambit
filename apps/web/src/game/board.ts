@@ -6,7 +6,7 @@
  * that show what the player may do next.
  *
  * The scene never decides anything about the game. It reports gestures as
- * events — a tap on a square, or a piece dropped on a square — and the
+ * events - a tap on a square, or a piece dropped on a square - and the
  * application decides what they mean. The server's position is what gets
  * drawn: the scene is told a FEN and shows it.
  *

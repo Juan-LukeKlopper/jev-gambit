@@ -5,7 +5,7 @@
  * engine, so it cannot disagree with the game; the only thing the engine
  * cannot know is the *result*, which the server does know. These tests pin
  * that division of labour, and the rule that a PGN carries its result twice
- * — in the `Result` tag and as the last token of the movetext — and that the
+ * - in the `Result` tag and as the last token of the movetext - and that the
  * two must agree.
  */
 
@@ -118,13 +118,13 @@ describe('withTermination', () => {
 });
 
 describe('exportPgn', () => {
-  it('rebuilds the movetext from the server’s history', () => {
+  it("rebuilds the movetext from the server's history", () => {
     const pgn = exportPgn(HISTORY, PLAYING);
 
     expect(pgn).toContain('1. e4 e5 2. Nf3 Nc6');
   });
 
-  it('writes the server’s result into both places', () => {
+  it("writes the server's result into both places", () => {
     const pgn = exportPgn(HISTORY, WHITE_WON);
 
     expect(pgn).toContain('[Result "1-0"]');

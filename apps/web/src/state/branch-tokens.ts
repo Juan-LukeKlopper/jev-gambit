@@ -6,7 +6,7 @@
  * a branch gets a token of its own when it is created.
  *
  * The branch token names the *same session* as the token that asked for the
- * branch, so both lines stay reachable at the same time — but each needs
+ * branch, so both lines stay reachable at the same time - but each needs
  * its own token, and every request must carry the token for the branch it
  * addresses.
  *
@@ -36,7 +36,7 @@ export function withToken(tokens: BranchTokens, branchId: string, token: string)
 /**
  * The token for a branch, or `null` when there is none.
  *
- * A branch whose token is not held cannot be opened — the server scopes a
+ * A branch whose token is not held cannot be opened - the server scopes a
  * token to a branch, so there is nothing to send. The interface says so
  * rather than failing silently.
  */
@@ -66,7 +66,7 @@ export function tokenEntries(tokens: BranchTokens): readonly (readonly [string, 
  *
  * A token is `v1.<key id>.<payload>.<signature>`; the payload is the
  * signed claims, and it names the branch the token is scoped to. The
- * signature is **not** checked here — only the server can do that — but the
+ * signature is **not** checked here - only the server can do that - but the
  * claims are enough to say which branch a token opens, which is what the
  * client needs when it is restoring a session from storage.
  *

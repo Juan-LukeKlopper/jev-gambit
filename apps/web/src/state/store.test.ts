@@ -3,7 +3,7 @@
  *
  * The store is the one place the interface reads from and writes to, so its
  * two properties matter: the state object is replaced, never mutated, and a
- * subscriber is told about every change — and can stop being told.
+ * subscriber is told about every change - and can stop being told.
  */
 
 import { describe, expect, it } from 'vitest';

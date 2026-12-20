@@ -14,7 +14,7 @@
  * Rules:
  *   * Every string variable in the Worker contract is in `.env.example`.
  *   * Every variable in `.env.example` is documented.
- *   * Every variable in the Worker contract — bindings included — is
+ *   * Every variable in the Worker contract - bindings included - is
  *     documented.
  *   * Nothing is documented that does not exist. Inventing a variable in the
  *     documentation is how a deployment ends up with a secret that is

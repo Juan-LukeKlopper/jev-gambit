@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Jev's Gambit — play chess against a decision model that can choose any legal move, but cannot cheat.",
+  "description": "Jev's Gambit - play chess against a decision model that can choose any legal move, but cannot cheat.",
   "license": "MIT",
   "packageManager": "pnpm@12.14.0",
   "engines": {

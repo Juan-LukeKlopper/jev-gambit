@@ -176,7 +176,7 @@ describe('the check', () => {
     mirror.setCheck(true, 'black');
 
     const grid = root.querySelector('[role="grid"]');
-    expect(grid?.getAttribute('aria-label')).toBe('Chess board — Black is in check');
+    expect(grid?.getAttribute('aria-label')).toBe('Chess board - Black is in check');
     expect(root.dataset.check).toBe('black');
   });
 

@@ -124,7 +124,7 @@ export function startOracle(options?: { requireOracle?: boolean }): OracleStart 
       try {
         response = JSON.parse(line) as Record<string, unknown>;
       } catch (error) {
-        rejectAll(new Error(`oracle produced non-JSON output: ${String(error)} — ${line}`));
+        rejectAll(new Error(`oracle produced non-JSON output: ${String(error)} - ${line}`));
         return;
       }
       const id = typeof response.id === 'number' ? response.id : null;

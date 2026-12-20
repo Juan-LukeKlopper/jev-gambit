@@ -1,13 +1,13 @@
 /**
  * The lines the end-to-end suite plays.
  *
- * The model is deterministic, so a line that reaches a promotion — or that
- * ends the game — can be written down and replayed. Every line is
+ * The model is deterministic, so a line that reaches a promotion - or that
+ * ends the game - can be written down and replayed. Every line is
  * re-simulated before it is used, so a change in the provider or in the
  * rules is caught rather than quietly invalidating the test.
  *
- * The lines that cannot be written down — castling, en passant and the
- * fivefold repetition — are **searched for** instead, against the same
+ * The lines that cannot be written down - castling, en passant and the
+ * fivefold repetition - are **searched for** instead, against the same
  * deterministic provider the deployment serves. The search runs the rules
  * engine and the provider's own selection rule, so the line it produces is
  * the line the server will really play, and it is verified before it is
@@ -147,8 +147,8 @@ type SimulatedGame = ReturnType<typeof replayFrom>;
 /**
  * The identity of a position: the first four fields of its FEN.
  *
- * This is the identity FIDE 9.2.3 uses — piece placement, side to move,
- * castling rights and the en-passant target — and it is what repetition is
+ * This is the identity FIDE 9.2.3 uses - piece placement, side to move,
+ * castling rights and the en-passant target - and it is what repetition is
  * counted on. The half-move clock and the move number are not part of it.
  */
 

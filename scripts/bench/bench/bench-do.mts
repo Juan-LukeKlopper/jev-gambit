@@ -2,8 +2,8 @@
  * A Durable Object that exists only to measure the store.
  *
  * The application's own `GameSession` object answers requests; it does not
- * expose its storage. To measure the *store round trip* — the real
- * `DurableObjectGameStore` against real Durable Object storage — this
+ * expose its storage. To measure the *store round trip* - the real
+ * `DurableObjectGameStore` against real Durable Object storage - this
  * object does exactly that and nothing else: it reads, it writes, and it
  * reports how long each took.
  *

@@ -7,8 +7,8 @@
  *
  * The status computation is not one check: `computeStatus` in
  * `packages/chess-core/src/status.ts` calls the engine's `isCheckmate()`,
- * `isStalemate()` and `isInsufficientMaterial()` — each of which generates
- * the moves of the position — and then reads the halfmove clock out of a
+ * `isStalemate()` and `isInsufficientMaterial()` - each of which generates
+ * the moves of the position - and then reads the halfmove clock out of a
  * freshly rendered FEN. The repetition count comes from the ledger, which
  * is a map lookup.
  *

@@ -89,7 +89,7 @@ describe('Cloudflare Clef adapter', () => {
       'Which legal chess move is the safest and most defensive for Black?',
     );
     const criteriaMap = asRecord(question.criteria);
-    expect(criteriaMap.c7c5).toBe('c5 — pawn from c7 to c5');
+    expect(criteriaMap.c7c5).toBe('c5 - pawn from c7 to c5');
   });
 
   it('unwraps the REST envelope', async () => {

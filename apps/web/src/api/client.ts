@@ -7,7 +7,7 @@
  * server sent something unreadable than render a position it invented.
  *
  * The client never logs. Session tokens and visitor credentials pass
- * through it untouched and are never written anywhere — and, per ADR-012,
+ * through it untouched and are never written anywhere - and, per ADR-012,
  * the session token for a game-state read travels only in the
  * `Authorization` header, so no URL this client ever builds contains a live
  * credential.
@@ -40,8 +40,8 @@ export type { CreateGameInput } from './gambit-api.js';
 /**
  * The shape of a contract schema, expressed structurally.
  *
- * `zod` is not a dependency of the browser bundle — it belongs to the
- * contract layer — so the client describes what it needs from a schema
+ * `zod` is not a dependency of the browser bundle - it belongs to the
+ * contract layer - so the client describes what it needs from a schema
  * rather than importing one.
  */
 export interface ResponseSchema<T> {
@@ -67,14 +67,14 @@ const DEFAULT_TIMEOUT_MS = 20_000;
  * The guidance the browser adds for the error codes it knows about.
  *
  * The server's own message says *what happened*; these say *what the player
- * can do about it*, which the server cannot know — only the browser knows
+ * can do about it*, which the server cannot know - only the browser knows
  * what the board looks like. The two are shown together, so nothing the
  * server said is thrown away.
  *
  * `turn-ambiguous` is the sharpest case. The server refused the turn on
  * purpose: the model may or may not have answered, the call may already
  * have been billed, and the server therefore did **not** retry it. The
- * message must not promise an automatic retry — the player is told to look
+ * message must not promise an automatic retry - the player is told to look
  * at the board first, because a blind resend could be a second billable
  * call.
  */
@@ -88,7 +88,7 @@ const CODE_GUIDANCE: Readonly<Partial<Record<ErrorCode, string>>> = {
   'provider-error':
     'The provider refused the request. If you brought your own key, check that it is correct and still active; otherwise try again in a moment.',
   'provider-timeout':
-    'The provider did not answer in time. Try again — the same request is reused, so a move that did reach the model is never asked for twice.',
+    'The provider did not answer in time. Try again - the same request is reused, so a move that did reach the model is never asked for twice.',
   'provider-unavailable':
     'The provider is unavailable right now. Try again in a moment, or play the free demo.',
   'rate-limited':
@@ -218,7 +218,7 @@ export class ApiClient implements GambitApi {
    * Read the authoritative state of a game.
    *
    * The session token travels in the `Authorization: Bearer` header
-   * (ADR-012), never in the URL: a URL — including its query string — is
+   * (ADR-012), never in the URL: a URL - including its query string - is
    * copied by browser history, proxied access logs and analytics, none of
    * which the browser controls. `gameId` and `branchId` remain query
    * parameters because they identify the resource; they do not authenticate.

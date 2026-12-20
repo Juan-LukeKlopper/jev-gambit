@@ -162,7 +162,7 @@ function browserHost(): MotionHost | undefined {
 /**
  * Find out how much motion the player has asked for.
  *
- * Outside a browser — in the tests, or on a server — the answer is that
+ * Outside a browser - in the tests, or on a server - the answer is that
  * everything may move.
  */
 export function detectMotionPreference(host?: MotionHost): MotionSource {

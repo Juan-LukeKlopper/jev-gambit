@@ -54,7 +54,7 @@ export interface MockAdapterOptions {
 }
 
 /**
- * FNV-1a, 32 bit. Small, fast and — crucially — stable across runtimes and
+ * FNV-1a, 32 bit. Small, fast and - crucially - stable across runtimes and
  * releases, which is what "deterministic" has to mean here.
  */
 export function stableHash(input: string): number {

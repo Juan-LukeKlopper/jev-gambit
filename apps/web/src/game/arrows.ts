@@ -4,8 +4,8 @@
  * An arrow says something about the position: this is the move being
  * considered, these are the moves the model considered and did not play,
  * this is the move that leads to the position being previewed. They are
- * drawn in the same flat style as the rest of the board — a line with a
- * head, in the same family of colours — so that the board keeps one visual
+ * drawn in the same flat style as the rest of the board - a line with a
+ * head, in the same family of colours - so that the board keeps one visual
  * language.
  *
  * The arrows are drawn above the pieces, so that they can be seen at all,
@@ -134,8 +134,8 @@ export function arrowAlpha(rank: number): number {
 /**
  * The shape of one arrow.
  *
- * Returns `null` for an arrow that points nowhere — from and to the same
- * square — because there is nothing to draw.
+ * Returns `null` for an arrow that points nowhere - from and to the same
+ * square - because there is nothing to draw.
  */
 export function arrowGeometry(
   spec: ArrowSpec,
@@ -249,7 +249,7 @@ function clampPoint(point: Point, size: number): Point {
  * Which arrows the board is showing.
  *
  * The arrows belong to a position. When the board is put on a different
- * position they no longer mean anything, so they are dropped — but arrows
+ * position they no longer mean anything, so they are dropped - but arrows
  * that are set after the board has been re-positioned belong to the new
  * position and are kept. While the board is playing a move the arrows are
  * hidden, because they would be describing a position that is on its way

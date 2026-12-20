@@ -1,4 +1,4 @@
-# P2-SEC-005 fix — the cookieless-visitor denial of service
+# P2-SEC-005 fix - the cookieless-visitor denial of service
 
 ## The defect
 
@@ -21,7 +21,7 @@ A shared bucket is a shared **resource**. Eight games created by one client
 locked out every other cookieless client of the deployment for 24 hours, and
 because a refusal does not mint a cookie, the lockout could not be escaped:
 every later request was `'anonymous'` again. The abuse control was itself a
-denial-of-service vector aimed at the deployment's own users — and, in
+denial-of-service vector aimed at the deployment's own users - and, in
 particular, at the privacy-conscious visitor whose browser blocks cookies and
 who therefore shared one bucket with every other cookieless visitor on the
 internet.
@@ -36,9 +36,9 @@ remaining test failed with
 and the worker's log showed `create-game-limited: per-visitor-active-cap` for
 every one of them.
 
-The reasoning in the earlier evidence file — "cookieless requests fall into
+The reasoning in the earlier evidence file - "cookieless requests fall into
 one shared anonymous bucket, so dropping the cookie does not grant unlimited
-access" — was wrong in the way that matters: the shared bucket does not grant
+access" - was wrong in the way that matters: the shared bucket does not grant
 the _dropper_ unlimited access, it grants the dropper the ability to deny
 access to everybody else.
 
@@ -64,7 +64,7 @@ cookies can evade the per-visitor caps.** What still bounds it is the
 - the **global active cap** (`CREATE_GAME_ACTIVE_CAP_GLOBAL`, 10 000), and
 - the platform `ratelimits` binding.
 
-The per-visitor caps remain in force for the normal case — a client that
+The per-visitor caps remain in force for the normal case - a client that
 accepts the cookie.
 
 ### The platform binding
@@ -100,23 +100,23 @@ for the next one.
 
 ## Tests
 
-- `worker/src/security/__tests__/create-game-limiter.test.ts` — the decision
+- `worker/src/security/__tests__/create-game-limiter.test.ts` - the decision
   function and the Durable Object: no shared bucket, the per-visitor caps, the
   global caps, the sweeps, the alarm, the release path.
-- `tests/security/create-game-anonymous.test.ts` — **rewritten**. It now
+- `tests/security/create-game-anonymous.test.ts` - **rewritten**. It now
   asserts that one cookieless visitor's traffic cannot exhaust another
   cookieless visitor's quota (the regression test for this defect), and that
   cookieless traffic is still bounded by the _global_ cap.
-- `tests/security/create-game-active-cap.test.ts` — **rewritten**. It now
+- `tests/security/create-game-active-cap.test.ts` - **rewritten**. It now
   presents a consistent `__jg_visitor` cookie, so it genuinely exercises the
   per-visitor active cap (a cookieless request is its own visitor and can no
   longer trip that cap). It also asserts that a _failed_ creation gives its
   slot back.
-- `tests/security/create-game-limiter-alarm.test.ts` — **new**. It drives the
+- `tests/security/create-game-limiter-alarm.test.ts` - **new**. It drives the
   real Durable Object in the real runtime: the alarm is armed when a game is
   admitted, and running it sweeps an abandoned game and re-arms the sweep.
 - `tests/security/create-game-burst.test.ts`, `create-game-cookie.test.ts` and
-  `create-game-evasion.test.ts` — unchanged; none of them depended on the
+  `create-game-evasion.test.ts` - unchanged; none of them depended on the
   shared bucket.
 
 ## The end-to-end suite

@@ -1,5 +1,5 @@
 /**
- * `GET /api/health` — is the service alive?
+ * `GET /api/health` - is the service alive?
  *
  * The health check must never fail because a provider is misconfigured, so
  * it reports the deployment's mode rather than its dependencies' health.

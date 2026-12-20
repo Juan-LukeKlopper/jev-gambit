@@ -1,9 +1,9 @@
 /**
  * The one error type the API layer produces.
  *
- * Everything that can go wrong between the browser and the server — a
+ * Everything that can go wrong between the browser and the server - a
  * rejected move, a rate limit, a dead network, a response the client cannot
- * read — arrives at the interface as an `ApiError`, so the interface never
+ * read - arrives at the interface as an `ApiError`, so the interface never
  * has to guess what happened.
  */
 

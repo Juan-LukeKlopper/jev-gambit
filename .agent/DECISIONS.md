@@ -1,7 +1,7 @@
 # Architecture Decision Log
 
 Each entry records a decision, its reason, and its consequences. New decisions
-are appended. Existing entries are not rewritten — they are superseded by
+are appended. Existing entries are not rewritten - they are superseded by
 adding a new entry that references the old one.
 
 ---
@@ -10,7 +10,7 @@ adding a new entry that references the old one.
 
 ---
 
-## ADR-001 — Server owns the rules; the browser never supplies legal moves
+## ADR-001 - Server owns the rules; the browser never supplies legal moves
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -29,7 +29,7 @@ p95 ≤ 5 ms for `chess.js` validation) and accepted.
 
 ---
 
-## ADR-002 — Durable Object holds authoritative game state
+## ADR-002 - Durable Object holds authoritative game state
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -51,14 +51,14 @@ still required: it binds the session to the game and allows key rotation.
 
 ---
 
-## ADR-003 — A provider may only return a candidate identifier
+## ADR-003 - A provider may only return a candidate identifier
 
 **Date:** 2026-10-21
 **Status:** Accepted
 
 **Decision.** A provider returns the `id` of exactly one candidate from the
 server-generated set. The server looks the identifier up in a `Map` built from
-that set, and applies the _looked-up_ move — never a move reconstructed from
+that set, and applies the _looked-up_ move - never a move reconstructed from
 provider-supplied coordinates. If the identifier is not in the map the request
 fails closed with `invalid-provider-selection`. The server never substitutes a
 random or heuristic move and reports it as the model's decision.
@@ -72,7 +72,7 @@ names into candidate identifiers, and reject anything they cannot map.
 
 ---
 
-## ADR-004 — Signed session tokens carry a key identifier for rotation
+## ADR-004 - Signed session tokens carry a key identifier for rotation
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -89,7 +89,7 @@ Tokens carry `{v, kid, payload, sig}`.
 
 ---
 
-## ADR-005 — Provider wire formats never reach chess-core
+## ADR-005 - Provider wire formats never reach chess-core
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -109,7 +109,7 @@ format, including its own error taxonomy.
 
 ---
 
-## ADR-006 — Cloudflare Workers is the deployment target
+## ADR-006 - Cloudflare Workers is the deployment target
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -129,7 +129,7 @@ the browser" property structural rather than conventional.
 
 ---
 
-## ADR-007 — BYOK credentials are held in volatile memory only
+## ADR-007 - BYOK credentials are held in volatile memory only
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -151,7 +151,7 @@ used for sponsored play.
 
 ---
 
-## ADR-008 — TypeScript 5.9, Vitest 4, Vite 7, Phaser 4.2, ESLint 9
+## ADR-008 - TypeScript 5.9, Vitest 4, Vite 7, Phaser 4.2, ESLint 9
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -170,7 +170,7 @@ including a v3→v4 migration guide, which removes the main risk of adopting it.
 
 ---
 
-## ADR-009 — pnpm 12 stores workspace settings in `pnpm-workspace.yaml`
+## ADR-009 - pnpm 12 stores workspace settings in `pnpm-workspace.yaml`
 
 **Date:** 2026-10-21
 **Status:** Accepted
@@ -188,7 +188,7 @@ supply-chain guard.
 
 ---
 
-## ADR-010 — The session identifier does not rotate
+## ADR-010 - The session identifier does not rotate
 
 **Date:** 2026-10-22
 **Status:** Accepted (supersedes the rotation described in ADR-004's context)
@@ -197,7 +197,7 @@ supply-chain guard.
 when the game is created, and is fixed for the life of that game. The
 **token** is still re-minted on every response, so an active session stays
 alive while an abandoned one runs out. A token is bounded by two things and
-no others: its **scope** (one game, one branch — a token for another game or
+no others: its **scope** (one game, one branch - a token for another game or
 another branch is refused with 401) and its **expiry** (two hours).
 
 **Reason.** An earlier design rotated the session identifier on every state
@@ -205,16 +205,17 @@ change, so a superseded token was dead. That is stronger, but it makes an
 idempotent retry impossible: the retry carries the token that the original
 request carried, so the server cannot tell "the same request, sent again"
 from "a revoked session trying to act". The only way to satisfy both is to
-answer the retry from the record — and the recorded response must carry a
+answer the retry from the record - and the recorded response must carry a
 _live_ token, or the client cannot carry on. Handing a live token to whoever
 presented a revoked one is a session hijack in all but name, and the
 independent review found exactly that (SEC-003).
 
 The contract requires a completed duplicate to reuse the known result
 without triggering inference again. That requirement is the harder one, so
-it wins. The residual risk — a captured token stays usable until it expires
-— is bounded by a two-hour expiry, by the token's scope, and by the
-per-session budget on billable inference.
+it wins. The residual risk - a captured token stays usable until it expires
+
+- is bounded by a two-hour expiry, by the token's scope, and by the
+  per-session budget on billable inference.
 
 **Consequences.** The token's TTL drops from twelve hours to two. A client
 whose response was lost can now recover: the retry is answered from the
@@ -225,7 +226,7 @@ expiry rather than revocation.
 
 ---
 
-## ADR-011 — Sponsored inference is off by default, behind a deployment-wide guard
+## ADR-011 - Sponsored inference is off by default, behind a deployment-wide guard
 
 **Date:** 2026-10-22
 **Status:** Accepted
@@ -238,7 +239,7 @@ _without_ a visitor's own credential is refused unless the operator has set
 `SPONSORED_INFERENCE_ENABLED=true`. The gate is off by default.
 
 **Reason.** `POST /api/game` requires no authentication, and when the human
-plays Black the model opens the game — a provider call, on the
+plays Black the model opens the game - a provider call, on the
 application's own key. The per-game budget was reset by every new game, so
 a caller could spend without limit (SEC-001, CRITICAL). A deployment-wide
 hourly cap closes that, but the deeper problem is that a public deployment
@@ -248,7 +249,7 @@ construction, so it can never be the control that matters here.
 
 **Consequences.** A deployment with a provider credential configured but
 sponsorship off refuses billable play with `503 provider-not-configured`.
-A visitor who supplies their own key is unaffected — that call costs the
+A visitor who supplies their own key is unaffected - that call costs the
 deployment nothing. The guard is consulted _before_ the game is created, so
 a refusal leaves no orphaned Durable Object behind. The guard is a single
 instance and fails closed: if it cannot be reached, a billable call is
@@ -256,7 +257,7 @@ refused rather than made.
 
 ---
 
-## ADR-012 — Game-state reads authenticate with an Authorization header, not a URL parameter
+## ADR-012 - Game-state reads authenticate with an Authorization header, not a URL parameter
 
 **Date:** 2026-10-22
 **Status:** Accepted (Phase 2A, SEC-P2-001)
@@ -269,18 +270,18 @@ with `Cache-Control: no-store`. The browser client sends the header and never
 builds a URL containing the token.
 
 **Reason.** A URL is recorded in browser history, server access logs,
-analytics, traces and — if a page were to link out — the `Referrer`. A bearer
+analytics, traces and - if a page were to link out - the `Referrer`. A bearer
 credential in the query string is therefore exposed in every channel the
 application does not control. The header equivalent is not.
 
 **Consequences.** The wire format of `GET /api/game` changes and the contract
 schema moves the token out of the query schema. Bookmarks and prefetched URL
-variants can no longer carry a live session — which is the point. The change
+variants can no longer carry a live session - which is the point. The change
 is documented in the contract and the API versioning notes.
 
 ---
 
-## ADR-013 — The inference guard is a reservation ledger, not a counter
+## ADR-013 - The inference guard is a reservation ledger, not a counter
 
 **Date:** 2026-10-22
 **Status:** Accepted (Phase 2A, SEC-P2-004; supersedes the counter semantics of ADR-011)
@@ -303,7 +304,7 @@ instead holds a **ledger of reservations**:
   on a bounded lease so a restart cannot permanently exhaust the deployment.
 - The **budget** (billable calls per deployment-wide window) is charged at
   reserve. It is refunded **only** when the caller releases with the outcome
-  `pre-dispatch-failure` — release before the provider could have been
+  `pre-dispatch-failure` - release before the provider could have been
   contacted. Once a provider call may have been dispatched, the charge
   stands: **never assume an external provider request was not billed simply
   because its response was lost.**
@@ -327,12 +328,12 @@ record and releases exactly it. The expired-lease sweep runs on reserve,
 release and a DO alarm. Policy: ambiguous (post-dispatch) turns are never
 auto-retried for billing safety; a documented operator flag controls whether
 exactly one recovery dispatch is allowed for an ambiguous turn (default
-**off** — the ambiguity is surfaced to the client with recovery guidance
+**off** - the ambiguity is surfaced to the client with recovery guidance
 instead).
 
 ---
 
-## ADR-014 — Draw claims are reported, not appliable; the UI must not advertise claiming
+## ADR-014 - Draw claims are reported, not appliable; the UI must not advertise claiming
 
 **Date:** 2026-10-22
 **Status:** Accepted (Phase 2A, CHESS-P2-006/007)
@@ -356,13 +357,13 @@ history and maps the result into status.
 
 **Consequences.** A fifty-move-claimable position that neither player can
 claim continues until a later automatic end (seventy-five moves, fivefold,
-mate…) — documented as a public-release limitation. Occurrence counts 3 and 4
+mate...) - documented as a public-release limitation. Occurrence counts 3 and 4
 keep the threefold flag claimable; occurrence 5 ends the game with
 `termination.kind: 'fivefold-repetition'`. Checkmate keeps precedence.
 
 ---
 
-## ADR-015 — Game lifecycle bounds are enforced server-side before unrepresentable writes
+## ADR-015 - Game lifecycle bounds are enforced server-side before unrepresentable writes
 
 **Date:** 2026-10-22
 **Status:** Accepted (Phase 2A, CHESS-P2-007)
@@ -370,7 +371,7 @@ keep the threefold flag claimable; occurrence 5 ends the game with
 **Decision.** `MAX_GAME_PLIES` (400, unchanged) becomes an enforced server
 policy, not only a response-schema bound. A move whose application would take
 a branch past the ply cap is refused with a dedicated, honest error
-(`game-length-limit`, 409) — **never** a fabricated chess termination.
+(`game-length-limit`, 409) - **never** a fabricated chess termination.
 Branches per game are bounded (refused at the cap with `branch-limit`).
 Decision records and idempotency records get bounded retention: oldest
 records of inactive branches compact to distribution-less markers, and

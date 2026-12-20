@@ -88,7 +88,7 @@ export class PromotionDialog {
   /** Show the dialog for a pawn of the given colour. */
   open(color: Color): void {
     this.#previousFocus = document.activeElement;
-    this.#title.textContent = `Promote to… (${color === 'white' ? 'White' : 'Black'})`;
+    this.#title.textContent = `Promote to... (${color === 'white' ? 'White' : 'Black'})`;
     this.#options.replaceChildren();
 
     for (const piece of PROMOTION_ORDER) {

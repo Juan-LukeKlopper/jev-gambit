@@ -200,7 +200,7 @@ describe('the status line', () => {
 
     render(panels, { turn: 'black', humanColor: 'white' });
 
-    expect(fake['status-line'].textContent).toBe('Mock to move — Black to play');
+    expect(fake['status-line'].textContent).toBe('Mock to move - Black to play');
   });
 
   it('says that the provider is thinking', () => {
@@ -227,7 +227,7 @@ describe('the status line', () => {
 
     expect(fake['opponent-note'].textContent).toContain('Jev (TypeSafe)');
     expect(fake['opponent-note'].textContent).toContain(
-      "Jev's style: Aggressive — hunts checks, captures and attacks.",
+      "Jev's style: Aggressive - hunts checks, captures and attacks.",
     );
   });
 

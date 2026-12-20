@@ -142,7 +142,7 @@ export interface DecisionRecord {
    * identity (id, branch, ply, selected move, provider, model) is kept so the
    * branch tree stays resolvable, but the line, the candidate set, the
    * alternatives and the distribution were dropped. A compacted record can
-   * never be branched from — there are no stored alternatives left to offer.
+   * never be branched from - there are no stored alternatives left to offer.
    */
   readonly compacted: boolean;
 }

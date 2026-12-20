@@ -4,11 +4,11 @@
  * Three coordinate systems are in play, and mixing them up is the classic
  * source of "the board is upside down" bugs:
  *
- *  1. **Algebraic squares** — `e4`. The only system the rules layer speaks.
- *  2. **FEN cells** — `{ col, row }` where `col` is the file (`a` = 0) and
+ *  1. **Algebraic squares** - `e4`. The only system the rules layer speaks.
+ *  2. **FEN cells** - `{ col, row }` where `col` is the file (`a` = 0) and
  *     `row` is the FEN row (rank 8 = row 0, rank 1 = row 7). This is the
  *     order the FEN board field is written in.
- *  3. **Screen cells** — `{ col, row }` where row 0 is the *top* of the
+ *  3. **Screen cells** - `{ col, row }` where row 0 is the *top* of the
  *     board as the player sees it.
  *
  * The board is always square and always eight cells wide; only the mapping

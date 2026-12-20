@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config';
  * The application's `GameSession` object answers requests; it does not
  * expose its storage. The benchmark therefore drives its own object
  * (`scripts/bench/bench/bench-do.mts`), which uses the application's own
- * `DurableObjectGameStore` — the same class the game object uses — and
+ * `DurableObjectGameStore` - the same class the game object uses - and
  * nothing else.
  */
 /**

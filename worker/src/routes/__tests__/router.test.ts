@@ -2,7 +2,7 @@
  * The request router.
  *
  * Two rules are asserted here: an unknown path is a `404`, and a known path
- * with the wrong method is a `405` — not a `404`, and not a silent success.
+ * with the wrong method is a `405` - not a `404`, and not a silent success.
  */
 
 import { describe, expect, it } from 'vitest';

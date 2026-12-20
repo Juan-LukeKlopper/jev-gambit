@@ -1,7 +1,7 @@
 /**
  * The response-size bound of the shared provider HTTP layer (SEC-009).
  *
- * A provider — hostile, broken, or intercepted on a misconfigured endpoint —
+ * A provider - hostile, broken, or intercepted on a misconfigured endpoint -
  * must not be able to make the worker hold an arbitrary amount of memory per
  * call. The layer therefore refuses a response that declares more than the
  * limit before reading a byte of it, and refuses one that streams past the

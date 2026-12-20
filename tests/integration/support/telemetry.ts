@@ -1,5 +1,5 @@
 /**
- * Counting the provider calls the Worker makes — without touching production
+ * Counting the provider calls the Worker makes - without touching production
  * code.
  *
  * The provider layer emits exactly one structured telemetry line per
@@ -10,8 +10,8 @@
  *
  * Two numbers are reported, because they answer different questions:
  *
- *  - `providerCalls` — how many telemetry lines were written;
- *  - `providerRequestIds` — how many *distinct* request identifiers the
+ *  - `providerCalls` - how many telemetry lines were written;
+ *  - `providerRequestIds` - how many *distinct* request identifiers the
  *    calls were made under. A duplicated request makes one decision, so the
  *    second number is the one that answers "how many decisions were taken".
  */
@@ -29,8 +29,8 @@ export interface ProviderTelemetry {
   /**
    * The number of provider calls that reached the network.
    *
-   * A provider that refuses locally — because it holds no credential, for
-   * instance — still writes a telemetry line, but it carries no HTTP status,
+   * A provider that refuses locally - because it holds no credential, for
+   * instance - still writes a telemetry line, but it carries no HTTP status,
    * because nothing was sent. This count is the number of lines that do.
    */
   readonly providerOutboundCalls: number;

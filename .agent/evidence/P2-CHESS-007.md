@@ -1,4 +1,4 @@
-# P2-CHESS-007 — Game lifecycle bounds — **EVIDENCE GAP: implementation present, tests missing**
+# P2-CHESS-007 - Game lifecycle bounds - **EVIDENCE GAP: implementation present, tests missing**
 
 **Recorded by:** orchestrator
 **Date:** 2026-10-22
@@ -26,7 +26,7 @@ lands.
 | Concern                      | Location                                    | Symbol                                                                                                                                                |
 | ---------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ply cap policy               | `worker/src/game/limits.ts:83-94`           | `plyAfterTurn` (+1 if the turn finished, else +2)                                                                                                     |
-| Ply cap refusal              | `worker/src/game/handler.ts:642-644`        | `if (exceedsPlyCap(branch.moves.length, finished)) throw plyCapError(...)` — **inside the store transaction**, so nothing is written                  |
+| Ply cap refusal              | `worker/src/game/handler.ts:642-644`        | `if (exceedsPlyCap(branch.moves.length, finished)) throw plyCapError(...)` - **inside the store transaction**, so nothing is written                  |
 | Branch cap                   | `worker/src/game/limits.ts:44, 107-109`     | `MAX_GAME_BRANCHES = 12`, `wouldExceedBranchCap`; enforced at `handler.ts:1122-1127`                                                                  |
 | Decision-record retention    | `worker/src/game/limits.ts:67, 268-306`     | `MAX_DECISION_RECORDS = 256`, `pruneDecisions`; applied at `handler.ts:944-952` and `:397-400`                                                        |
 | Idempotency-record retention | `worker/src/game/limits.ts:50, 59, 150-200` | `MAX_COMPLETED_IDEMPOTENCY_RECORDS = 128`, `COMPLETED_IDEMPOTENCY_TTL_MS = 24h`, `pruneIdempotency`; applied at `handler.ts:953-964` and `:1310-1316` |
@@ -35,14 +35,14 @@ lands.
 
 The refusal is a **real refusal**, not a fabricated chess termination: the
 store transaction aborts on the throw (`worker/src/game/store.ts:119-130` for
-the Durable Object store, `:77-87` for the in-memory store — neither assigns
+the Durable Object store, `:77-87` for the in-memory store - neither assigns
 state when the callback throws).
 
 The independent read-only verification agent returned **VERIFIED-FIXED** for
 CHESS-P2-007 on implementation, with the caveat "with a contract gap",
 recorded separately below.
 
-## Contract gap found by the verification pass — `P2-REM-002`
+## Contract gap found by the verification pass - `P2-REM-002`
 
 The refusal codes `'game-length-limit'` and `'branch-limit'`
 (`worker/src/game/errors.ts:106-107`) are **not** members of the contract's
@@ -59,15 +59,15 @@ A corrective slice (Agent C, dispatched 2026-10-22) is adding the missing
 codes to the contract and making the TypeScript type actually prevent an
 unlisted code from being emitted.
 
-## Acceptance criteria — status at the time of this record
+## Acceptance criteria - status at the time of this record
 
 | Acceptance criterion                                                                                             | Implementation | Test                   |
 | ---------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------- |
-| Server enforces `MAX_GAME_PLIES` before committing an unrepresentable move; clear 409, never a fake chess result | verified       | **MISSING** — Agent B2 |
-| Bounded branches per game (409 at the limit)                                                                     | verified       | **MISSING** — Agent B2 |
-| Bounded decision-record and idempotency-record retention with documented compaction                              | verified       | **MISSING** — Agent B2 |
-| Expired-game cleanup policy documented and implemented                                                           | verified       | **MISSING** — Agent B2 |
-| PGN and position history correct throughout supported gameplay                                                   | —              | **MISSING** — Agent B2 |
+| Server enforces `MAX_GAME_PLIES` before committing an unrepresentable move; clear 409, never a fake chess result | verified       | **MISSING** - Agent B2 |
+| Bounded branches per game (409 at the limit)                                                                     | verified       | **MISSING** - Agent B2 |
+| Bounded decision-record and idempotency-record retention with documented compaction                              | verified       | **MISSING** - Agent B2 |
+| Expired-game cleanup policy documented and implemented                                                           | verified       | **MISSING** - Agent B2 |
+| PGN and position history correct throughout supported gameplay                                                   | -              | **MISSING** - Agent B2 |
 
 **This task does not pass its gate until the MISSING column is filled.**
 

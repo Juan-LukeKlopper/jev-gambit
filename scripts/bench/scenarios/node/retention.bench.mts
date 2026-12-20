@@ -9,7 +9,7 @@
  * Two states are measured, because they cost different things:
  *
  *  - the **ordinary** state, which is well under both caps. `pruneDecisions`
- *    returns it unchanged — it does not even copy the map — but
+ *    returns it unchanged - it does not even copy the map - but
  *    `pruneIdempotency` still filters and sorts every record;
  *  - the **over-cap** state, where the policy has to evict. There the
  *    decision map *is* copied and the records are compacted.
@@ -59,7 +59,7 @@ it('records the cost of the retention policy', async () => {
       'Run `pruneIdempotency()` and `pruneDecisions()` from ' +
       '`worker/src/game/limits.ts` over a state that holds ' +
       `${DECISION_RECORDS} decision records and ${IDEMPOTENCY_RECORDS} ` +
-      'idempotency records — the state of an ordinary game at the ply cap.',
+      'idempotency records - the state of an ordinary game at the ply cap.',
     runtime: 'node',
     warmup: 200,
     samples: 600,

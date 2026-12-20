@@ -2,7 +2,7 @@
  * Shared fixtures: one real position and the candidate set the server would
  * offer for it.
  *
- * The position is after 1. e4 — Black to move, the starting position with
+ * The position is after 1. e4 - Black to move, the starting position with
  * White's e-pawn advanced. The candidate list is a representative subset of
  * Black's 23 legal moves in that position.
  */

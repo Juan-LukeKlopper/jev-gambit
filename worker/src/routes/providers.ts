@@ -1,5 +1,5 @@
 /**
- * `GET /api/providers` — the providers this deployment offers.
+ * `GET /api/providers` - the providers this deployment offers.
  *
  * The list is public and static; the `configured` flag on each descriptor
  * says whether this deployment can actually reach the provider.

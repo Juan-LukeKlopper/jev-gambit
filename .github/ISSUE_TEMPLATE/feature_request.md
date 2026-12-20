@@ -21,7 +21,7 @@ you were in, not the solution you have in mind.
 
 <!--
 Who does this help, and how often? A feature that helps one person once is
-still worth discussing — context is what makes it possible to judge.
+still worth discussing - context is what makes it possible to judge.
 -->
 
 ## Alternatives you have considered
@@ -33,9 +33,9 @@ still worth discussing — context is what makes it possible to judge.
 <!--
 Roughly how big is this?
 
-- [ ] Small — a copy change, a small fix, a tweak to an existing screen
-- [ ] Medium — a new screen, a new endpoint, a new provider adapter
-- [ ] Large — a new subsystem (accounts, leaderboards, spectators, …)
+- [ ] Small - a copy change, a small fix, a tweak to an existing screen
+- [ ] Medium - a new screen, a new endpoint, a new provider adapter
+- [ ] Large - a new subsystem (accounts, leaderboards, spectators, ...)
 -->
 
 ## Additional context

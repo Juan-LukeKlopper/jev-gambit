@@ -7,8 +7,8 @@
  *
  * This module is pure: it turns a list of branches into the list the
  * interface shows, and it does so without touching the DOM, the store or
- * the network. That keeps the timeline's ordering rules — which are the
- * part that is easy to get wrong — testable on their own.
+ * the network. That keeps the timeline's ordering rules - which are the
+ * part that is easy to get wrong - testable on their own.
  *
  * The view type the timeline panel renders from is declared by the panel
  * itself and is structurally identical to {@link TimelineEntry}, so the two
@@ -53,7 +53,7 @@ export interface BranchFacts {
  *
  * The mainline comes first, because it is the line the game was played on
  * and the one the player is most likely to want. The branches follow, in
- * the order they were created — the ply they forked at, then their
+ * the order they were created - the ply they forked at, then their
  * identifier, so that two branches forked at the same point keep a stable
  * order between renders.
  */
@@ -88,7 +88,7 @@ export function buildTimeline(
  * The label of a branch.
  *
  * The root is "Mainline". Every other branch is named after the move that
- * created it — "e5" — because that is what the player recognises: they
+ * created it - "e5" - because that is what the player recognises: they
  * chose that move instead of the one the model played.
  */
 function labelFor(branch: BranchFacts): string {

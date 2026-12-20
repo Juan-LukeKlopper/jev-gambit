@@ -10,7 +10,7 @@
  *
  *  1. mount the board (it is measured while the landing screen is on show);
  *  2. ask the deployment what it can serve;
- *  3. restore the saved game if it can be restored — never create one.
+ *  3. restore the saved game if it can be restored - never create one.
  */
 
 import './styles/main.css';
@@ -134,7 +134,7 @@ function boot(): void {
   // The application and the panels refer to each other: the panels' callbacks
   // call the application, and the application is built with the panels. The
   // callbacks are closures over `app`, so they capture the binding rather than
-  // its value — and none of them can fire before the constructor below has
+  // its value - and none of them can fire before the constructor below has
   // returned, because every one of them is a user gesture.
   const app = new JevsGambitApp({
     api,

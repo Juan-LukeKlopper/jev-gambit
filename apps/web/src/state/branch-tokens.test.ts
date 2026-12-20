@@ -4,7 +4,7 @@
  * A session token is scoped to one branch of one game, and every request
  * must carry the token of the branch it addresses. The map therefore keeps
  * one token per branch, and branching never throws the mainline's token
- * away — losing it would strand the player on the branch they walked down
+ * away - losing it would strand the player on the branch they walked down
  * to.
  */
 
@@ -46,7 +46,7 @@ describe('the token map', () => {
     expect(hasToken(tokens, MAINLINE_BRANCH_ID)).toBe(true);
   });
 
-  it('keeps every other branch’s token when a new one is added', () => {
+  it("keeps every other branch's token when a new one is added", () => {
     const tokens = withToken(
       withToken({}, MAINLINE_BRANCH_ID, 'token-main'),
       'branch-1',
@@ -70,7 +70,7 @@ describe('the token map', () => {
     expect(original).toEqual({});
   });
 
-  it('forgets one branch’s token and keeps the rest', () => {
+  it("forgets one branch's token and keeps the rest", () => {
     const tokens = withoutToken(
       withToken(withToken({}, MAINLINE_BRANCH_ID, 'token-main'), 'branch-1', 'token-1'),
       'branch-1',

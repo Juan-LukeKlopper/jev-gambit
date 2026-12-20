@@ -3,7 +3,7 @@
  *
  * WHY THIS EXISTS
  *   `pnpm audit --audit-level=high` exits non-zero whenever it finds an
- *   advisory at or above the level — including advisories that no published
+ *   advisory at or above the level - including advisories that no published
  *   version fixes. Wiring that straight into CI produces a build that is
  *   red, that nobody can make green, and that people learn to ignore. A
  *   gate that cannot be satisfied is worse than no gate.
@@ -190,7 +190,7 @@ function main(): number {
   console.log(`${blocking.length} ${AUDIT_LEVEL}/critical advisory/advisories:`);
   for (const advisory of blocking) {
     const status = advisory.fixAvailable ? 'fix available' : 'NO PUBLISHED FIX';
-    const title = advisory.title === '' ? '' : ` — ${advisory.title}`;
+    const title = advisory.title === '' ? '' : ` - ${advisory.title}`;
     console.log(`  ${advisory.module} (${advisory.severity}) [${advisory.id}] ${status}${title}`);
   }
 

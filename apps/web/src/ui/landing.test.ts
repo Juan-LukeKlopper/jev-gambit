@@ -98,7 +98,7 @@ const CATALOGUE: ProviderCatalogue = {
       provider: 'mock',
       mode: 'sponsored',
       providerLabel: 'Mock (deterministic)',
-      title: 'Play the free demo — Mock (deterministic)',
+      title: 'Play the free demo - Mock (deterministic)',
       description:
         'A deterministic mock model: it answers by a fixed rule, makes no network call and costs nothing. It is not a real model, and the interface says so wherever it appears.',
       requiresApiKey: false,
@@ -341,7 +341,7 @@ describe('the play button', () => {
     expect(fake['play-button'].textContent).toBe('Play');
   });
 
-  it('is disabled while the deployment’s answer is on its way', () => {
+  it("is disabled while the deployment's answer is on its way", () => {
     const screen = new LandingScreen(elements, callbacks);
 
     screen.render(model({ selectedOptionId: 'sponsored:jev', loading: true }));
@@ -356,7 +356,7 @@ describe('the play button', () => {
     screen.render(model({ selectedOptionId: 'sponsored:jev', busy: true }));
 
     expect(fake['play-button'].disabled).toBe(true);
-    expect(fake['play-button'].textContent).toBe('Starting…');
+    expect(fake['play-button'].textContent).toBe('Starting...');
     expect(fake['play-button'].getAttribute('aria-busy')).toBe('true');
   });
 
@@ -558,7 +558,7 @@ describe('the bring-your-own-key form', () => {
   });
 });
 
-describe('the “keep me signed in on this tab” choice', () => {
+describe('the "keep me signed in on this tab" choice', () => {
   it('reflects the choice the model carries', () => {
     const screen = new LandingScreen(elements, callbacks);
 
@@ -580,7 +580,7 @@ describe('the “keep me signed in on this tab” choice', () => {
   });
 });
 
-describe('Jev’s style', () => {
+describe("Jev's style", () => {
   it('is balanced by default, with a note that explains it', () => {
     const screen = new LandingScreen(elements, callbacks);
 
@@ -589,7 +589,7 @@ describe('Jev’s style', () => {
     expect(fake['landing-style-balanced'].checked).toBe(true);
     expect(fake['landing-style-defensive'].checked).toBe(false);
     expect(fake['landing-style-aggressive'].checked).toBe(false);
-    expect(fake['landing-style-note'].textContent).toBe('Balanced — flexible, sensible play.');
+    expect(fake['landing-style-note'].textContent).toBe('Balanced - flexible, sensible play.');
   });
 
   it('checks the style the model carries and updates the note', () => {
@@ -600,7 +600,7 @@ describe('Jev’s style', () => {
     expect(fake['landing-style-defensive'].checked).toBe(true);
     expect(fake['landing-style-balanced'].checked).toBe(false);
     expect(fake['landing-style-note'].textContent).toBe(
-      'Defensive — protects the king and material.',
+      'Defensive - protects the king and material.',
     );
   });
 
@@ -611,7 +611,7 @@ describe('Jev’s style', () => {
 
     expect(fake['landing-style-aggressive'].checked).toBe(true);
     expect(fake['landing-style-note'].textContent).toBe(
-      'Aggressive — hunts checks, captures and attacks.',
+      'Aggressive - hunts checks, captures and attacks.',
     );
   });
 

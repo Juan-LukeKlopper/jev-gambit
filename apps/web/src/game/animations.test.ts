@@ -5,7 +5,7 @@
  * movement puts the piece where it was going, that a capture topples and
  * falls under a gravity-style ease before it is destroyed, that a movement
  * can be finished early, and that a movement with no time to run does not
- * start a tween at all — which is what less motion means.
+ * start a tween at all - which is what less motion means.
  */
 
 import type Phaser from 'phaser';

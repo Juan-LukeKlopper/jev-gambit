@@ -1,5 +1,5 @@
 /**
- * Perft — the fast subset that runs on every commit.
+ * Perft - the fast subset that runs on every commit.
  *
  * Depth one and two across all six standard reference positions, plus depth
  * three on the two cheapest of them. The exhaustive depth-four run lives in

@@ -110,7 +110,7 @@
       "acceptance": [
         "HMAC-signed session tokens with key identifier and rotation",
         "Durable Object holds authoritative history, branches and decisions",
-        "Atomic turn reservation — no concurrent duplicate inference",
+        "Atomic turn reservation - no concurrent duplicate inference",
         "Idempotency records distinguish first, in-flight, completed and conflicting",
         "Per-session paid-request budget enforced before any provider call",
         "Fixed outbound provider destinations only; no URL forwarding",
@@ -250,7 +250,7 @@
         "worker/src/game/** (turn.ts, state.ts, store.ts, handler.ts)",
         "worker/src/game/__tests__"
       ],
-      "dependencies": ["P2-SEC-004 (reservation ledger contract — frozen)"],
+      "dependencies": ["P2-SEC-004 (reservation ledger contract - frozen)"],
       "acceptance": [
         "Explicit turn ownership ids, durable leases, bounded renewal; CAS completion",
         "Alarms sweep expired leases: pre-dispatch leases abandoned+refunded; post-dispatch turns marked AMBIGUOUS and never auto-retried (ADR-013)",
@@ -389,7 +389,7 @@
       "files": ["worker/src/game/**", "packages/chess-core/**"],
       "dependencies": ["P2C-PERF-201"],
       "evidence": "artifacts/bench/BASELINE.md; .agent/reviews/PHASE-2-REVIEW-PACKET.md §6",
-      "notes": "Chess/server cost centres measured and recorded: 398-ply replay p50 ~1.41s (history replay + move generation per ply), legal-move generation 0.75–59.15 ms depending on position, state serialise 0.13 ms. No production optimization was applied in Phase 2; baseline is dirty-tree single-run and mock/miniflare only."
+      "notes": "Chess/server cost centres measured and recorded: 398-ply replay p50 ~1.41s (history replay + move generation per ply), legal-move generation 0.75-59.15 ms depending on position, state serialise 0.13 ms. No production optimization was applied in Phase 2; baseline is dirty-tree single-run and mock/miniflare only."
     },
     {
       "id": "P2C-PERF-203",
@@ -439,7 +439,7 @@
       "files": [".github/workflows/**", "scripts/**", "docs/deployment/**"],
       "dependencies": ["P2-CHESS-008", "P2C-TEST-205"],
       "evidence": ".agent/reviews/PHASE-2-REVIEW-PACKET.md §5, §9; .agent/reviews/PHASE-2-INDEPENDENT-REVIEW.md",
-      "notes": "CI workflows, oracle job and deep-perft scheduled-job separation delivered; env parity and secret scan pass. Open/operator items: 2026-12-17 review found scripts/e2e-server.sh missing STATE_SIGNING_KEY and CI Playwright timeout too short for the matrix — another agent is fixing; Oracle required status check is an admin step; release workflow untested; no deployment exists and wrangler is unauthenticated. Deep perft remains a scheduled heavyweight job."
+      "notes": "CI workflows, oracle job and deep-perft scheduled-job separation delivered; env parity and secret scan pass. Open/operator items: 2026-12-17 review found scripts/e2e-server.sh missing STATE_SIGNING_KEY and CI Playwright timeout too short for the matrix - another agent is fixing; Oracle required status check is an admin step; release workflow untested; no deployment exists and wrangler is unauthenticated. Deep perft remains a scheduled heavyweight job."
     },
     {
       "id": "P2-REM-001",

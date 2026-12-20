@@ -3,7 +3,7 @@
  *
  * An error body is something a browser shows to a person and something an
  * operator reads in a log. It must therefore carry a stable code and a
- * readable sentence — and nothing else: no stack trace, no session token,
+ * readable sentence - and nothing else: no stack trace, no session token,
  * no signing key, no credential, and no fragment of a provider's response.
  */
 
@@ -88,7 +88,7 @@ describe('an error response', () => {
       expect(failure.status).toBeGreaterThanOrEqual(400);
 
       // The body is exactly the contract's error shape: a strict schema, so
-      // an extra field — a stack trace, a debug dump — would not parse.
+      // an extra field - a stack trace, a debug dump - would not parse.
       const parsed = errorResponseSchema.parse(failure.body);
 
       // The session token is not in it.

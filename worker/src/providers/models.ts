@@ -2,7 +2,7 @@
  * Model allowlists.
  *
  * The set of models a build may request is fixed per provider. A model name
- * that is not on the list is refused before any request is made — this is
+ * that is not on the list is refused before any request is made - this is
  * what stops a caller from steering the deployment at an arbitrary upstream
  * model, and what keeps the `model` field in the response meaningful.
  *

@@ -90,7 +90,7 @@ describe('response contracts', () => {
     }
 
     // The move rotated the session token, so the branch request must use the
-    // new one — exactly as a client would.
+    // new one - exactly as a client would.
     const moveClaims = await harness.tokens.verify(moveParsed.data.sessionToken);
 
     const branchResponse = await handleGameSessionRequest(

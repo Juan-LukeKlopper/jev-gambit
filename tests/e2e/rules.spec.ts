@@ -5,7 +5,7 @@
  * the real Durable Object. The only thing they never do is mock the
  * application's own backend.
  *
- * The lines that cannot be written down — castling and en passant — are
+ * The lines that cannot be written down - castling and en passant - are
  * **searched for** against the deployment's own provider before they are
  * played, so they cannot go stale: if the provider changes, the search
  * finds a different line or fails loudly.
@@ -152,8 +152,8 @@ test.describe('fivefold repetition', () => {
     test.skip(
       line === null,
       "this deployment's deterministic provider cannot produce a fivefold repetition: " +
-        'its answer is derived from the whole FEN — the half-move clock and the move number ' +
-        'included — so in a position it has already seen it answers differently, and the ' +
+        'its answer is derived from the whole FEN - the half-move clock and the move number ' +
+        'included - so in a position it has already seen it answers differently, and the ' +
         'position never occurs a fifth time.',
     );
 

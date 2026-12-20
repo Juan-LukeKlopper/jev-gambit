@@ -4,7 +4,7 @@
  * The application does not hard-code a provider. It asks the deployment
  * what it can serve (`GET /api/providers`) and shows the player exactly
  * that, so these tests read the deployment's own answer and check that the
- * interface offers it — and that a provider which cannot be played here is
+ * interface offers it - and that a provider which cannot be played here is
  * explained rather than silently offered.
  *
  * The free demo is chosen **through the interface**. Nothing here rewrites a

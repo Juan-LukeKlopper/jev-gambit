@@ -36,7 +36,7 @@ function click(clicked: Square, selected: Square | null = null) {
 }
 
 describe('classifyClick', () => {
-  it('selects a piece of the player’s own', () => {
+  it("selects a piece of the player's own", () => {
     expect(click('e2')).toEqual({ kind: 'select', square: 'e2' });
   });
 
@@ -57,15 +57,15 @@ describe('classifyClick', () => {
     expect(click('e2', 'e2')).toEqual({ kind: 'deselect' });
   });
 
-  it('switches the selection to another of the player’s pieces', () => {
+  it("switches the selection to another of the player's pieces", () => {
     expect(click('d2', 'e2')).toEqual({ kind: 'select', square: 'd2' });
   });
 
-  it('ignores a square that is neither a destination nor the player’s own', () => {
+  it("ignores a square that is neither a destination nor the player's own", () => {
     expect(click('h5', 'e2')).toEqual({ kind: 'ignore' });
   });
 
-  it('ignores a piece of the player’s own that cannot move', () => {
+  it("ignores a piece of the player's own that cannot move", () => {
     const blocked = new Set<Square>(ownPieces);
     blocked.delete('e2');
     const pinned = classifyClick({

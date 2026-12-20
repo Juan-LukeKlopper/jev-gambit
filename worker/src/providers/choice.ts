@@ -4,8 +4,8 @@
  * Both providers answer a `choice` question with the same shape:
  *
  * ```json
- * { "model": "…", "answers": { "move": { "type": "choice", "choice": "c7c5",
- *   "confidence": 0.31, "probabilities": { "c7c5": 0.31 } } }, "usage": { … } }
+ * { "model": "...", "answers": { "move": { "type": "choice", "choice": "c7c5",
+ *   "confidence": 0.31, "probabilities": { "c7c5": 0.31 } } }, "usage": { ... } }
  * ```
  *
  * Cloudflare wraps that payload in a REST envelope; TypeSafe does not. The

@@ -6,13 +6,13 @@ import { defineConfig } from 'vitest/config';
  * The suite is split into projects so that each gate can run exactly the
  * checks it should.
  *
- *   unit        — pure logic: chess rules, contracts, provider adapters.
+ *   unit        - pure logic: chess rules, contracts, provider adapters.
  *                  Runs on Node. Fast. Part of `pnpm check`.
- *   integration — the real Worker, in the real Workers runtime, against the
+ *   integration - the real Worker, in the real Workers runtime, against the
  *                  real Durable Object. Part of `pnpm check`.
- *   security    — attack and abuse tests against the real Worker.
+ *   security    - attack and abuse tests against the real Worker.
  *                  Part of `pnpm check`.
- *   oracle      — differential verification of the rules engine against
+ *   oracle      - differential verification of the rules engine against
  *                  python-chess (CHESS-P2-008). Part of `pnpm check`. Needs
  *                  `python-chess` installed; without it the suite reports an
  *                  explicit `skipped-oracle-missing` skip, and
@@ -21,9 +21,9 @@ import { defineConfig } from 'vitest/config';
  * Two suites are deliberately **not** in this list, and are reached only by
  * naming their own config explicitly:
  *
- *   live        — makes real, billable provider calls. Run with
+ *   live        - makes real, billable provider calls. Run with
  *                  `pnpm test:live` (`vitest run --config vitest.live.config.ts`).
- *   perft       — the deep perft reference validation, tens of minutes. Run
+ *   perft       - the deep perft reference validation, tens of minutes. Run
  *                  with `pnpm test:perft` (`vitest run --config vitest.perft.config.ts`).
  *
  * A bare `vitest run` must therefore never spend money and never take half an

@@ -1,5 +1,5 @@
 /**
- * Perft — the exhaustive reference validation.
+ * Perft - the exhaustive reference validation.
  *
  * This suite drives the package's public API to depth four across all six
  * standard reference positions. It takes tens of minutes, so it is excluded
@@ -11,7 +11,7 @@
  *
  * The counts are properties of the rules of chess, published by the chess
  * programming community. A failure here means the candidate set the server
- * offers to a decision model is wrong — which is the single most important
+ * offers to a decision model is wrong - which is the single most important
  * correctness property in this codebase.
  */
 

@@ -4,7 +4,7 @@
  * The package's contract with its callers is that "this position is nonsense"
  * and "this move is not legal" are told apart by *type*, never by reading a
  * message. These tests therefore check the type, the stable reason code, the
- * structured fields and the message — and they check what the message does
+ * structured fields and the message - and they check what the message does
  * and does not carry.
  */
 
@@ -135,7 +135,7 @@ describe('ReplayError', () => {
     expect(error.message).toBe('cannot replay move 1 (e2e5): illegal-move');
   });
 
-  it('prefers the engine’s refusal reason over the generic one', () => {
+  it("prefers the engine's refusal reason over the generic one", () => {
     const error = new ReplayError('illegal-move', 2, OFFENDING_MOVE, 'promotion-required');
 
     expect(error.failure).toBe('promotion-required');

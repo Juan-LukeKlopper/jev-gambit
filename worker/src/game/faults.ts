@@ -28,7 +28,7 @@ export type FaultPoint =
    *
    * A branch costs no provider call, so its window between "the branch
    * exists" and "the response is stored" is the whole of its in-flight
-   * period — and it is the period a duplicate request has to wait through.
+   * period - and it is the period a duplicate request has to wait through.
    */
   | 'after-branch-reservation';
 

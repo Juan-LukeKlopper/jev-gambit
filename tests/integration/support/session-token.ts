@@ -44,7 +44,7 @@ export interface TokenClaims {
 /**
  * Read the claims out of a session token.
  *
- * The signature is not checked here — this is for asserting *which* session a
+ * The signature is not checked here - this is for asserting *which* session a
  * token names, not for trusting it.
  */
 export function readTokenClaims(token: string): TokenClaims {

@@ -2,7 +2,7 @@
  * The application.
  *
  * This is where the pieces meet: the API client, the state container, the
- * board scene and the DOM interface. It owns the rules of engagement —
+ * board scene and the DOM interface. It owns the rules of engagement -
  *
  *  - the server is authoritative for the position and for the legal moves;
  *  - input is locked while a request is in flight, and unlocked when it
@@ -305,7 +305,7 @@ export class JevsGambitApp {
    * The token is a bearer credential and is only held in memory unless the
    * player asked to be remembered on this tab. Without it the game cannot
    * be reopened, and the interface says so rather than pretending the game
-   * never existed — and it never creates a fresh game in its place.
+   * never existed - and it never creates a fresh game in its place.
    */
   async #restore(): Promise<void> {
     // The static BYOK build keeps no game across reloads: there is no server
@@ -370,7 +370,7 @@ export class JevsGambitApp {
       this.#store.setState({
         pending: false,
         error: null,
-        landingNote: `Your saved game could not be reopened: ${withFullStop(describeApiError(error))} Nothing was created — start a new game when you are ready.`,
+        landingNote: `Your saved game could not be reopened: ${withFullStop(describeApiError(error))} Nothing was created - start a new game when you are ready.`,
       });
     }
   }
@@ -627,7 +627,7 @@ export class JevsGambitApp {
     const local = this.#localGame.legalMoves();
     reconcileLegalMoves(serverMoves, local);
     // Whether the side to move is in check is a fact about the position, so
-    // it is worked out from the server's own FEN by the rules engine — it
+    // it is worked out from the server's own FEN by the rules engine - it
     // is never guessed and never taken from anywhere else.
     this.#store.setState({ inCheck: this.#localGame.isCheck });
   }
@@ -1360,7 +1360,7 @@ export class JevsGambitApp {
    * The label is the server's own, taken from the provider list: `jev` is
    * "Jev (TypeSafe)" and `mock` is "Mock (deterministic)". The interface must
    * never show the mock's move as though Jev had played it, and it must never
-   * invent a name either — when the deployment does not describe the provider
+   * invent a name either - when the deployment does not describe the provider
    * that answered, this returns `null` and the panel speaks of "the model".
    */
   #modelLabel(state: AppState): string | null {

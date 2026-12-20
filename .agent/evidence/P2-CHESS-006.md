@@ -1,4 +1,4 @@
-# P2-CHESS-006 — Complete chess adjudication: fivefold repetition, claim semantics
+# P2-CHESS-006 - Complete chess adjudication: fivefold repetition, claim semantics
 
 **Recorded by:** orchestrator (independent verification of Agent A's work)
 **Date:** 2026-10-22
@@ -21,13 +21,13 @@ en-passant target square, counted **branch-locally**.
 
 ### Preserved semantics (verified, not assumed)
 
-- **Checkmate precedence** — `status.ts:50-58`, evaluated before every other end.
-- **Stalemate / insufficient material** — `status.ts:60-76`.
-- **Seventy-five-move automatic termination** — `status.ts:78-86`, evaluated
+- **Checkmate precedence** - `status.ts:50-58`, evaluated before every other end.
+- **Stalemate / insufficient material** - `status.ts:60-76`.
+- **Seventy-five-move automatic termination** - `status.ts:78-86`, evaluated
   before fivefold, per FIDE 9.6a (75-move wins when both fire on the same
   position).
-- **Threefold claimability** — `status.ts:101`.
-- **Fifty-move claimability** — `status.ts:102`.
+- **Threefold claimability** - `status.ts:101`.
+- **Fifty-move claimability** - `status.ts:102`.
 
 ### En-passant identity correctness
 
@@ -36,22 +36,22 @@ actually available (`node_modules/chess.js/dist/cjs/chess.js:1930-1968`),
 matching FIDE 9.2.3 and python-chess `has_legal_en_passant()`. An unplayable
 en-passant target therefore does not split the identity.
 
-## Draw claiming — audited, deliberately not implemented
+## Draw claiming - audited, deliberately not implemented
 
 The Phase 2 master prompt says: "Do not advertise claim support unless the
 API can apply the claim authoritatively."
 
 **Audit result: the API cannot apply a claim.** The route table
-(`worker/src/routes/router.ts:16-22`) has exactly six routes —
+(`worker/src/routes/router.ts:16-22`) has exactly six routes -
 `/api/health`, `/api/providers`, `/api/game` (POST+GET), `/api/move`,
-`/api/branch` — and none of them claims a draw. There is no `/api/claim`
+`/api/branch` - and none of them claims a draw. There is no `/api/claim`
 route, no claim handler, and no claim request type in the contract. A
 repository-wide search for `api/claim|claimDraw|drawClaim` returns no hits
 outside the advisory `claimable` flags.
 
 Therefore, per **ADR-014**, claimable draws are **reported but not
 appliable**. The flags are advisory only
-(`packages/chess-core/src/status.ts:9-12`: "Claimable draws … are reported but
+(`packages/chess-core/src/status.ts:9-12`: "Claimable draws ... are reported but
 never end the game on their own"). The browser stores them
 (`apps/web/src/state/store.ts:78`) and **must not render a claim control**.
 This is a public-release limitation, recorded in the Phase 2 review packet.

@@ -4,9 +4,9 @@
  * The app is written against this small interface, not against a particular
  * transport. Two implementations exist:
  *
- *  - `ApiClient` — the same-origin Worker API used by the hosted server build
+ *  - `ApiClient` - the same-origin Worker API used by the hosted server build
  *    and the full test suite;
- *  - `StaticGambitApi` — the browser-only BYOK build: rules, game state and
+ *  - `StaticGambitApi` - the browser-only BYOK build: rules, game state and
  *    the deterministic mock live in the page, and a single keyless relay
  *    forwards Jev requests to TypeSafe.
  */

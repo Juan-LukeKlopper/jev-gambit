@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# smoke-test.sh — is the deployed thing actually alive?
+# smoke-test.sh - is the deployed thing actually alive?
 #
 # Used by the release workflow after every deployment. It answers three
 # questions, in order:
@@ -163,11 +163,11 @@ fi
 # yet; tolerating it now would make the release gate pass against a
 # deployment with no working API.
 if [ "$api_code" = "404" ]; then
-  fail "$BASE_URL$API_PATH returned 404 — the deployment is not serving the API"
+  fail "$BASE_URL$API_PATH returned 404 - the deployment is not serving the API"
 fi
 
 if [ "$api_code" -lt 200 ] || [ "$api_code" -ge 300 ]; then
-  fail "$BASE_URL$API_PATH returned $api_code — expected a 2xx"
+  fail "$BASE_URL$API_PATH returned $api_code - expected a 2xx"
 fi
 
 echo "  api:  HTTP $api_code at $API_PATH"
@@ -183,7 +183,7 @@ if [ "$REQUIRE_BYOK_ONLY" = "1" ]; then
     '' | *[!0-9]*) fail "$BASE_URL/api/providers returned no usable status" ;;
   esac
   if [ "$providers_code" -lt 200 ] || [ "$providers_code" -ge 300 ]; then
-    fail "$BASE_URL/api/providers returned $providers_code — expected a 2xx"
+    fail "$BASE_URL/api/providers returned $providers_code - expected a 2xx"
   fi
   if ! node - "$providers_file" <<'NODE'
 const fs = require('node:fs');
@@ -275,7 +275,7 @@ NODE
     '' | *[!0-9]*) fail "$BASE_URL/api/game returned no usable status for the mock game check" ;;
   esac
   if [ "$mock_code" -lt 200 ] || [ "$mock_code" -ge 300 ]; then
-    fail "$BASE_URL/api/game could not create a mock game (HTTP $mock_code) — check STATE_SIGNING_KEY and the Durable Object migrations"
+    fail "$BASE_URL/api/game could not create a mock game (HTTP $mock_code) - check STATE_SIGNING_KEY and the Durable Object migrations"
   fi
   if ! node - "$mock_file" <<'NODE'
 const fs = require('node:fs');

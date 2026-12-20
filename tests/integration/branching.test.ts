@@ -1,8 +1,8 @@
 /**
  * Branching: "what else would you have played?"
  *
- * After the model has moved, the server keeps the decision it made — the
- * move it played and the alternatives it considered — and the client can ask
+ * After the model has moved, the server keeps the decision it made - the
+ * move it played and the alternatives it considered - and the client can ask
  * the server to put the game on one of those alternatives instead. A branch
  * is a real line of play: the moves before the model's move, plus the chosen
  * alternative.
@@ -96,7 +96,7 @@ describe('a branch created from an alternative the model considered', () => {
     expect(branch.branchId).not.toBe('main');
     expect(branch.branchId.startsWith('b_')).toBe(true);
 
-    // The line is the human's move and then the alternative — the move the
+    // The line is the human's move and then the alternative - the move the
     // model actually played is not in it.
     expect(moveIds(branch.history)).toEqual(['e2e4', alternative.id]);
     expect(moveIds(branch.history)).not.toContain(modelMove.id);
@@ -135,7 +135,7 @@ describe('a branch created from an alternative the model considered', () => {
     const alternative = firstAlternative(move.alternatives);
 
     // The alternatives were already on disk, so the branch needs no
-    // inference — and spends no money.
+    // inference - and spends no money.
     const attempt = await withProviderTelemetry(async () => submitBranch(session, alternative.id));
 
     expectStatus(attempt.value, 200);
@@ -186,7 +186,7 @@ describe('a branch created from an alternative the model considered', () => {
   //
   // The session identifier is fixed for the life of a game, and the token is
   // scoped to a branch. The branch's token therefore opens the *branch*, and
-  // the token the client already held — the one the branch superseded —
+  // the token the client already held - the one the branch superseded -
   // still opens the *mainline*.
   it('keeps the original line reachable', async () => {
     const created = await createGame({ provider: 'mock' });
@@ -322,7 +322,7 @@ describe('the session after a branch', () => {
   // the client's own: the branch belongs to the session that asked for it.
   //
   // The session identifier is fixed for the life of a game, and the token is
-  // scoped to a branch — so the token the branch hands back names the same
+  // scoped to a branch - so the token the branch hands back names the same
   // session as the request that created it, and opens the branch rather
   // than the mainline.
   it('names the session that made the request', async () => {

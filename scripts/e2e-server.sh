@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# e2e-server.sh — the single origin the end-to-end suite runs against.
+# e2e-server.sh - the single origin the end-to-end suite runs against.
 #
 # WHAT IT DOES
 #   1. Builds the web app (`apps/web/dist`).
@@ -12,7 +12,7 @@
 #
 # WHY ONE ORIGIN
 #   The application is designed around a same-origin API: the browser calls
-#   `/api/…` on the origin that served the page. A test that runs the page
+#   `/api/...` on the origin that served the page. A test that runs the page
 #   on one port and the API on another is testing a different application
 #   than the one that ships. Playwright therefore runs against this server,
 #   not against `scripts/dev.sh`.
@@ -98,7 +98,7 @@ WRANGLER_CONFIG="$(CDPATH='' cd -- "$(dirname -- "$WRANGLER_CONFIG")" && pwd)/$(
 # ── Build the web app ───────────────────────────────────────────────────────
 
 if [ "$BUILD" -eq 1 ]; then
-  echo "Building the web app…"
+  echo "Building the web app..."
   pnpm --filter @jevs-gambit/web build
 else
   echo "Skipping the web build (--no-build)."
@@ -129,7 +129,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "Starting the single origin on ${ORIGIN}…"
+echo "Starting the single origin on ${ORIGIN}..."
 pnpm --filter @jevs-gambit/worker exec wrangler dev \
   --config "$WRANGLER_CONFIG" --port "$PORT" --ip "$HOST" \
   --persist-to "$STATE_DIR" \
@@ -190,7 +190,7 @@ cat <<EOF
 
     origin        ${ORIGIN}
     page          ${ORIGIN}/
-    api           ${ORIGIN}/api/…
+    api           ${ORIGIN}/api/...
 
   E2E_BASE_URL=${ORIGIN}
 

@@ -1,5 +1,5 @@
 /**
- * `POST /api/resign` — give the game up.
+ * `POST /api/resign` - give the game up.
  *
  * The route authenticates and forwards, exactly as the move and branch
  * routes do. A resignation costs nothing: there is no model to consult, so

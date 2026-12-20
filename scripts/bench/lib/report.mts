@@ -123,7 +123,7 @@ const NOT_MEASURED: readonly { readonly what: string; readonly why: string }[] =
       'adapter (`worker/src/providers/mock.ts`), which makes no network call ' +
       "and is not billable. A real provider's answer is dominated by the " +
       'network and by the model, and it would vary with the provider, the ' +
-      "model and the provider's own load — none of which this harness " +
+      "model and the provider's own load - none of which this harness " +
       'controls. What the mock measures is the part of the turn the ' +
       'application owns: the request it builds, the candidate set it sends ' +
       'and the work it does with the answer.',
@@ -149,8 +149,8 @@ const NOT_MEASURED: readonly { readonly what: string; readonly why: string }[] =
     what: 'Cold starts.',
     why:
       'Every sample is taken in a warm isolate. The first request a cold ' +
-      'Durable Object serves — the one that pays for module evaluation, ' +
-      'the first storage read and the first JIT warm-up — is not ' +
+      'Durable Object serves - the one that pays for module evaluation, ' +
+      'the first storage read and the first JIT warm-up - is not ' +
       'represented by any number here.',
   },
   {
@@ -202,7 +202,7 @@ const NOT_MEASURED: readonly { readonly what: string; readonly why: string }[] =
 /** Formats a number for the report. */
 function number(value: number | null | undefined, digits = 4): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
-    return '—';
+    return '-';
   }
   if (value === 0) {
     return '0';
@@ -216,7 +216,7 @@ function number(value: number | null | undefined, digits = 4): string {
 /** Formats a percentage given as a fraction. */
 function percent(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
-    return '—';
+    return '-';
   }
   return `${(value * 100).toFixed(digits)}%`;
 }
@@ -230,7 +230,7 @@ function cell(text: string): string {
 function metricRow(metric: MetricSummary): string {
   const unavailable = (name: string): string => {
     const reason = metric.unavailable[name];
-    return reason === undefined ? '—' : `n/a (${reason})`;
+    return reason === undefined ? '-' : `n/a (${reason})`;
   };
   return [
     `\`${metric.id}\``,
@@ -263,7 +263,7 @@ function metricTable(metrics: readonly MetricSummary[]): string {
 function environmentSection(environment: Environment): string {
   const git = environment.git;
   const tree = git.dirty
-    ? `**dirty** — ${git.changedFiles} file(s) changed against the commit`
+    ? `**dirty** - ${git.changedFiles} file(s) changed against the commit`
     : 'clean';
   return [
     '| | |',
@@ -348,7 +348,7 @@ function concurrencySection(metrics: readonly MetricSummary[]): string {
     const single = byId.get(pair.single);
     const eight = byId.get(pair.eight);
     if (single === undefined || eight === undefined) {
-      rows.push(`| ${cell(pair.label)} | — | — | — | not measured |`);
+      rows.push(`| ${cell(pair.label)} | - | - | - | not measured |`);
       continue;
     }
     const ratio =
@@ -403,7 +403,7 @@ function providerSection(metrics: readonly MetricSummary[]): string {
   };
   add(
     'provider.mock.decide-move.middlegame',
-    "the provider adapter's own work: the request it builds and the distribution it returns. The **mock** adapter — no network call, nothing billed.",
+    "the provider adapter's own work: the request it builds and the distribution it returns. The **mock** adapter - no network call, nothing billed.",
   );
   add(
     'provider.mock.decide-move.kiwipete',
@@ -437,7 +437,7 @@ function providerSection(metrics: readonly MetricSummary[]): string {
       : [
           `The mock provider's own cost in the middlegame position is ${number(provider.p50)} ms (p50).`,
           `The whole turn costs ${number(turn.p50)} ms (p50) in the Workers runtime, of which the`,
-          `application's own share is on the order of ${number(difference)} ms — but that subtraction`,
+          `application's own share is on the order of ${number(difference)} ms - but that subtraction`,
           'crosses a runtime boundary and must not be read as a precise split.',
         ].join('\n');
 
@@ -599,7 +599,7 @@ export function renderBaseline(
 
   sections.push(
     [
-      "# Jev's Gambit — performance baseline",
+      "# Jev's Gambit - performance baseline",
       '',
       `_Generated ${primary.environment.capturedAt} by \`${command}\`._`,
       '',
@@ -698,7 +698,7 @@ export function renderBaseline(
 
   sections.push(
     [
-      '## 7. Cost centres — where the time goes',
+      '## 7. Cost centres - where the time goes',
       '',
       costCentreSection(),
       '',

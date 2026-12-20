@@ -5,7 +5,7 @@
  * The single most important function here is
  * {@link resolveSelectedCandidate}. A provider returns a move *identifier*;
  * the server must check that identifier against the candidate set it
- * generated itself, and must apply the move it looked up — never one it
+ * generated itself, and must apply the move it looked up - never one it
  * reconstructed from the response. If the identifier is not a candidate, the
  * turn fails closed. There is no fallback move, and the provider's answer is
  * never reported as the model's decision.

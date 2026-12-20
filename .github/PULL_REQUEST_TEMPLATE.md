@@ -21,7 +21,7 @@ The problem this pull request solves. Link the issue it closes
 ## How it was tested
 
 <!--
-Be specific — a reviewer needs to be able to repeat what you did.
+Be specific - a reviewer needs to be able to repeat what you did.
 
 Check the boxes that apply, and add the commands you ran:
 
@@ -50,7 +50,7 @@ delete it.
       re-validated against the server's authoritative legal set before it is
       applied.
 - [ ] **No secrets, API keys or provider credentials are included anywhere in
-      this pull request** — not in the diff, not in a comment, not in a
+      this pull request** - not in the diff, not in a comment, not in a
       screenshot, not in a test fixture, and not in a log line or an error
       message.
 - [ ] **No provider credential is reachable from the browser bundle.** New

@@ -8,7 +8,7 @@
  *
  * - the line length cap (`MAX_GAME_PLIES`, from the contract): a move whose
  *   application would take a branch past the cap is refused with
- *   `game-length-limit` — never a fabricated chess termination, and never a
+ *   `game-length-limit` - never a fabricated chess termination, and never a
  *   response that the contract's schemas cannot represent;
  * - the branch cap (`MAX_GAME_BRANCHES`): branch creation is refused with
  *   `branch-limit` once the game holds that many branches, main included;
@@ -23,7 +23,7 @@
  * idempotency records are never evicted (a duplicate must never re-trigger a
  * running turn), decisions of the active line are never compacted, and a
  * compacted decision keeps an identity marker so the branch tree stays
- * resolvable — the marker just cannot honour a new fork, because its
+ * resolvable - the marker just cannot honour a new fork, because its
  * alternatives are gone.
  */
 
@@ -59,7 +59,7 @@ export const DEFAULT_GAME_TTL_HOURS = 168;
 /**
  * The ply count the branch would reach after a full turn.
  *
- * A normal turn adds the human's move and the model's move — two plies. A
+ * A normal turn adds the human's move and the model's move - two plies. A
  * turn that *ends* the game adds the human's move and nothing else, because
  * the model is never consulted in a finished position. `moveCount` is the
  * length of the branch before the turn; `turnFinished` says whether the
@@ -127,7 +127,7 @@ export interface IdempotencyRetentionOptions {
  *  2. **Count.** If completed records exceed `maxCompleted`, the oldest are
  *     dropped newest-first (ordered by `startedAt`; ties by key, so the
  *     result is deterministic).
- *  3. A record started in the future is treated as new — clocks drift, and a
+ *  3. A record started in the future is treated as new - clocks drift, and a
  *     future stamp must not pin the record as "always oldest".
  *
  * The returned map contains exactly the records that survive the policy.
@@ -199,8 +199,8 @@ export interface DecisionRetentionOptions {
  * What a marker keeps: the identity the branch tree needs (its id, the branch
  * and ply it belongs to, the selected move, the provider and model that made
  * it and its original `recordedAt`). What it drops: the line
- * (`movesBefore` — up to the branch's full length), the candidate set, the
- * alternatives and the probability distribution — the parts that would let a
+ * (`movesBefore` - up to the branch's full length), the candidate set, the
+ * alternatives and the probability distribution - the parts that would let a
  * new fork be built from it, and the parts that cost the most storage.
  * `hasProbabilities` goes `false` because there is no distribution left, and
  * `compacted` marks the record so branching from it is refused honestly
@@ -235,8 +235,8 @@ export function compactDecision(record: DecisionRecord): DecisionRecord {
  * The policy, in force:
  *
  *  1. **Never touch the active line.** A record whose branch is in
- *     `protectedBranchIds` — `'main'`, plus the branch the game is being
- *     written to — is never compacted. A game that plays one line only can
+ *     `protectedBranchIds` - `'main'`, plus the branch the game is being
+ *     written to - is never compacted. A game that plays one line only can
  *     therefore exceed the cap by at most the line's own length: at two
  *     plies per decision, `MAX_GAME_PLIES` bounds a single line to about 200
  *     decisions, so the bound is real even when it is not met to the digit.
@@ -308,20 +308,20 @@ const MAX_GAME_TTL_HOURS = 24 * 365;
 /**
  * Reads the expired-game cleanup policy from the environment.
  *
- * `GAME_TTL_HOURS` — fractional hours are accepted (a test or an operator can
+ * `GAME_TTL_HOURS` - fractional hours are accepted (a test or an operator can
  * ask for a 36-second TTL with `0.01`); the default is
  * {@link DEFAULT_GAME_TTL_HOURS}; `0` disables the sweep and is logged (see
  * below); anything unparsable, negative or unreasonably large falls back to
  * the default rather than inventing a policy of its own.
  *
- * A disabled sweep is logged once per policy read — i.e. once per Durable
- * Object activation — because a deployment whose games are swept never is
+ * A disabled sweep is logged once per policy read - i.e. once per Durable
+ * Object activation - because a deployment whose games are swept never is
  * one whose storage footprint should surprise its operator.
  */
 export function readGameCleanupPolicy(env: WorkerEnv): GameCleanupPolicy {
   // `GAME_TTL_HOURS` is not on `WorkerEnv` yet: the orchestrator lands the
   // shared env field (`worker/src/env.ts` is owned by the integration wave),
-  // so the variable is read defensively. No `any` — the value is unknown and
+  // so the variable is read defensively. No `any` - the value is unknown and
   // narrowed to the string the variable must be.
   const hours = (env as WorkerEnv & { GAME_TTL_HOURS?: string }).GAME_TTL_HOURS;
   const defaultTtlMs = DEFAULT_GAME_TTL_HOURS * 60 * 60 * 1000;
@@ -356,7 +356,7 @@ export function lastActivityAt(state: {
 /**
  * Whether a game is idle beyond the TTL.
  *
- * A disabled policy never expires a game — the same default the handler uses
+ * A disabled policy never expires a game - the same default the handler uses
  * when it declines to schedule an alarm at all.
  */
 export function isGameExpired(
@@ -373,7 +373,7 @@ export function isGameExpired(
 /**
  * When the sweep alarm should fire for a game, in epoch ms.
  *
- * Returns `null` when nothing should be scheduled — a disabled policy. Note
+ * Returns `null` when nothing should be scheduled - a disabled policy. Note
  * the alarm is *scheduled* at the idle horizon even though the game it
  * guards is recreated on every write: each write re-arms the alarm to the
  * state's own horizon, so a game that is written to never sees the sweep and
@@ -422,13 +422,13 @@ export interface GameSweepPlan {
  * The sweep has two jobs, and they answer to different rules:
  *
  *  1. **The game itself.** A game nobody has touched for longer than the
- *     TTL is removed whole — its branches, its decisions and its
+ *     TTL is removed whole - its branches, its decisions and its
  *     idempotency records go with it. A game that is still within the TTL
  *     is kept, whatever its turns look like.
  *  2. **The turns inside it.** An in-flight turn whose lease has expired is
  *     swept on its own terms: a turn that never reached the provider is
  *     abandoned (and its guard slot given back), and a turn that may have
- *     reached the provider is marked *ambiguous* — never retried, because a
+ *     reached the provider is marked *ambiguous* - never retried, because a
  *     lost response does not mean an unbilled request.
  *
  * The function is pure: it decides, and the caller acts. That keeps the

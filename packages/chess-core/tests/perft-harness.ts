@@ -5,7 +5,7 @@
  * standard proof that a move generator is complete and correct: a single
  * missing, duplicated or invented move makes the count wrong.
  *
- * The harness drives the package's **public** API only — candidates come from
+ * The harness drives the package's **public** API only - candidates come from
  * `legalMoves()` and are applied with `moveById()`. That is deliberate: it
  * validates the same code path the server uses to build the candidate set it
  * offers to a decision model. It is also why it is slow.

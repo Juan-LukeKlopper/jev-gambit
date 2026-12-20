@@ -3,7 +3,7 @@
  *
  * The server owns the rules and rebuilds the position from its own record.
  * A request that tries to supply a position, a history or a legal move set
- * is therefore either refused by the strict schema or ignored — and either
+ * is therefore either refused by the strict schema or ignored - and either
  * way it must not change what the server believes.
  */
 

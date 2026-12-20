@@ -278,7 +278,7 @@ export function buildLineAttempt(seed: number, startFen: string, plies: number):
  *
  * The engine reports `PieceSymbol` (`p`, `n`, `b`, `r`, `q`, `k`); the
  * contract allows only the four promotion pieces. The engine only ever sets
- * the field on a promotion move, so the narrowing is safe — but it is a
+ * the field on a promotion move, so the narrowing is safe - but it is a
  * narrowing, and it is written down here rather than cast at each use.
  */
 function promotionOf(piece: string): ReplayMove['promotion'] {
@@ -471,7 +471,7 @@ export function corpus(): Corpus {
  * The corpus as plain, serialisable data.
  *
  * The runner writes this into the run directory, so that the report can show
- * every position and every line — with its provenance — and so that two runs
+ * every position and every line - with its provenance - and so that two runs
  * can be checked against the same inputs.
  */
 export function corpusManifest(): CorpusManifest {

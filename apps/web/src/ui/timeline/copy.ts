@@ -90,7 +90,7 @@ export interface TimelineCopy {
  * The sentences for one model.
  *
  * Every sentence is grammatical for any name, including one that ends in a
- * bracket — which is what the provider descriptors use ("Mock
+ * bracket - which is what the provider descriptors use ("Mock
  * (deterministic)"). The subject always sits where a name can go, so the
  * panel never has to make a name possessive.
  */

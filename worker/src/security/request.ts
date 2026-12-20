@@ -2,7 +2,7 @@
  * Request validation at the trust boundary.
  *
  * Everything that arrives from the network is untrusted. This module enforces
- * the limits — size, content type, JSON shape — before any application logic
+ * the limits - size, content type, JSON shape - before any application logic
  * sees the data, so a malformed or hostile request cannot reach the rules
  * engine or a provider.
  */
@@ -28,8 +28,8 @@ export class RequestRejected extends Error {
 /**
  * Read and parse a JSON request body, enforcing the size limit.
  *
- * The size is checked against the declared `Content-Length` first — cheap and
- * rejects most oversized requests before a single byte is read — and then
+ * The size is checked against the declared `Content-Length` first - cheap and
+ * rejects most oversized requests before a single byte is read - and then
  * against the actual bytes received, because `Content-Length` is a claim made
  * by the client and cannot be trusted on its own.
  */
@@ -73,7 +73,7 @@ export async function readJsonBody(
  * Validate a body against a schema.
  *
  * The schema is `.strict()`, so unknown fields are rejected rather than
- * ignored — an unexpected field is usually a sign of a confused or hostile
+ * ignored - an unexpected field is usually a sign of a confused or hostile
  * client, and silently dropping it hides the problem.
  */
 export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {

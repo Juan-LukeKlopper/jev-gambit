@@ -1,5 +1,5 @@
 /**
- * The credential vault — a visitor's own provider key, held in memory only.
+ * The credential vault - a visitor's own provider key, held in memory only.
  *
  * The rules this module exists to enforce:
  *
@@ -19,7 +19,7 @@
  *
  * The credential exists for the lifetime of one request on the wire. The
  * browser keeps it for the length of the browsing session so that every
- * request that needs it — creating a game, playing a move, branching — can
+ * request that needs it - creating a game, playing a move, branching - can
  * carry it, and the server holds it only for the duration of that request.
  */
 
@@ -87,8 +87,8 @@ export interface CredentialProblem {
 /**
  * Checks the shape of a credential before it is sent.
  *
- * The contract is the authority — `apiKey` is 8 to 512 characters and
- * `accountId` is 1 to 64 — but the check happens here so that a key the
+ * The contract is the authority - `apiKey` is 8 to 512 characters and
+ * `accountId` is 1 to 64 - but the check happens here so that a key the
  * server would certainly refuse never leaves the browser, and so that the
  * player is told what is wrong before anything is sent.
  *

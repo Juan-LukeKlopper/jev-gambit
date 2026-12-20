@@ -1,5 +1,5 @@
 /**
- * `POST /api/branch` — "what else would you have played?".
+ * `POST /api/branch` - "what else would you have played?".
  *
  * The route authenticates and forwards. The Durable Object does the work,
  * and it does it without calling the provider: the alternatives the model

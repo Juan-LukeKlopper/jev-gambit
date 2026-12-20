@@ -27,7 +27,7 @@ export interface CoordinateMove {
 }
 
 /**
- * FNV-1a, 32 bit — the mock provider's stable hash.
+ * FNV-1a, 32 bit - the mock provider's stable hash.
  *
  * Small, fast and stable across runtimes, which is what "deterministic" has
  * to mean.
@@ -113,7 +113,7 @@ export interface GamePlan {
  * The line the suites use to reach a terminal position.
  *
  * The mock provider is deterministic, so the model's replies to the first
- * four moves are fixed and the fifth move — the queen to h5 — is mate. The
+ * four moves are fixed and the fifth move - the queen to h5 - is mate. The
  * line is re-simulated by {@link verifyPlan} before it is used, so a change
  * in the provider or in the rules is caught rather than quietly
  * invalidating the test.
@@ -138,9 +138,9 @@ export function lastMoveOf(plan: readonly CoordinateMove[]): CoordinateMove {
 /**
  * What a line search is looking for.
  *
- *  - `checkmate` — a move that mates the model;
- *  - `stalemate` — a move that stalemates the model;
- *  - `promotion` — a move that promotes a pawn.
+ *  - `checkmate` - a move that mates the model;
+ *  - `stalemate` - a move that stalemates the model;
+ *  - `promotion` - a move that promotes a pawn.
  */
 export type LineGoal = 'checkmate' | 'stalemate' | 'promotion';
 
@@ -315,8 +315,8 @@ export function findLine(
  * Re-simulate a line in which the model answers every move, the last one
  * included.
  *
- * Some lines end with the *model's* move — a line that stalemates the
- * player is one of them — and those have to be verified differently from a
+ * Some lines end with the *model's* move - a line that stalemates the
+ * player is one of them - and those have to be verified differently from a
  * line that ends with the player's own move.
  *
  * @throws Error when the line does not reach the position it is meant to.

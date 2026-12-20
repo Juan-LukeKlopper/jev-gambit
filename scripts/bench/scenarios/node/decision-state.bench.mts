@@ -2,7 +2,7 @@
  * Scenario: how long does it take to build the provider's input?
  *
  * Every turn hands the provider a *decision state*: the position rendered as
- * the contract asks for it — a FEN, the parsed fields, and the board rows.
+ * the contract asks for it - a FEN, the parsed fields, and the board rows.
  * The rules layer builds it from the FEN it has just rendered
  * (`decisionState()` in `packages/chess-core/src/game.ts`, which calls
  * `buildDecisionState()` in `packages/chess-core/src/decision.ts`).

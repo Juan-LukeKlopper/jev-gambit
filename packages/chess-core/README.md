@@ -5,8 +5,8 @@ The **rules layer** of Jev's Gambit: a thin, well-tested wrapper around
 application a stable, typed and mostly immutable view of a chess game.
 
 **This package contains no AI, evaluation, search or provider logic.** It
-knows the rules of chess — legal moves, identifiers, history, repetition,
-terminal states — and nothing else. `chess.js` does the rules; this package
+knows the rules of chess - legal moves, identifiers, history, repetition,
+terminal states - and nothing else. `chess.js` does the rules; this package
 owns the vocabulary the rest of the codebase speaks.
 
 ## Why it exists
@@ -41,7 +41,7 @@ Creates a game from a FEN (the standard position when omitted). Throws
 
 ### `replayGame(startFen: string, moves: readonly ReplayMove[]): ChessGame`
 
-Rebuilds a game by replaying a list of moves — this is how a branch is
+Rebuilds a game by replaying a list of moves - this is how a branch is
 reconstructed. Throws `ReplayError` when a move in the list is illegal;
 nothing is ever silently skipped.
 
@@ -49,7 +49,7 @@ nothing is ever silently skipped.
 
 Converts a verbose engine move (as produced by `chess.js`) into the contract
 shape. The `flags` field accepts either the single-character string used by
-`chess.js@1` (`'k'`, `'e'`, `'p'`, …) or an array of those characters; both
+`chess.js@1` (`'k'`, `'e'`, `'p'`, ...) or an array of those characters; both
 are normalised to the contract vocabulary (`K`, `Q`, `e`, `p`).
 
 ### `ChessGame`
@@ -88,8 +88,8 @@ type MoveFailureReason =
   | 'promotion-invalid'; // the promotion piece is not one of q/r/b/n
 ```
 
-A promotion produces **four** distinct candidates — `e7e8q`, `e7e8r`,
-`e7e8b`, `e7e8n` — so a model may under-promote.
+A promotion produces **four** distinct candidates - `e7e8q`, `e7e8r`,
+`e7e8b`, `e7e8n` - so a model may under-promote.
 
 ### Status
 

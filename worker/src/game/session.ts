@@ -1,9 +1,9 @@
 /**
  * The Durable Object that owns a game.
  *
- * One instance per game. It holds the authoritative state — the game
+ * One instance per game. It holds the authoritative state - the game
  * metadata, the branch tree, the decision records, the idempotency records
- * and the budget — and it is the only thing that mutates them.
+ * and the budget - and it is the only thing that mutates them.
  *
  * The class itself is deliberately thin. All of the behaviour lives in
  * {@link handleGameSessionRequest}, which takes its environment and its
@@ -94,7 +94,7 @@ export class GameSession {
         mutated = true;
       } else {
         // Ambiguous: no auto-dispatch. The branch is freed as well, so that a
-        // game with an ambiguous turn can still be played on — the ambiguity
+        // game with an ambiguous turn can still be played on - the ambiguity
         // is reported to the client, not used to lock the game for ever.
         idempotency[lease.recordKey] = {
           ...record,

@@ -34,19 +34,19 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'replay-on-every-read',
     title: 'The whole line is replayed on every read of a game',
     where: [
-      '`packages/chess-core/src/game.ts` — `replayGame()`',
-      '`worker/src/game/engine.ts` — `buildGame()`',
-      '`worker/src/game/handler.ts` — `handleState()`, `handleMove()`',
-      '`worker/src/game/state.ts` — `BranchState.moves`',
+      '`packages/chess-core/src/game.ts` - `replayGame()`',
+      '`worker/src/game/engine.ts` - `buildGame()`',
+      '`worker/src/game/handler.ts` - `handleState()`, `handleMove()`',
+      '`worker/src/game/state.ts` - `BranchState.moves`',
     ],
     mechanism:
       'The Durable Object stores the *line*, not the position: a branch holds ' +
       'the moves it was played with. Every read therefore rebuilds the ' +
       'position from the start of the line, and the cost grows with the ' +
-      'length of the line — up to `MAX_GAME_PLIES` (400). A state request ' +
+      'length of the line - up to `MAX_GAME_PLIES` (400). A state request ' +
       'for a long game pays the whole replay, and so does every turn.',
     evidence: [
-      '`rules.replay.history-100` … `rules.replay.history-398`: the replay ' +
+      '`rules.replay.history-100` ... `rules.replay.history-398`: the replay ' +
         'cost grows with the ply count.',
       '`api.state.read.40ply`: the end-to-end cost of a state request ' +
         'includes exactly one such replay.',
@@ -63,9 +63,9 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'legal-moves-per-move',
     title: 'Replaying a line regenerates the legal moves of every position on the way',
     where: [
-      '`packages/chess-core/src/game.ts` — `ChessGameImpl.move()`, ' +
+      '`packages/chess-core/src/game.ts` - `ChessGameImpl.move()`, ' +
         '`ChessGameImpl.legalMoveList()`',
-      '`packages/chess-core/src/game.ts` — `ChessGameImpl.applyMove()`',
+      '`packages/chess-core/src/game.ts` - `ChessGameImpl.applyMove()`',
     ],
     mechanism:
       '`move()` validates the move by calling `legalMoves()`, which asks the ' +
@@ -80,8 +80,8 @@ export const COST_CENTRES: readonly CostCentre[] = [
         'highest-mobility position of the corpus.',
     ],
     optimisation:
-      "Validate a move with the engine's own `move()` — which generates the " +
-      'moves anyway, but only for the position being played — instead of ' +
+      "Validate a move with the engine's own `move()` - which generates the " +
+      'moves anyway, but only for the position being played - instead of ' +
       "materialising the whole candidate set, or keep the engine's " +
       'candidate list and look the move up in it.',
     confidence: 'measured',
@@ -89,11 +89,11 @@ export const COST_CENTRES: readonly CostCentre[] = [
   {
     id: 'status-generates-moves-three-times',
     title: 'The status computation asks the engine for the moves three times',
-    where: ['`packages/chess-core/src/status.ts` — `computeStatus()`'],
+    where: ['`packages/chess-core/src/status.ts` - `computeStatus()`'],
     mechanism:
       '`computeStatus()` calls `chess.isCheckmate()`, `chess.isStalemate()` ' +
       'and `chess.isInsufficientMaterial()`. The first two are each ' +
-      '"is the side to move in check, and does it have a move?" — and each ' +
+      '"is the side to move in check, and does it have a move?" - and each ' +
       'answer needs a full move generation. `isInsufficientMaterial()` does ' +
       'not generate moves, but it walks the board. The status is computed on ' +
       'every turn and on every state request.',
@@ -112,10 +112,10 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'fen-rendered-repeatedly',
     title: 'The FEN is rendered again and again for the same position',
     where: [
-      '`packages/chess-core/src/status.ts` — `computeStatus()`',
-      '`packages/chess-core/src/game.ts` — `occurrenceCount()`, ' +
+      '`packages/chess-core/src/status.ts` - `computeStatus()`',
+      '`packages/chess-core/src/game.ts` - `occurrenceCount()`, ' +
         '`ChessGameImpl.isAutomaticallyOver()`, `ChessGameImpl.applyMove()`',
-      '`packages/chess-core/src/fen.ts` — `halfmoveClock()`',
+      '`packages/chess-core/src/fen.ts` - `halfmoveClock()`',
     ],
     mechanism:
       '`chess.fen()` builds a string out of the position. `computeStatus()` ' +
@@ -138,23 +138,23 @@ export const COST_CENTRES: readonly CostCentre[] = [
   {
     id: 'repetition-full-scan',
     title: 'The engine-facing repetition count walks the whole history',
-    where: ['`packages/chess-core/src/repetition.ts` — `occurrenceCount()`'],
+    where: ['`packages/chess-core/src/repetition.ts` - `occurrenceCount()`'],
     mechanism:
-      '`occurrenceCount()` asks the engine for its whole verbose history — ' +
-      'one move object allocated per ply — and compares the identity of ' +
+      '`occurrenceCount()` asks the engine for its whole verbose history - ' +
+      'one move object allocated per ply - and compares the identity of ' +
       'every position with the current one. It is O(line length). The ' +
       "server's own path does *not* use it: `computeStatus()` reads the " +
       '`RepetitionLedger` the game maintains, which is a map lookup. The ' +
       'full scan is the cost of the engine-facing API, and of anything that ' +
       'asks the engine rather than the game.',
     evidence: [
-      '`rules.repetition.full-scan.history-100` … `history-398`: the cost ' +
+      '`rules.repetition.full-scan.history-100` ... `history-398`: the cost ' +
         'grows with the length of the line.',
       '`rules.repetition.ledger-lookup.history-398`: the ledger lookup does ' +
         'not grow with the length of the line.',
     ],
     optimisation:
-      'Nothing to optimise on the server path — it already uses the ledger. ' +
+      'Nothing to optimise on the server path - it already uses the ledger. ' +
       'The full scan should be kept off the hot path, and its cost should ' +
       'not be attributed to the server.',
     confidence: 'measured',
@@ -163,12 +163,12 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'state-rewritten-whole',
     title: 'Every write rewrites the whole game state',
     where: [
-      '`worker/src/game/store.ts` — `DurableObjectGameStore.update()`',
-      '`worker/src/game/state.ts` — `GameState`',
+      '`worker/src/game/store.ts` - `DurableObjectGameStore.update()`',
+      '`worker/src/game/state.ts` - `GameState`',
     ],
     mechanism:
-      'The state is one value under one key. A turn writes it twice — once ' +
-      'to reserve the turn, once to commit it — and each write carries ' +
+      'The state is one value under one key. A turn writes it twice - once ' +
+      'to reserve the turn, once to commit it - and each write carries ' +
       "every branch's moves, every decision record and every idempotency " +
       'record. The write cost therefore grows with the size of the whole ' +
       'game, not with the size of the change.',
@@ -188,8 +188,8 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'retention-on-every-write',
     title: 'The retention policy is re-run on every write',
     where: [
-      '`worker/src/game/limits.ts` — `pruneIdempotency()`, `pruneDecisions()`',
-      '`worker/src/game/handler.ts` — `handleMove()` (the commit transaction)',
+      '`worker/src/game/limits.ts` - `pruneIdempotency()`, `pruneDecisions()`',
+      '`worker/src/game/handler.ts` - `handleMove()` (the commit transaction)',
     ],
     mechanism:
       'The commit transaction calls `pruneIdempotency()`, which filters every ' +
@@ -197,7 +197,7 @@ export const COST_CENTRES: readonly CostCentre[] = [
       'map, and `pruneDecisions()`, which returns the decision map ' +
       'unchanged while it is under `MAX_DECISION_RECORDS` (256) and only ' +
       'sorts and compacts when it is over. Both run on every committed turn, ' +
-      'even when nothing needs to be evicted — and `pruneIdempotency()` does ' +
+      'even when nothing needs to be evicted - and `pruneIdempotency()` does ' +
       'its filtering and sorting work every single time.',
     evidence: [
       '`store.retention.prune`: the cost of both together on an ordinary ' + 'game state.',
@@ -215,16 +215,16 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'decision-records-copy-the-line',
     title: 'Every decision record keeps its own copy of the line',
     where: [
-      '`worker/src/game/state.ts` — `DecisionRecord.movesBefore`',
-      '`worker/src/game/handler.ts` — `handleMove()` (the commit transaction)',
-      '`worker/src/game/limits.ts` — `pruneDecisions()`, `compactDecision()`',
+      '`worker/src/game/state.ts` - `DecisionRecord.movesBefore`',
+      '`worker/src/game/handler.ts` - `handleMove()` (the commit transaction)',
+      '`worker/src/game/limits.ts` - `pruneDecisions()`, `compactDecision()`',
     ],
     mechanism:
       'A decision record stores the line as it stood immediately before the ' +
       'model\'s move, so that "what else could you have played?" can be ' +
       'answered without another provider call. That copy is a *second* copy ' +
       "of the branch's moves, and it is kept until the record is compacted " +
-      '— which only happens once the game holds more than ' +
+      '- which only happens once the game holds more than ' +
       '`MAX_DECISION_RECORDS` (256) decisions. A long game therefore stores ' +
       'its line many times over, and the state the Durable Object writes ' +
       'grows with the number of decisions as well as with the line length.',
@@ -244,13 +244,13 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'response-carries-the-line',
     title: 'Every response carries the whole line and the whole candidate set',
     where: [
-      '`worker/src/game/handler.ts` — `handleState()`, `handleMove()`',
-      '`packages/contracts/src/api.ts` — `gameStateResponseSchema`, ' + '`moveResponseSchema`',
+      '`worker/src/game/handler.ts` - `handleState()`, `handleMove()`',
+      '`packages/contracts/src/api.ts` - `gameStateResponseSchema`, ' + '`moveResponseSchema`',
     ],
     mechanism:
       'The state response contains the full history and the full legal-move ' +
       'list. The browser already holds the history it has seen, so most of ' +
-      'the bytes are re-sent on every request — and the same body is what ' +
+      'the bytes are re-sent on every request - and the same body is what ' +
       'the Durable Object stores in its idempotency record.',
     evidence: [
       '`rules.history.response-bytes.398ply`: the size of the response for a ' + '398-ply game.',
@@ -265,12 +265,12 @@ export const COST_CENTRES: readonly CostCentre[] = [
   {
     id: 'idempotent-replay-reserialises',
     title: 'The idempotent replay path parses and re-serialises the stored body',
-    where: ['`worker/src/game/handler.ts` — `reissueWithCurrentToken()`'],
+    where: ['`worker/src/game/handler.ts` - `reissueWithCurrentToken()`'],
     mechanism:
       'A repeated request is answered from the stored response body, but ' +
       'the body carries a session token that has been superseded. The body ' +
       'is therefore parsed as JSON, the token is replaced and the body is ' +
-      'serialised again — on a body that can be hundreds of kilobytes.',
+      'serialised again - on a body that can be hundreds of kilobytes.',
     evidence: [
       '`rules.history.response-serialise.398ply` gives the cost of ' +
         'serialising such a body; the replay path adds a parse on top.',
@@ -285,8 +285,8 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'provider-input-built-per-turn',
     title: "The provider's input is rebuilt from the FEN on every turn",
     where: [
-      '`packages/chess-core/src/decision.ts` — `buildDecisionState()`',
-      '`worker/src/game/handler.ts` — `handleMove()` (the reservation plan)',
+      '`packages/chess-core/src/decision.ts` - `buildDecisionState()`',
+      '`worker/src/game/handler.ts` - `handleMove()` (the reservation plan)',
     ],
     mechanism:
       '`decisionState()` renders the FEN, parses it back into fields and ' +
@@ -302,14 +302,14 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'guard-ledger-rewritten',
     title: 'The guard rewrites its whole reservation ledger on every decision',
     where: [
-      '`worker/src/security/inference-guard.ts` — `sweepExpired()`, ' +
+      '`worker/src/security/inference-guard.ts` - `sweepExpired()`, ' +
         '`decideReservation()`, `applyRelease()`',
     ],
     mechanism:
       'Every reservation and every release filters the reservation array to ' +
       'drop the expired entries and writes the whole state back. The array ' +
       'is bounded by `maxInFlight` (4 by default), so the cost is small and ' +
-      'bounded — this is recorded so that it is not mistaken for a ' +
+      'bounded - this is recorded so that it is not mistaken for a ' +
       'bottleneck.',
     evidence: [
       '`guard.decide-reserve`, `guard.apply-release`: the cost of the ' +
@@ -325,8 +325,8 @@ export const COST_CENTRES: readonly CostCentre[] = [
     id: 'telemetry-per-request',
     title: 'One telemetry line is written per request and per decision',
     where: [
-      '`worker/src/services/log.ts` — `logEvent()`',
-      '`worker/src/providers/log.ts` — `logProviderEvent()`',
+      '`worker/src/services/log.ts` - `logEvent()`',
+      '`worker/src/providers/log.ts` - `logProviderEvent()`',
     ],
     mechanism:
       'Every request, every decision and every branch writes one JSON line ' +

@@ -125,7 +125,7 @@ export function parseRequestQuery<T extends z.ZodType>(
 /**
  * Verifies a session token.
  *
- * Every failure — malformed, unknown key, bad signature, expired — is the
+ * Every failure - malformed, unknown key, bad signature, expired - is the
  * same answer to the client: the session is not valid.
  */
 export async function verifySession(
@@ -146,7 +146,7 @@ export async function verifySession(
  * Reads the bearer credential from the `Authorization` header.
  *
  * `GET /api/game` no longer accepts the session token as a query parameter
- * (ADR-012, SEC-P2-001): a URL — with its query string — is copied by browser
+ * (ADR-012, SEC-P2-001): a URL - with its query string - is copied by browser
  * history, proxied access logs, analytics and traces, none of which the
  * application controls. The header is the transport for a bearer credential
  * attached to a GET, and `gameId` / `branchId` stay in the query because they
@@ -157,7 +157,7 @@ export async function verifySession(
  * straight into {@link verifySession} and is discarded.
  *
  * @returns the credential the header names, or `undefined` when the header is
- * absent, names another scheme, or is not a single token — all of which the
+ * absent, names another scheme, or is not a single token - all of which the
  * route answers with the same 401 the session layer produces for an invalid
  * token.
  */

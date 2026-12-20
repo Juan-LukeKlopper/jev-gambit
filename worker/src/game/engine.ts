@@ -55,7 +55,7 @@ export function toReplayMove(move: PlayedMove): ReplayMove {
  * This function is where the two are combined into the single status a client
  * reads.
  *
- * A resignation is **not** automatic — a player has to agree to it — so the
+ * A resignation is **not** automatic - a player has to agree to it - so the
  * termination it produces says so.
  */
 export function branchStatus(state: GameState, branch: BranchState): GameStatus {
@@ -63,7 +63,7 @@ export function branchStatus(state: GameState, branch: BranchState): GameStatus 
   const resignation = branch.resignation;
   if (resignation === null || base.over) {
     // Either nothing was recorded, or the rules ended the game by
-    // themselves — and a rule that ends the game is the stronger statement.
+    // themselves - and a rule that ends the game is the stronger statement.
     return base;
   }
   return {

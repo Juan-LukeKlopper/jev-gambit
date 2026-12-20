@@ -16,7 +16,7 @@
  * **The session identifier does not rotate.** It names the browser session
  * for the life of a game and is fixed when the game is created. An earlier
  * design rotated it on every state change, which made a superseded token
- * useless — but it also made an idempotent retry impossible: the retry
+ * useless - but it also made an idempotent retry impossible: the retry
  * carried the superseded token, so the server could not tell "the same
  * request, sent again" from "a revoked session trying to act". The only way
  * to satisfy both would be to hand a live token to whoever presented the
@@ -98,7 +98,7 @@ function base64UrlDecode(value: string): Uint8Array<ArrayBuffer> {
  * Decodes a canonical unpadded base64url value, or returns null.
  *
  * Base64url has unused padding bits in its final character. Two different
- * strings can therefore decode to the same bytes — changing only those bits
+ * strings can therefore decode to the same bytes - changing only those bits
  * changes the token text without changing the signature. A signature must be
  * accepted only when it is exactly the canonical encoding of the signed
  * bytes, so every textual change to a token is a different, invalid token.

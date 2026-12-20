@@ -68,7 +68,7 @@ export function writeText(path: string, text: string): string {
  * Publishes one metric's raw samples.
  *
  * The record goes to the sink when the runner provided one, and to the run
- * directory otherwise (which only works on Node — see the note at the top of
+ * directory otherwise (which only works on Node - see the note at the top of
  * this file).
  */
 export async function publishRecord(record: RawRecord): Promise<void> {

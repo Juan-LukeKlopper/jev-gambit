@@ -4,7 +4,7 @@
  * Everything that arrives from the network is untrusted, so the limits are
  * enforced before any application logic sees the body: the size, the content
  * type, the JSON syntax and the shape. These tests pin the *behaviour* of
- * each refusal — the reason code and the fact that nothing was parsed.
+ * each refusal - the reason code and the fact that nothing was parsed.
  */
 
 import { describe, expect, it } from 'vitest';

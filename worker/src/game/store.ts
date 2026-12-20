@@ -4,8 +4,8 @@
  * The game logic never touches `DurableObjectStorage` directly. It talks to
  * a {@link GameStore}, which has exactly two operations:
  *
- *  - `read` — a consistent snapshot of the state;
- *  - `update` — an atomic read-modify-write.
+ *  - `read` - a consistent snapshot of the state;
+ *  - `update` - an atomic read-modify-write.
  *
  * `update` is the whole atomicity story. Two implementations are provided:
  * one backed by real Durable Object storage, and one in memory for tests.
@@ -36,7 +36,7 @@ export interface GameStore {
    *
    * The mutation runs inside the store's critical section: no other update
    * can interleave with it. It must therefore be free of side effects and
-   * must not perform I/O — it may be invoked more than once if the underlying
+   * must not perform I/O - it may be invoked more than once if the underlying
    * transaction is retried.
    *
    * A mutation that needs to await nothing may be synchronous; one that does

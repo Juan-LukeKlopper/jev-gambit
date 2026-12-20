@@ -1,4 +1,4 @@
-# 2026-12-18 — Jev modes, TypeSafe prompt craft, Impeccable UI refresh, game feel
+# 2026-12-18 - Jev modes, TypeSafe prompt craft, Impeccable UI refresh, game feel
 
 **Recorded by:** orchestrator
 **Date:** 2026-12-18
@@ -41,9 +41,9 @@ experience-upgrade changes at time of writing.
 - Deterministic option order is seeded by FEN + move id to reduce systematic
   first-option bias (Jev is known to lean toward the first option).
 - Style-specific concise instructions:
-  - balanced: “Which legal chess move is strongest for {side}?”
-  - defensive: “Which legal chess move is the safest and most defensive for {side}?”
-  - aggressive: “Which legal chess move is the strongest attacking move for {side}?”
+  - balanced: "Which legal chess move is strongest for {side}?"
+  - defensive: "Which legal chess move is the safest and most defensive for {side}?"
+  - aggressive: "Which legal chess move is the strongest attacking move for {side}?"
 - Clef/OpenAI keep their string criteria/wire shapes and receive the same
   style-aware instructions; mock is unaffected.
 - Tests added/updated: contracts style tests, provider request-shape tests
@@ -80,7 +80,7 @@ experience-upgrade changes at time of writing.
   `onSelectStyle`, `AppState.style`, `app.selectStyle`, `CreateGameInput.style?`,
   persistence `SavedGame.style` with backward-compatible `balanced` default;
   create/move/branch/state/sync responses update style; panels show active
-  style for non-mock providers (`Jev's style: …`), mock never claims style.
+  style for non-mock providers (`Jev's style: ...`), mock never claims style.
 - **Phone UX fix (orchestrator):** on narrow screens the Play button sits below
   the landing content; `main.ts` now scrolls to top only on the first transition
   from landing/creating to the game view, so the board is visible after Play.
@@ -91,7 +91,7 @@ experience-upgrade changes at time of writing.
 
 ## Impeccable visual refresh
 
-- Direction: **tournament scoresheet / club ledger** — pale-sage paper ground,
+- Direction: **tournament scoresheet / club ledger** - pale-sage paper ground,
   cream slips, deep club-green ink/actions, oxblood danger, hairline rules,
   serif display + mono notation; authored board-mark SVG masthead, double rule,
   asymmetric landing (conditions left, pairing sheet right), scoresheet-styled
@@ -109,7 +109,7 @@ experience-upgrade changes at time of writing.
 | `pnpm format:check`                                                        | pass                                                                                                                                                                                                                                                      |
 | `pnpm lint`                                                                | pass                                                                                                                                                                                                                                                      |
 | `pnpm typecheck`                                                           | pass (all workspaces)                                                                                                                                                                                                                                     |
-| `pnpm build`                                                               | pass — bundle 1,612.44 kB / 439.39 kB gzip                                                                                                                                                                                                                |
+| `pnpm build`                                                               | pass - bundle 1,612.44 kB / 439.39 kB gzip                                                                                                                                                                                                                |
 | `pnpm test:unit`                                                           | 79 files, **1,252 passed**                                                                                                                                                                                                                                |
 | `pnpm test:integration`                                                    | 10 files, **44 passed**                                                                                                                                                                                                                                   |
 | `pnpm test:security`                                                       | 17 files, **64 passed**                                                                                                                                                                                                                                   |

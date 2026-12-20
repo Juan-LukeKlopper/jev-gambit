@@ -3,7 +3,7 @@
  *
  * `@cloudflare/vitest-plugin` ships declarations for `cloudflare:test`, but
  * they refer to `Fetcher` and `ExecutionContext`, which live in
- * `@cloudflare/workers-types` — a package the root workspace does not depend
+ * `@cloudflare/workers-types` - a package the root workspace does not depend
  * on directly. Those types therefore resolve to *error types* here, and every
  * value they describe becomes unsafe: the strict lint rules
  * (`no-unsafe-call`, `no-unsafe-member-access`) would fire on perfectly

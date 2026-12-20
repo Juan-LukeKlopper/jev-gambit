@@ -24,10 +24,10 @@ import { defineConfig, devices } from '@playwright/test';
  * The matrix covers the three rendering engines and the viewport classes the
  * product actually has to work in:
  *
- *   chromium / firefox / webkit — the desktop view of the board
- *   mobile                      — a representative phone, touch enabled
- *   mobile-small                — the narrowest phone the board must fit
- *   tablet                      — a tablet-sized viewport, touch enabled
+ *   chromium / firefox / webkit - the desktop view of the board
+ *   mobile                      - a representative phone, touch enabled
+ *   mobile-small                - the narrowest phone the board must fit
+ *   tablet                      - a tablet-sized viewport, touch enabled
  *
  * The viewport projects are **Chromium only**, because Playwright's
  * `isMobile` option is a Chromium feature and Firefox and WebKit reject it.

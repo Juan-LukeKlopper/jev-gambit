@@ -1,5 +1,5 @@
 /**
- * `@jevs-gambit/contracts` — the shared, runtime-validated seam.
+ * `@jevs-gambit/contracts` - the shared, runtime-validated seam.
  *
  * Everything the browser, the worker and the provider adapters agree on lives
  * here. Importing this package must stay cheap: it has no runtime

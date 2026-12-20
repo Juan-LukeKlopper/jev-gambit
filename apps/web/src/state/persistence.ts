@@ -10,7 +10,7 @@
  * | `gameId`, `branchId`       | `localStorage`       | non-sensitive identifiers, so the app can say "your game is still here" |
  * | the branch tree            | `localStorage`       | non-sensitive metadata (identifiers, ply, SAN), so a reload on a branch still shows the timeline |
  * | the session tokens         | **memory**, by default | a token is a bearer credential; one in `localStorage` outlives the browser |
- * | the session tokens         | `sessionStorage`, behind an explicit opt-in | "keep me signed in on this tab" — cleared when the tab closes |
+ * | the session tokens         | `sessionStorage`, behind an explicit opt-in | "keep me signed in on this tab" - cleared when the tab closes |
  * | the BYOK credential        | **nowhere**          | it exists for the lifetime of one request and is never persisted |
  *
  * The last row is the important one. There is no function in this module
@@ -66,7 +66,7 @@ export interface SavedGame {
    * The provider the game was played against.
    *
    * The game-state response does not name the provider, so without this
-   * the interface could not say who it was playing after a reload — and it
+   * the interface could not say who it was playing after a reload - and it
    * must never guess. It is a public identifier, not a secret.
    */
   readonly provider: ProviderId;
@@ -301,7 +301,7 @@ export function loadKeepSignedIn(storage: KeyValueStorage | null): boolean {
   }
 }
 
-/** Records — or forgets — the player's choice to be remembered on this tab. */
+/** Records - or forgets - the player's choice to be remembered on this tab. */
 export function saveKeepSignedIn(storage: KeyValueStorage | null, keep: boolean): void {
   if (storage === null) {
     return;

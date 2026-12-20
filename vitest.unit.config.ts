@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
  * The `unit` project: pure logic that needs no platform runtime.
  *
  * Everything here runs on Node and must stay fast enough to run on every
- * commit. The deep perft suite is deliberately excluded — it lives in the
+ * commit. The deep perft suite is deliberately excluded - it lives in the
  * `perft` project and is run on demand.
  */
 export default defineConfig({

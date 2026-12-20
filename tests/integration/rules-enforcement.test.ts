@@ -3,7 +3,7 @@
  *
  * The browser is not trusted to know the rules: the server re-derives the
  * legal move set from its own record and refuses anything else. A refusal
- * must be atomic — the position, the history and the session must all be
+ * must be atomic - the position, the history and the session must all be
  * exactly as they were.
  */
 

@@ -2,8 +2,8 @@
  * Scenario: how long does it take to rebuild a position from a move list?
  *
  * This is the server's central cost. The Durable Object stores the *line*,
- * not the position, so every read of a game — every state request, every
- * turn — replays the line from the start. The cost therefore grows with the
+ * not the position, so every read of a game - every state request, every
+ * turn - replays the line from the start. The cost therefore grows with the
  * length of the game, and the length of the game is bounded by
  * `MAX_GAME_PLIES` (400).
  *

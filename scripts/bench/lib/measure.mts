@@ -4,12 +4,12 @@
  * Everything the harness measures goes through {@link measure}, so every
  * number in the report is produced the same way:
  *
- *  - a **warm-up phase** runs the workload and is *discarded* — it exists to
+ *  - a **warm-up phase** runs the workload and is *discarded* - it exists to
  *    let the JIT, the inline caches and the allocator settle, and its
  *    samples are never counted;
  *  - every **sample** is one measured operation (or the mean of a batch of
  *    operations, when the runtime's clock is too coarse to time a single
- *    one — see `batchSize`);
+ *    one - see `batchSize`);
  *  - **no sample is ever discarded**. There is no outlier trimming, no
  *    "slow run" retry, no minimum filtering. A benchmark that quietly drops
  *    its worst samples reports a better system than it measured.
@@ -47,7 +47,7 @@ export interface RawRecord {
   readonly samples: readonly number[];
   /** Anything a reader needs to know about how the numbers were produced. */
   readonly notes: readonly string[];
-  /** Extra facts about the metric (positions, seeds, byte counts, …). */
+  /** Extra facts about the metric (positions, seeds, byte counts, ...). */
   readonly meta: Readonly<Record<string, unknown>>;
 }
 
@@ -86,7 +86,7 @@ export interface MeasureOptions {
    * phase lasts about that long: the count is the budget divided by the
    * cost of one operation, clamped to the range the report can say
    * something about. The count that was actually used is recorded with the
-   * samples, and the report prints it — so a metric with few samples says
+   * samples, and the report prints it - so a metric with few samples says
    * so rather than pretending otherwise.
    */
   readonly budgetMs?: number;
@@ -96,7 +96,7 @@ export interface MeasureOptions {
    * Work that happens *outside* the timed region.
    *
    * Some metrics need an object that is built fresh for every sample but
-   * whose construction is not part of what is being measured — the cost of
+   * whose construction is not part of what is being measured - the cost of
    * enumerating legal moves, for instance, is not the cost of constructing
    * the position it is enumerated from.
    */
@@ -141,7 +141,7 @@ export async function measure(options: MeasureOptions): Promise<RawRecord> {
   // With several operations in flight, one sample covers the whole wave; the
   // sample is therefore the wave's duration divided by the number of
   // operations in it, i.e. the mean latency an operation experienced while
-  // the wave was running — queueing delay included.
+  // the wave was running - queueing delay included.
   const batchSize = options.batchSize ?? concurrency;
   const budget = options.budgetMs;
 

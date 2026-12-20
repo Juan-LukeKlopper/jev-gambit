@@ -2,9 +2,9 @@
  * Building the provider-facing description of a position and its candidates.
  *
  * The server owns the position and the candidate set. This module turns the
- * server's {@link DecisionState} into the two shapes the providers accept —
+ * server's {@link DecisionState} into the two shapes the providers accept -
  * a structured `state` object (TypeSafe, Cloudflare) and a compact text
- * rendering (OpenAI) — and turns each {@link LegalMove} into a description.
+ * rendering (OpenAI) - and turns each {@link LegalMove} into a description.
  *
  * The question and state are written for a judgment model, not as an LLM
  * prompt:
@@ -12,8 +12,8 @@
  *  - the state contains only facts a person would use to judge the position,
  *    with named fields and no duplicate encodings (no separate FEN copy of
  *    the board);
- *  - counts the model would otherwise have to do — material, whether the
- *    side to move is in check, whether a candidate gives check or mate — are
+ *  - counts the model would otherwise have to do - material, whether the
+ *    side to move is in check, whether a candidate gives check or mate - are
  *    computed here from the authoritative position/move data;
  *  - each question asks one direct question and the criteria spell out the
  *    concrete facts of each legal move, without a preamble or a tactics list.
@@ -97,7 +97,7 @@ const MATERIAL_FIELDS: Readonly<Record<string, keyof MaterialCounts>> = {
  * Counts the material on the board.
  *
  * The board rows are the same eight rows the state carries, so this is a
- * pure lookup — the model never has to count.
+ * pure lookup - the model never has to count.
  */
 export function countMaterial(board: readonly string[]): {
   readonly white: MaterialCounts;
@@ -311,11 +311,11 @@ export function moveCriteria(move: LegalMove): MoveCriteria {
 /**
  * Describes a candidate move in words for string-criteria providers.
  *
- * Example: `c5 — pawn from c7 to c5`.
+ * Example: `c5 - pawn from c7 to c5`.
  */
 export function describeMove(move: LegalMove): string {
   const details: string[] = [
-    `${move.san} — ${PIECE_NAMES[move.piece]} from ${move.from} to ${move.to}`,
+    `${move.san} - ${PIECE_NAMES[move.piece]} from ${move.from} to ${move.to}`,
   ];
 
   if (move.promotion !== undefined) {
@@ -376,8 +376,8 @@ function optionOrderKey(fen: string, moveId: string): string {
 /**
  * Builds the structured `criteria` map used by the TypeSafe Jev question.
  *
- * Every key is the move identifier — the server validates the answer
- * against that same identifier set — and every value is a structured object
+ * Every key is the move identifier - the server validates the answer
+ * against that same identifier set - and every value is a structured object
  * naming the concrete facts of that move. The ordering is position-seeded
  * and deterministic so the model's first-option bias is not tied to the
  * engine's move-generation order.

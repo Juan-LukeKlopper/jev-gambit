@@ -1,9 +1,9 @@
 /**
- * Fivefold repetition — automatic termination, claim semantics and the
+ * Fivefold repetition - automatic termination, claim semantics and the
  * position identity that drives it (ADR-014, CHESS-P2-006).
  *
- * FIDE 9.6b: a game is drawn when the same position — piece placement, side
- * to move, castling rights and a *playable* en-passant target — occurs for
+ * FIDE 9.6b: a game is drawn when the same position - piece placement, side
+ * to move, castling rights and a *playable* en-passant target - occurs for
  * the fifth time. Threefold stays claimable for occurrences three and four.
  *
  * These tests fail on purpose before the rules layer implements the rule.
@@ -161,7 +161,7 @@ describe('the branch-local history decides (other branches never count)', () => 
 describe('the position identity (placement, turn, castling rights, en passant)', () => {
   it('separates an unchanged placement with changed castling rights', () => {
     // Rooks leave home and return: the placement matches the start position
-    // again, but the queenside rights are gone — a different position.
+    // again, but the queenside rights are gone - a different position.
     const reduced = createGame();
     play(reduced, ROOK_CYCLE);
     const fields = reduced.fen.split(' ');

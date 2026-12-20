@@ -4,12 +4,12 @@
  * The provider call is the only outbound, billable request the application
  * makes. It is measured here against the **mock** adapter
  * (`worker/src/providers/mock.ts`), which is deterministic, makes no network
- * call and is not billable — so the measurement costs nothing and spends
+ * call and is not billable - so the measurement costs nothing and spends
  * nothing.
  *
  * The mock adapter is *not* a proxy for a real provider's latency: a real
  * provider's answer is dominated by the network and by the model. What the
- * mock measures is the part of the turn the server owns — the shape of the
+ * mock measures is the part of the turn the server owns - the shape of the
  * request the server builds, the size of the candidate set it sends, and
  * the work it does with the answer. That number belongs to the application,
  * not to the provider, and it is reported separately from the end-to-end

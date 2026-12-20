@@ -14,10 +14,10 @@
   "dependencies": {
     "@jevs-gambit/chess-core": "workspace:*",
     "@jevs-gambit/contracts": "workspace:*",
-    "phaser": "4.2.1"
+    "phaser": "4.3.0"
   },
   "devDependencies": {
     "typescript": "5.9.3",
-    "vite": "7.3.8"
+    "vite": "8.4.4"
   }
 }

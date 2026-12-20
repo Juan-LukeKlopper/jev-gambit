@@ -2,9 +2,9 @@
 # Jev's Gambit - Dependabot.
 #
 # Monthly, never daily: this repository is small and its dependency graph is
-# reviewed by a human before anything is merged. The pnpm ecosystem is watched
-# at the workspace root ('/'), because that is where pnpm-lock.yaml lives and
-# where the `packageManager` field pins the package manager itself.
+# reviewed by a human before anything is merged. Dependabot's npm ecosystem
+# covers the pnpm workspace too; it reads pnpm-lock.yaml at the workspace root
+# ('/'), where the `packageManager` field also pins the package manager itself.
 # ─────────────────────────────────────────────────────────────────────────────
 version: 2
 
@@ -30,8 +30,8 @@ updates:
         patterns:
           - '*'
 
-  # ── pnpm / npm dependencies ───────────────────────────────────────────────
-  - package-ecosystem: pnpm
+  # ── npm dependencies (pnpm workspace) ─────────────────────────────────────
+  - package-ecosystem: npm
     directory: '/'
     schedule:
       interval: monthly

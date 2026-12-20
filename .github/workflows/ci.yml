@@ -33,6 +33,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      full_e2e:
+        description: 'Run the full six-project Playwright matrix instead of desktop Chromium only'
+        required: false
+        type: boolean
+        default: false
 
 # Read-only, and read-only only. No write scopes are granted anywhere in this
 # workflow: no `contents: write`, no `pull-requests: write`, no
@@ -40,12 +46,13 @@ on:
 permissions:
   contents: read
 
-# One run per ref. Superseded pull-request runs are cancelled so that a
-# pushed fix does not queue behind the run it replaced. Push runs are never
-# cancelled, because a cancelled push run would report nothing at all.
+# One run per ref. A newer run supersedes an older one, including on pushes:
+# a fix pushed while the previous commit is still in Verify cancels the old
+# run instead of queueing a second full 40-minute suite behind it. The new
+# commit still gets its own run and its own check.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   CI: true
@@ -145,15 +152,21 @@ jobs:
 
       - name: Install Playwright browsers
         if: steps.e2e.outputs.present == 'true'
+        env:
+          FULL_E2E: ${{ github.event_name == 'workflow_dispatch' && inputs.full_e2e == true }}
         run: |
           set -euo pipefail
           browsers=chromium
-          # Only install what the project configuration actually asks for.
-          if grep -qE "browserName:[[:space:]]*'firefox'|browserName:[[:space:]]*\"firefox\"|name:[[:space:]]*'firefox'" playwright.config.ts; then
-            browsers="$browsers firefox"
-          fi
-          if grep -qE "browserName:[[:space:]]*'webkit'|browserName:[[:space:]]*\"webkit\"|name:[[:space:]]*'webkit'" playwright.config.ts; then
-            browsers="$browsers webkit"
+          # The default gate runs the desktop Chromium project only; the other
+          # engines are installed only when the full matrix was requested.
+          if [ "${FULL_E2E:-false}" = "true" ]; then
+            # Only install what the project configuration actually asks for.
+            if grep -qE "browserName:[[:space:]]*'firefox'|browserName:[[:space:]]*\"firefox\"|name:[[:space:]]*'firefox'" playwright.config.ts; then
+              browsers="$browsers firefox"
+            fi
+            if grep -qE "browserName:[[:space:]]*'webkit'|browserName:[[:space:]]*\"webkit\"|name:[[:space:]]*'webkit'" playwright.config.ts; then
+              browsers="$browsers webkit"
+            fi
           fi
           echo "Installing browsers: $browsers"
           # shellcheck disable=SC2086
@@ -194,12 +207,15 @@ jobs:
 
       - name: Run Playwright
         if: steps.e2e.outputs.present == 'true'
-        # The default matrix runs six projects across the full e2e suite; the
-        # chromium project alone takes a few minutes, and the whole matrix
-        # needs far more than the original 15-minute budget.
+        # Push and pull-request gates run the desktop Chromium project (96
+        # tests, about 6 minutes). The full six-project matrix took 35 minutes
+        # serially in CI and is reserved for an explicit workflow_dispatch with
+        # full_e2e=true; running it on every push made every run take ~40
+        # minutes.
         timeout-minutes: 60
         env:
           E2E_BASE_URL: http://127.0.0.1:${{ env.E2E_PORT }}
+          FULL_E2E: ${{ github.event_name == 'workflow_dispatch' && inputs.full_e2e == true }}
         run: |
           set -euo pipefail
           # Wait for the page and the API to answer successfully before
@@ -220,7 +236,13 @@ jobs:
             cat "$RUNNER_TEMP/e2e-server.log" || true
             exit 1
           fi
-          pnpm test:e2e
+          if [ "$FULL_E2E" = "true" ]; then
+            echo "Running the full six-project Playwright matrix."
+            pnpm exec playwright test
+          else
+            echo "Running the desktop Chromium Playwright project."
+            pnpm exec playwright test --project=chromium
+          fi
 
       - name: Stop the end-to-end server
         if: always() && steps.e2e.outputs.present == 'true'
